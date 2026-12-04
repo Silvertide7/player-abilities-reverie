@@ -26,11 +26,13 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.silvertide.pa_reverie.PAReverie;
 import net.silvertide.pa_reverie.ability.StealthAbility;
 import net.silvertide.pa_reverie.registry.ReverieAbilities;
+import net.silvertide.pa_reverie.registry.ReverieEffects;
 import net.silvertide.player_abilities.api.AbilityAPI;
 import org.slf4j.Logger;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @EventBusSubscriber(modid = PAReverie.MOD_ID)
@@ -49,13 +51,15 @@ public final class StealthEventHandlers {
     private static final Map<UUID, StealthState> STATES = new HashMap<>();
     private static Holder<MobEffect> stealthEffect;
 
-    private StealthEventHandlers() {
-    }
-
     private static final class StealthState {
         private long lastCombatTick = Long.MIN_VALUE / 2;
         private int fadeOutProgressTicks;
         private boolean stealthed;
+        private int stealthedLevel;
+        private boolean appliedStealthEffect;
+    }
+
+    private StealthEventHandlers() {
     }
 
     @SubscribeEvent
@@ -87,7 +91,9 @@ public final class StealthEventHandlers {
             return;
         }
         if (state.stealthed) {
-            refreshStealthEffect(player);
+            state.stealthedLevel = level;
+            refreshStealthEffect(player, state);
+            applyShadowSight(player, level);
             applySneakingSpeedBonus(player, stealth.sneakingSpeedBonus(level));
             if (player.tickCount % DETECTION_INTERVAL_TICKS == 0 && isDetectedByNearbyEnemy(player, stealth.detectionRadiusBlocks(level))) {
                 breakStealth(player, true);
@@ -103,7 +109,7 @@ public final class StealthEventHandlers {
             return;
         }
         if (state.fadeOutProgressTicks >= stealth.fadeOutTicks(level)) {
-            enterStealth(player, state, stealth.sneakingSpeedBonus(level));
+            enterStealth(player, state, level, stealth.sneakingSpeedBonus(level));
         }
     }
 
@@ -113,9 +119,11 @@ public final class StealthEventHandlers {
             breakStealth(victim, true);
         }
         if (event.getSource().getEntity() instanceof ServerPlayer attacker) {
-            if (isStealthed(attacker) && isDirectMelee(event.getSource(), attacker) && isBehind(event.getEntity(), attacker)) {
-                StealthAbility stealth = ReverieAbilities.STEALTH.get();
-                event.setAmount(event.getAmount() * stealth.backstabMultiplier(AbilityAPI.getPassiveLevel(attacker, stealth)));
+            StealthState attackerState = STATES.get(attacker.getUUID());
+            if (attackerState != null && attackerState.stealthed
+                    && isDirectMelee(event.getSource(), attacker) && isBehind(event.getEntity(), attacker)) {
+                float backstabMultiplier = ReverieAbilities.STEALTH.get().backstabMultiplier(attackerState.stealthedLevel);
+                event.setAmount(event.getAmount() * backstabMultiplier);
             }
             breakStealth(attacker, true);
         }
@@ -143,6 +151,11 @@ public final class StealthEventHandlers {
     }
 
     @SubscribeEvent
+    public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        event.getEntity().removeEffect(ReverieEffects.SHADOW_SIGHT);
+    }
+
+    @SubscribeEvent
     public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             breakStealth(player, false);
@@ -150,20 +163,27 @@ public final class StealthEventHandlers {
         }
     }
 
-    private static boolean isStealthed(ServerPlayer player) {
-        StealthState state = STATES.get(player.getUUID());
-        return state != null && state.stealthed;
-    }
-
     private static boolean isInCombat(ServerPlayer player, StealthState state) {
         return player.server.getTickCount() - state.lastCombatTick < COMBAT_LOCKOUT_TICKS;
     }
 
-    private static void enterStealth(ServerPlayer player, StealthState state, float sneakingSpeedBonus) {
+    private static void enterStealth(ServerPlayer player, StealthState state, int level, float sneakingSpeedBonus) {
         state.stealthed = true;
+        state.stealthedLevel = level;
         state.fadeOutProgressTicks = 0;
-        refreshStealthEffect(player);
+        refreshStealthEffect(player, state);
+        applyShadowSight(player, level);
         applySneakingSpeedBonus(player, sneakingSpeedBonus);
+    }
+
+    private static void applyShadowSight(ServerPlayer player, int level) {
+        int amplifier = level - 1;
+        MobEffectInstance current = player.getEffect(ReverieEffects.SHADOW_SIGHT);
+        if (current == null || current.getAmplifier() != amplifier) {
+            player.removeEffect(ReverieEffects.SHADOW_SIGHT);
+            player.addEffect(new MobEffectInstance(ReverieEffects.SHADOW_SIGHT,
+                    MobEffectInstance.INFINITE_DURATION, amplifier, false, false, false));
+        }
     }
 
     private static void applySneakingSpeedBonus(ServerPlayer player, float sneakingSpeedBonus) {
@@ -179,10 +199,7 @@ public final class StealthEventHandlers {
     }
 
     private static void breakStealth(ServerPlayer player, boolean recordCombat) {
-        StealthState state = STATES.get(player.getUUID());
-        if (state == null) {
-            return;
-        }
+        StealthState state = STATES.computeIfAbsent(player.getUUID(), uuid -> new StealthState());
         if (recordCombat) {
             state.lastCombatTick = player.server.getTickCount();
         }
@@ -192,34 +209,36 @@ public final class StealthEventHandlers {
         }
         state.stealthed = false;
         MobEffectInstance current = player.getEffect(stealthEffect());
-        if (current != null && isAppliedByStealth(current)) {
+        if (state.appliedStealthEffect && current != null && current.getDuration() <= STEALTH_EFFECT_DURATION_TICKS) {
             player.removeEffect(stealthEffect());
         }
+        state.appliedStealthEffect = false;
+        player.removeEffect(ReverieEffects.SHADOW_SIGHT);
         AttributeInstance sneakingSpeed = player.getAttribute(Attributes.SNEAKING_SPEED);
         if (sneakingSpeed != null) {
             sneakingSpeed.removeModifier(SNEAKING_SPEED_MODIFIER_ID);
         }
     }
 
-    private static void refreshStealthEffect(ServerPlayer player) {
+    private static void refreshStealthEffect(ServerPlayer player, StealthState state) {
         MobEffectInstance current = player.getEffect(stealthEffect());
-        if (current == null || current.getDuration() < STEALTH_EFFECT_REFRESH_BELOW_TICKS) {
+        boolean ownEffectRunningOut = state.appliedStealthEffect && current != null
+                && current.getDuration() < STEALTH_EFFECT_REFRESH_BELOW_TICKS;
+        if (current == null || ownEffectRunningOut) {
             player.addEffect(new MobEffectInstance(stealthEffect(), STEALTH_EFFECT_DURATION_TICKS, 0, false, false, true));
+            state.appliedStealthEffect = true;
         }
-    }
-
-    private static boolean isAppliedByStealth(MobEffectInstance instance) {
-        return instance.getDuration() <= STEALTH_EFFECT_DURATION_TICKS && !instance.isVisible() && instance.showIcon();
     }
 
     private static Holder<MobEffect> stealthEffect() {
         if (stealthEffect == null) {
-            stealthEffect = BuiltInRegistries.MOB_EFFECT.getHolder(RELICS_VANISHING_ID)
-                    .<Holder<MobEffect>>map(holder -> holder)
-                    .orElseGet(() -> {
-                        LOGGER.warn("Stealth could not find mob effect {}; falling back to minecraft:invisibility", RELICS_VANISHING_ID);
-                        return MobEffects.INVISIBILITY;
-                    });
+            Optional<Holder.Reference<MobEffect>> relicsVanishing = BuiltInRegistries.MOB_EFFECT.getHolder(RELICS_VANISHING_ID);
+            if (relicsVanishing.isPresent()) {
+                stealthEffect = relicsVanishing.get();
+            } else {
+                LOGGER.warn("Stealth could not find mob effect {}; falling back to minecraft:invisibility", RELICS_VANISHING_ID);
+                stealthEffect = MobEffects.INVISIBILITY;
+            }
         }
         return stealthEffect;
     }

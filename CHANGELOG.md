@@ -1,7 +1,11 @@
 1.1.0
 ---
 - Add Stealth, the first class ability (Rogue, new "Class" category). A two-level passive: crouch out of combat to fade from sight, creep faster while hidden, and deal bonus damage with a melee hit from behind.
-  - Level 1: you vanish after 3 seconds of crouching at light level 6 or lower. Monsters facing you within 3 blocks spot you. Backstabs deal 1.5x.
+  - Level 1: you vanish after 3 seconds of crouching at light level 10 or lower. Monsters facing you within 5 blocks spot you. Backstabs deal 1.5x.
   - Level 2: you vanish after 2 seconds at any light. Monsters spot you only within 1 block. Backstabs deal 2x.
   - Standing up, dealing or taking damage, being spotted, dying, or changing dimension ends Stealth. You can't fade again until 5 seconds after your last fight.
+  - While hidden you get Shadow Sight: a night-vision glow with a blue fog (20 blocks at level 1, 40 at level 2).
   - Uses the Relics Vanishing effect for full invisibility when Relics is installed, and vanilla Invisibility otherwise.
+- Deepsight changes:
+  - Fog pushed 8 blocks further at level 1 (16 to 24) and level 2 (28 to 36). Level 3 now has no fog at all.
+  - Level 1 now lasts 4 minutes, down from 5 (1 minute less than its 5-minute cooldown), so level 2's 8 minutes is a real upgrade. Level 3 still lasts 15 minutes.

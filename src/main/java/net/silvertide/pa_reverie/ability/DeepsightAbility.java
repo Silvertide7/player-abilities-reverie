@@ -9,6 +9,9 @@ import net.silvertide.player_abilities.api.AbilityUseType;
 
 public final class DeepsightAbility extends HarvestAbility {
     private static final int COOLDOWN_SECONDS = 300;
+    private static final int LEVEL_1_DURATION_SECONDS = COOLDOWN_SECONDS - 60;
+    private static final int LEVEL_2_DURATION_SECONDS = 480;
+    private static final int LEVEL_3_DURATION_SECONDS = 900;
 
     @Override
     public AbilityUseType getUseType() {
@@ -39,7 +42,8 @@ public final class DeepsightAbility extends HarvestAbility {
     public void onUseReleased(ServerPlayer player, int level) {
         if (DeepSightEffect.isSufficientlyUnderground(player.level(), player)) {
             player.addEffect(new MobEffectInstance(ReverieEffects.DEEP_SIGHT,
-                    byLevel(level, 6000, 9600, 18000), level - 1, false, false, true));
+                    byLevel(level, LEVEL_1_DURATION_SECONDS, LEVEL_2_DURATION_SECONDS, LEVEL_3_DURATION_SECONDS) * TICKS_PER_SECOND,
+                    level - 1, false, false, true));
         }
     }
 }

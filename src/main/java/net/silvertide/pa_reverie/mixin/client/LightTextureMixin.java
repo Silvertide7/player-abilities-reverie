@@ -13,6 +13,7 @@ public class LightTextureMixin {
 
     private static final float DEEP_SIGHT_DARK_FLOOR_BRIGHTNESS = 0.9f;
     private static final float FATHOMS_EYE_DARK_FLOOR_BRIGHTNESS = 0.7f;
+    private static final float SHADOW_SIGHT_DARK_FLOOR_BRIGHTNESS = 0.9f;
 
     @Inject(method = "getBrightness", at = @At("TAIL"), cancellable = true)
     private static void ror$boostBrightnessForVisionEffects(DimensionType dimension, int light, CallbackInfoReturnable<Float> cir) {
@@ -25,6 +26,10 @@ public class LightTextureMixin {
 
         if (VisionEffectClientCache.isFathomsEyeGateOpen()) {
             boosted = Math.max(boosted, FATHOMS_EYE_DARK_FLOOR_BRIGHTNESS * VisionEffectClientCache.getFathomsEyeTickEndIntensity());
+        }
+
+        if (VisionEffectClientCache.isShadowSightGateOpen()) {
+            boosted = Math.max(boosted, SHADOW_SIGHT_DARK_FLOOR_BRIGHTNESS * VisionEffectClientCache.getShadowSightTickEndIntensity());
         }
 
         if (boosted != currentBrightness) {

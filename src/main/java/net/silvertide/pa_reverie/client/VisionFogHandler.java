@@ -2,7 +2,9 @@ package net.silvertide.pa_reverie.client;
 
 import com.mojang.blaze3d.shaders.FogShape;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.Holder;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.material.FogType;
@@ -17,15 +19,16 @@ import net.silvertide.pa_reverie.registry.ReverieEffects;
 @EventBusSubscriber(modid = PAReverie.MOD_ID, value = Dist.CLIENT)
 public final class VisionFogHandler {
 
-    private static final float[] DEEP_SIGHT_FOG_FAR_BY_AMPLIFIER = { 16.0f, 28.0f, 56.0f };
+    private record FogTint(float red, float green, float blue) {}
+
+    private static final int NOT_ACTIVE = -1;
+    private static final float[] DEEP_SIGHT_FOG_FAR_BY_AMPLIFIER = { 24.0f, 36.0f };
     private static final float[] FATHOMS_EYE_FOG_FAR_BY_AMPLIFIER = { 75.0f, 140.0f, 200.0f };
+    private static final float[] SHADOW_SIGHT_FOG_FAR_BY_AMPLIFIER = { 20.0f, 40.0f };
     private static final float FOG_NEAR_FRACTION_OF_FAR = 0.5f;
 
-    private static final float DEEP_SIGHT_TINT_RED = 0.04f;
-    private static final float DEEP_SIGHT_TINT_GREEN = 0.18f;
-    private static final float DEEP_SIGHT_TINT_BLUE = 0.10f;
-    private static final float DEEP_SIGHT_LEVEL_3_TINT_DAMPEN = 0.3f;
-    private static final int DEEP_SIGHT_LEVEL_3_AMPLIFIER = 2;
+    private static final FogTint DEEP_SIGHT_TINT = new FogTint(0.04f, 0.18f, 0.10f);
+    private static final FogTint SHADOW_SIGHT_TINT = new FogTint(0.03f, 0.06f, 0.20f);
 
     private VisionFogHandler() {}
 
@@ -38,34 +41,60 @@ public final class VisionFogHandler {
         if (tryApplyFathomsEyeFog(event, localPlayer)) {
             return;
         }
-        tryApplyDeepSightFog(event, localPlayer);
+        int deepSightAmplifier = activeDeepSightAmplifier(localPlayer);
+        if (deepSightAmplifier != NOT_ACTIVE) {
+            if (deepSightAmplifier < DEEP_SIGHT_FOG_FAR_BY_AMPLIFIER.length) {
+                applyFogOverride(event, DEEP_SIGHT_FOG_FAR_BY_AMPLIFIER[deepSightAmplifier]);
+            }
+            return;
+        }
+        int shadowSightAmplifier = activeAmplifier(localPlayer, ReverieEffects.SHADOW_SIGHT, SHADOW_SIGHT_FOG_FAR_BY_AMPLIFIER.length);
+        if (shadowSightAmplifier != NOT_ACTIVE) {
+            applyFogOverride(event, SHADOW_SIGHT_FOG_FAR_BY_AMPLIFIER[shadowSightAmplifier]);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onComputeFogColor(ViewportEvent.ComputeFogColor event) {
+        Player localPlayer = Minecraft.getInstance().player;
+        if (localPlayer == null) {
+            return;
+        }
+        int deepSightAmplifier = activeDeepSightAmplifier(localPlayer);
+        if (deepSightAmplifier != NOT_ACTIVE) {
+            if (deepSightAmplifier < DEEP_SIGHT_FOG_FAR_BY_AMPLIFIER.length) {
+                applyTint(event, DEEP_SIGHT_TINT);
+            }
+            return;
+        }
+        if (localPlayer.hasEffect(ReverieEffects.SHADOW_SIGHT)) {
+            applyTint(event, SHADOW_SIGHT_TINT);
+        }
     }
 
     private static boolean tryApplyFathomsEyeFog(ViewportEvent.RenderFog event, Player localPlayer) {
         if (event.getCamera().getFluidInCamera() != FogType.WATER) {
             return false;
         }
-        MobEffectInstance effect = localPlayer.getEffect(ReverieEffects.FATHOMS_EYE);
-        if (effect == null) {
+        int amplifier = activeAmplifier(localPlayer, ReverieEffects.FATHOMS_EYE, FATHOMS_EYE_FOG_FAR_BY_AMPLIFIER.length);
+        if (amplifier == NOT_ACTIVE) {
             return false;
         }
-        int amplifier = Mth.clamp(effect.getAmplifier(), 0, FATHOMS_EYE_FOG_FAR_BY_AMPLIFIER.length - 1);
-        float targetFar = FATHOMS_EYE_FOG_FAR_BY_AMPLIFIER[amplifier];
-        applyFogOverride(event, targetFar);
+        applyFogOverride(event, FATHOMS_EYE_FOG_FAR_BY_AMPLIFIER[amplifier]);
         return true;
     }
 
-    private static boolean tryApplyDeepSightFog(ViewportEvent.RenderFog event, Player localPlayer) {
+    private static int activeDeepSightAmplifier(Player localPlayer) {
         MobEffectInstance effect = localPlayer.getEffect(ReverieEffects.DEEP_SIGHT);
-        if (effect == null) {
-            return false;
+        if (effect == null || !DeepSightEffect.isSufficientlyUnderground(localPlayer.level(), localPlayer)) {
+            return NOT_ACTIVE;
         }
-        if (!DeepSightEffect.isSufficientlyUnderground(localPlayer.level(), localPlayer)) {
-            return false;
-        }
-        int amplifier = Mth.clamp(effect.getAmplifier(), 0, DEEP_SIGHT_FOG_FAR_BY_AMPLIFIER.length - 1);
-        applyFogOverride(event, DEEP_SIGHT_FOG_FAR_BY_AMPLIFIER[amplifier]);
-        return true;
+        return Math.max(0, effect.getAmplifier());
+    }
+
+    private static int activeAmplifier(Player localPlayer, Holder<MobEffect> effectHolder, int amplifierCount) {
+        MobEffectInstance effect = localPlayer.getEffect(effectHolder);
+        return effect == null ? NOT_ACTIVE : Mth.clamp(effect.getAmplifier(), 0, amplifierCount - 1);
     }
 
     private static void applyFogOverride(ViewportEvent.RenderFog event, float targetFar) {
@@ -75,23 +104,9 @@ public final class VisionFogHandler {
         event.setCanceled(true);
     }
 
-    @SubscribeEvent
-    public static void onComputeFogColor(ViewportEvent.ComputeFogColor event) {
-        Player localPlayer = Minecraft.getInstance().player;
-        if (localPlayer == null) {
-            return;
-        }
-        MobEffectInstance effect = localPlayer.getEffect(ReverieEffects.DEEP_SIGHT);
-        if (effect == null) {
-            return;
-        }
-        if (!DeepSightEffect.isSufficientlyUnderground(localPlayer.level(), localPlayer)) {
-            return;
-        }
-        int amplifier = Mth.clamp(effect.getAmplifier(), 0, DEEP_SIGHT_FOG_FAR_BY_AMPLIFIER.length - 1);
-        float tintScale = amplifier >= DEEP_SIGHT_LEVEL_3_AMPLIFIER ? DEEP_SIGHT_LEVEL_3_TINT_DAMPEN : 1.0f;
-        event.setRed(DEEP_SIGHT_TINT_RED * tintScale);
-        event.setGreen(DEEP_SIGHT_TINT_GREEN * tintScale);
-        event.setBlue(DEEP_SIGHT_TINT_BLUE * tintScale);
+    private static void applyTint(ViewportEvent.ComputeFogColor event, FogTint tint) {
+        event.setRed(tint.red());
+        event.setGreen(tint.green());
+        event.setBlue(tint.blue());
     }
 }

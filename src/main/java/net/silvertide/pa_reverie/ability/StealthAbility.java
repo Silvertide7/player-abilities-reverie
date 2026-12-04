@@ -23,11 +23,11 @@ public final class StealthAbility extends PassiveAbility {
     }
 
     public int maxLightLevel(int level) {
-        return byLevel(level, 6, MAX_RAW_BRIGHTNESS);
+        return byLevel(level, 10, MAX_RAW_BRIGHTNESS);
     }
 
     public int detectionRadiusBlocks(int level) {
-        return byLevel(level, 3, 1);
+        return byLevel(level, 5, 1);
     }
 
     public float backstabMultiplier(int level) {
