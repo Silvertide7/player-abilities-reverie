@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(unzip -p build/libs/pa_reverie-1.0.0.jar pa_reverie.mixins.json)",
+      "Bash(mkdir -p /tmp/mxchk)",
+      "Read(//tmp/**)",
+      "Bash(rm -rf *)",
+      "Bash(unzip -oq /Users/nate/Workspace/minecraft/personal/player_abilities_pack/build/libs/pa_reverie-1.0.0.jar 'net/silvertide/pa_reverie/mixin/client/*' 'net/silvertide/pa_reverie/effect/HunterEffect.class')",
+      "Bash(javap -v -p -cp . net.silvertide.pa_reverie.mixin.client.MinecraftGlowMixin)"
+    ]
+  }
+}

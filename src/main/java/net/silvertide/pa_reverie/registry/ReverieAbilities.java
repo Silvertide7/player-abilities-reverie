@@ -18,6 +18,7 @@ import net.silvertide.pa_reverie.ability.PeacefulReverieAbility;
 import net.silvertide.pa_reverie.ability.RainDanceAbility;
 import net.silvertide.pa_reverie.ability.RestfulMeditationAbility;
 import net.silvertide.pa_reverie.ability.ShepherdsAuraAbility;
+import net.silvertide.pa_reverie.ability.StealthAbility;
 import net.silvertide.pa_reverie.ability.TransmuteAbility;
 import net.silvertide.pa_reverie.ability.TremorSenseAbility;
 import net.silvertide.pa_reverie.ability.VerdantCascadeAbility;
@@ -57,6 +58,8 @@ public final class ReverieAbilities {
             ABILITIES.register("restful_meditation", RestfulMeditationAbility::new);
     public static final DeferredHolder<Ability, ShepherdsAuraAbility> SHEPHERDS_AURA =
             ABILITIES.register("shepherds_aura", ShepherdsAuraAbility::new);
+    public static final DeferredHolder<Ability, StealthAbility> STEALTH =
+            ABILITIES.register("stealth", StealthAbility::new);
     public static final DeferredHolder<Ability, TransmuteAbility> TRANSMUTE =
             ABILITIES.register("transmute", TransmuteAbility::new);
     public static final DeferredHolder<Ability, TremorSenseAbility> TREMOR_SENSE =
