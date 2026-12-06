@@ -24,12 +24,13 @@ Everything is an exact port of the Realms of Reverie source (effects, entities, 
 - Iron's `getSpellPower(level, caster)` maps to `HarvestAbility.spellPower(caster, base, perLevel, level)`: the spell's base power scaled by the framework's `player_abilities:ability_power` attribute via `support/AbilityPower` (multiplier capped at 2.0).
 - Iron's cast pipeline (MagicData/AdditionalCastData) maps to the framework's use pipeline (`AbilityAPI.setUseData`/`getUseData`, `onUseTick`, `onUseReleased`/`onUseComplete`).
 - Cooldowns the user rebalanced after the port: Caisson 600s (source had a 30s test value), Hunter's Mark 300s (source 120s).
-- Farmer's Delight and Quality Food are compileOnly + localRuntime at build time (ephemeral foods use FD's Nourishment effect; Feast of Life reads Quality Food quality). Both are optional at runtime: Farmer's Delight is declared `type="optional"` and Quality Food is untracked in mods.toml; each is reached only through a `ModList.isLoaded`-gated bridge (`FarmersDelightCompat`/`QualityFoodCompat`) whose real dependency reference lives in a nested class touched only when the mod is present, so the pack runs standalone.
+- Farmer's Delight and Quality API are compileOnly + localRuntime at build time (ephemeral foods use FD's Nourishment effect; Feast of Life reads the Quality API tier level of the food). Both are optional at runtime: Farmer's Delight is declared `type="optional"` and so is Quality API (`[1.7.0,)`); each is reached only through a `ModList.isLoaded`-gated bridge (`FarmersDelightCompat`/`QualityApiCompat`) whose real dependency reference lives in a nested class touched only when the mod is present, so the pack runs standalone.
 
 ## Build & run
 
 - `./gradlew build` — build the mod jar (output in `build/libs/`).
 - `./gradlew runClient` / `./gradlew runServer` — launch a dev instance.
+- `./gradlew runGameTestServer` — run the game tests in `src/test` (a separate dev-only mod, `pa_reverie_test`, never packaged in the jar). It loads only Player Abilities, with a stand-in `realmsofreverie:axe_speed` attribute.
 
 ---
 

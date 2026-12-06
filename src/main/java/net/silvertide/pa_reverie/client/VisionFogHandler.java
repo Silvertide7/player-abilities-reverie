@@ -24,7 +24,6 @@ public final class VisionFogHandler {
     private static final int NOT_ACTIVE = -1;
     private static final float[] DEEP_SIGHT_FOG_FAR_BY_AMPLIFIER = { 24.0f, 36.0f };
     private static final float[] FATHOMS_EYE_FOG_FAR_BY_AMPLIFIER = { 75.0f, 140.0f, 200.0f };
-    private static final float[] SHADOW_SIGHT_FOG_FAR_BY_AMPLIFIER = { 20.0f, 40.0f };
     private static final float FOG_NEAR_FRACTION_OF_FAR = 0.5f;
 
     private static final FogTint DEEP_SIGHT_TINT = new FogTint(0.04f, 0.18f, 0.10f);
@@ -48,9 +47,15 @@ public final class VisionFogHandler {
             }
             return;
         }
-        int shadowSightAmplifier = activeAmplifier(localPlayer, ReverieEffects.SHADOW_SIGHT, SHADOW_SIGHT_FOG_FAR_BY_AMPLIFIER.length);
-        if (shadowSightAmplifier != NOT_ACTIVE) {
-            applyFogOverride(event, SHADOW_SIGHT_FOG_FAR_BY_AMPLIFIER[shadowSightAmplifier]);
+        if (VisionEffectClientCache.isShadowSightGateOpen()) {
+            float strength = VisionEffectClientCache.getShadowSightStrength();
+            float fogFar = VisionEffectClientCache.getShadowSightFogFar();
+            float vanillaNear = event.getNearPlaneDistance();
+            float vanillaFar = event.getFarPlaneDistance();
+            event.setNearPlaneDistance(Math.min(vanillaNear, Mth.lerp(strength, vanillaNear, fogFar * FOG_NEAR_FRACTION_OF_FAR)));
+            event.setFarPlaneDistance(Math.min(vanillaFar, Mth.lerp(strength, vanillaFar, fogFar)));
+            event.setFogShape(FogShape.SPHERE);
+            event.setCanceled(true);
         }
     }
 
@@ -60,6 +65,10 @@ public final class VisionFogHandler {
         if (localPlayer == null) {
             return;
         }
+        FogType fluidInCamera = event.getCamera().getFluidInCamera();
+        if (fluidInCamera == FogType.WATER && localPlayer.hasEffect(ReverieEffects.FATHOMS_EYE)) {
+            return;
+        }
         int deepSightAmplifier = activeDeepSightAmplifier(localPlayer);
         if (deepSightAmplifier != NOT_ACTIVE) {
             if (deepSightAmplifier < DEEP_SIGHT_FOG_FAR_BY_AMPLIFIER.length) {
@@ -67,8 +76,11 @@ public final class VisionFogHandler {
             }
             return;
         }
-        if (localPlayer.hasEffect(ReverieEffects.SHADOW_SIGHT)) {
-            applyTint(event, SHADOW_SIGHT_TINT);
+        if (fluidInCamera == FogType.NONE && VisionEffectClientCache.isShadowSightGateOpen()) {
+            float strength = VisionEffectClientCache.getShadowSightStrength();
+            event.setRed(Mth.lerp(strength, event.getRed(), SHADOW_SIGHT_TINT.red()));
+            event.setGreen(Mth.lerp(strength, event.getGreen(), SHADOW_SIGHT_TINT.green()));
+            event.setBlue(Mth.lerp(strength, event.getBlue(), SHADOW_SIGHT_TINT.blue()));
         }
     }
 

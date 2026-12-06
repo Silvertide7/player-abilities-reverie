@@ -8,6 +8,15 @@ public final class ServerConfigs {
     public static final ModConfigSpec.DoubleValue FEAST_OF_LIFE_HEALTH_PER_NUTRITION;
     public static final ModConfigSpec.DoubleValue FEAST_OF_LIFE_ABSORPTION_PER_SATURATION;
     public static final ModConfigSpec.DoubleValue FEAST_OF_LIFE_QUALITY_BONUS_PER_LEVEL;
+    public static final ModConfigSpec.IntValue TIMBER_MAX_LOGS_LEVEL_1;
+    public static final ModConfigSpec.IntValue TIMBER_MAX_LOGS_LEVEL_2;
+    public static final ModConfigSpec.IntValue TIMBER_MAX_LOGS_LEVEL_3;
+    public static final ModConfigSpec.IntValue TIMBER_COOLDOWN_SECONDS_LEVEL_1;
+    public static final ModConfigSpec.IntValue TIMBER_COOLDOWN_SECONDS_LEVEL_2;
+    public static final ModConfigSpec.IntValue TIMBER_COOLDOWN_SECONDS_LEVEL_3;
+    public static final ModConfigSpec.IntValue TIMBER_FELL_DURATION_TICKS;
+    public static final ModConfigSpec.IntValue TIMBER_DELIVER_LOGS_MIN_LEVEL;
+    public static final ModConfigSpec.DoubleValue FELLERS_MOMENTUM_AXE_SPEED_PER_STACK;
 
     static {
         BUILDER.push("Player Abilities Reverie - Feast of Life");
@@ -18,8 +27,35 @@ public final class ServerConfigs {
         BUILDER.comment("Absorption granted per point of the eaten food's saturation modifier. Final absorption = saturation x this x level potency x quality bonus, then scaled by ability power.");
         FEAST_OF_LIFE_ABSORPTION_PER_SATURATION = BUILDER.defineInRange("feastOfLifeAbsorptionPerSaturation", 3.0, 0.0, 100.0);
 
-        BUILDER.comment("Per-quality-level bonus from Quality Food. Multiplier = 1 + (quality level x this), applied to both heal and absorption.");
+        BUILDER.comment("Per-quality-tier bonus from Quality API. Multiplier = 1 + (quality tier level x this), applied to both heal and absorption.");
         FEAST_OF_LIFE_QUALITY_BONUS_PER_LEVEL = BUILDER.defineInRange("feastOfLifeQualityBonusPerLevel", 0.25, 0.0, 10.0);
+        BUILDER.pop();
+
+        BUILDER.push("Player Abilities Reverie - Felling Blow");
+
+        BUILDER.comment("Largest tree, in logs, that Felling Blow will fell at each ability level. A bigger tree is refused.");
+        TIMBER_MAX_LOGS_LEVEL_1 = BUILDER.defineInRange("timberMaxLogsLevel1", 64, 1, 4096);
+        TIMBER_MAX_LOGS_LEVEL_2 = BUILDER.defineInRange("timberMaxLogsLevel2", 128, 1, 4096);
+        TIMBER_MAX_LOGS_LEVEL_3 = BUILDER.defineInRange("timberMaxLogsLevel3", 256, 1, 4096);
+
+        BUILDER.comment("Felling Blow cooldown in seconds at each ability level.");
+        TIMBER_COOLDOWN_SECONDS_LEVEL_1 = BUILDER.defineInRange("timberCooldownSecondsLevel1", 90, 0, 86400);
+        TIMBER_COOLDOWN_SECONDS_LEVEL_2 = BUILDER.defineInRange("timberCooldownSecondsLevel2", 60, 0, 86400);
+        TIMBER_COOLDOWN_SECONDS_LEVEL_3 = BUILDER.defineInRange("timberCooldownSecondsLevel3", 40, 0, 86400);
+
+        BUILDER.comment("How far away, in blocks, a log can be targeted.");
+
+        BUILDER.comment("How long, in ticks, a tree takes to come down from top to bottom.");
+        TIMBER_FELL_DURATION_TICKS = BUILDER.defineInRange("timberFellDurationTicks", 20, 2, 200);
+
+        BUILDER.comment("Lowest ability level at which felled logs go straight to the player. Below it they drop where each log stood. Set to 4 to never deliver.");
+        TIMBER_DELIVER_LOGS_MIN_LEVEL = BUILDER.defineInRange("timberDeliverLogsMinLevel", 3, 1, 4);
+        BUILDER.pop();
+
+        BUILDER.push("Player Abilities Reverie - Feller's Momentum");
+
+        BUILDER.comment("Added to realmsofreverie:axe_speed for each stack of Feller's Momentum. Max stacks, hold time and decay are set per level in the ability's datapack JSON.");
+        FELLERS_MOMENTUM_AXE_SPEED_PER_STACK = BUILDER.defineInRange("fellersMomentumAxeSpeedPerStack", 0.03, 0.0, 10.0);
         BUILDER.pop();
     }
 

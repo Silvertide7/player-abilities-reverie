@@ -6,6 +6,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Set;
+
 public final class CanopyScanner {
 
     public enum Result { SUCCESS, NOT_A_TREE, OUT_OF_REACH }
@@ -17,19 +21,28 @@ public final class CanopyScanner {
     }
 
     private static final int CANOPY_GAP_TOLERANCE = 2;
+    private static final int LARGEST_TREE_LOGS_WALKED_TO_FIND_CROWN = 256;
 
     private CanopyScanner() {}
 
     public static CanopyTop findCanopyTop(Level level, BlockPos hit, int climbCap) {
+        int maxY = Math.min(hit.getY() + climbCap, level.getMaxBuildHeight() - 1);
+        BlockPos highestLog = highestLogOfTreeOrHit(level, hit);
+        CanopyTop topAboveHighestLog = climbColumn(level, highestLog, maxY);
+        if (topAboveHighestLog.result() == Result.SUCCESS || highestLog.equals(hit)) {
+            return topAboveHighestLog;
+        }
+        return climbColumn(level, hit, maxY);
+    }
+
+    private static CanopyTop climbColumn(Level level, BlockPos climbStart, int maxY) {
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        int startY = hit.getY();
-        int maxY = Math.min(startY + climbCap, level.getMaxBuildHeight() - 1);
         boolean sawNaturalLeaf = false;
         boolean canopyEnded = false;
-        BlockPos highest = hit.immutable();
+        BlockPos highest = climbStart.immutable();
         int consecutiveAir = 0;
-        for (int y = startY; y <= maxY; y++) {
-            cursor.set(hit.getX(), y, hit.getZ());
+        for (int y = climbStart.getY(); y <= maxY; y++) {
+            cursor.set(climbStart.getX(), y, climbStart.getZ());
             BlockState state = level.getBlockState(cursor);
             if (state.is(BlockTags.LOGS)) {
                 highest = cursor.immutable();
@@ -55,6 +68,18 @@ public final class CanopyScanner {
             return CanopyTop.failure(Result.NOT_A_TREE);
         }
         return new CanopyTop(Result.SUCCESS, highest);
+    }
+
+    private static BlockPos highestLogOfTreeOrHit(Level level, BlockPos hit) {
+        if (!level.getBlockState(hit).is(BlockTags.LOGS)) {
+            return hit;
+        }
+        Set<BlockPos> logs = TreeScanner.collectConnectedLogs(level, hit,
+                LARGEST_TREE_LOGS_WALKED_TO_FIND_CROWN + 1, TreeScanner.FACE_EDGE_AND_CORNER_NEIGHBORS);
+        if (logs.size() > LARGEST_TREE_LOGS_WALKED_TO_FIND_CROWN) {
+            return hit;
+        }
+        return Collections.max(logs, Comparator.comparingInt(BlockPos::getY));
     }
 
     private static boolean isNaturalLeaf(BlockState state) {

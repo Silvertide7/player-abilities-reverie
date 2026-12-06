@@ -8,6 +8,7 @@ import net.neoforged.fml.config.ModConfig;
 import net.silvertide.pa_reverie.config.ServerConfigs;
 import net.silvertide.pa_reverie.food.ConjuredFoods;
 import net.silvertide.pa_reverie.registry.ReverieAbilities;
+import net.silvertide.pa_reverie.registry.ReverieAttributes;
 import net.silvertide.pa_reverie.registry.ReverieBlocks;
 import net.silvertide.pa_reverie.registry.ReverieDataComponents;
 import net.silvertide.pa_reverie.registry.ReverieEffects;
@@ -25,6 +26,7 @@ public class PAReverie {
     public PAReverie(IEventBus modEventBus, ModContainer modContainer) {
         modContainer.registerConfig(ModConfig.Type.SERVER, ServerConfigs.SPEC);
         ReverieAbilities.register(modEventBus);
+        ReverieAttributes.register(modEventBus);
         ConjuredFoods.register(modEventBus);
         ReverieBlocks.register(modEventBus);
         ReverieDataComponents.register(modEventBus);

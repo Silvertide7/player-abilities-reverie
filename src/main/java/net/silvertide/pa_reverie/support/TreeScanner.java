@@ -2,23 +2,35 @@ package net.silvertide.pa_reverie.support;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 public final class TreeScanner {
 
-    private static final int LOG_CLUSTER_MAX_SIZE = 64;
+    private static final List<Vec3i> FACE_NEIGHBORS =
+            Arrays.stream(Direction.values()).map(Direction::getNormal).toList();
+    public static final List<Vec3i> FACE_EDGE_AND_CORNER_NEIGHBORS =
+            BlockPos.betweenClosedStream(-1, -1, -1, 1, 1, 1)
+                    .filter(offset -> !offset.equals(BlockPos.ZERO))
+                    .<Vec3i>map(BlockPos::immutable)
+                    .toList();
+
+    private static final int WOODSONG_LOG_CLUSTER_SIZE_AT_WHICH_SCAN_STOPS = 64;
     private static final int LEAF_SEARCH_RADIUS = 2;
     private static final int MIN_NON_PERSISTENT_LEAVES = 4;
 
@@ -62,7 +74,8 @@ public final class TreeScanner {
             return;
         }
         Block logType = state.getBlock();
-        Set<BlockPos> cluster = bfsLogCluster(level, logPos, logType);
+        Set<BlockPos> cluster = collectConnectedLogs(level, logPos,
+                WOODSONG_LOG_CLUSTER_SIZE_AT_WHICH_SCAN_STOPS, FACE_NEIGHBORS);
         castData.markLogsVisited(cluster);
         if (!TreeYields.isSupportedLog(logType)) {
             return;
@@ -76,15 +89,17 @@ public final class TreeScanner {
         }
     }
 
-    private static Set<BlockPos> bfsLogCluster(ServerLevel level, BlockPos start, Block matchType) {
+    public static Set<BlockPos> collectConnectedLogs(Level level, BlockPos start,
+                                                     int clusterSizeAtWhichScanStops, List<Vec3i> neighborOffsets) {
+        Block matchType = level.getBlockState(start).getBlock();
         Set<BlockPos> cluster = new HashSet<>();
         Deque<BlockPos> queue = new ArrayDeque<>();
         queue.add(start);
         cluster.add(start);
-        while (!queue.isEmpty() && cluster.size() < LOG_CLUSTER_MAX_SIZE) {
+        while (!queue.isEmpty() && cluster.size() < clusterSizeAtWhichScanStops) {
             BlockPos current = queue.poll();
-            for (Direction direction : Direction.values()) {
-                BlockPos neighbor = current.relative(direction);
+            for (Vec3i offset : neighborOffsets) {
+                BlockPos neighbor = current.offset(offset);
                 if (cluster.contains(neighbor)) {
                     continue;
                 }
@@ -97,7 +112,7 @@ public final class TreeScanner {
         return cluster;
     }
 
-    private static boolean isValidGrownTree(ServerLevel level, Set<BlockPos> cluster) {
+    public static boolean isValidGrownTree(Level level, Set<BlockPos> cluster) {
         int nonPersistentLeafCount = 0;
         Set<BlockPos> inspectedLeafPositions = new HashSet<>();
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();

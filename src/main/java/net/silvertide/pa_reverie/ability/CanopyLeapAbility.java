@@ -10,9 +10,6 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.silvertide.pa_reverie.support.CanopyScanner;
 import net.silvertide.player_abilities.api.AbilityAPI;
@@ -91,15 +88,11 @@ public final class CanopyLeapAbility extends HarvestAbility {
     }
 
     private BlockPos raycastTree(ServerPlayer player, int level) {
-        int reach = Mth.clamp(Math.round(spellPower(player, 16, 8, level)), 16, 64);
-        Vec3 eyePosition = player.getEyePosition();
-        Vec3 reachEnd = eyePosition.add(player.getViewVector(1.0f).scale(reach));
-        BlockHitResult hit = player.level().clip(new ClipContext(eyePosition, reachEnd,
-                ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
-        if (hit.getType() != HitResult.Type.BLOCK) {
+        BlockPos hit = raycastBlock(player, Mth.clamp(Math.round(spellPower(player, 16, 8, level)), 16, 64));
+        if (hit == null) {
             return null;
         }
-        var state = player.level().getBlockState(hit.getBlockPos());
-        return state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES) ? hit.getBlockPos() : null;
+        var state = player.level().getBlockState(hit);
+        return state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES) ? hit : null;
     }
 }

@@ -1,0 +1,15 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="pa_reverie_test"
+version="1.0.0"
+displayName="Player Abilities: Reverie Game Tests"
+
+[[dependencies.pa_reverie_test]]
+    modId="pa_reverie"
+    type="required"
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"

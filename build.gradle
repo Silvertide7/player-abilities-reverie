@@ -48,6 +48,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 neoForge {
     // Specify the version of NeoForge to use.
     version = project.neo_version
+    addModdingDependenciesTo(sourceSets.test)
 
     parchment {
         mappingsVersion = project.parchment_mappings_version
@@ -78,7 +79,8 @@ neoForge {
         // The gametest system is also enabled by default for other run configs under the /test command.
         gameTestServer {
             type = "gameTestServer"
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            sourceSet = sourceSets.test
+            systemProperty 'neoforge.enabledGameTestNamespaces', "${mod_id}_test"
         }
 
         data {
@@ -114,6 +116,13 @@ neoForge {
         "${mod_id}" {
             sourceSet(sourceSets.main)
         }
+        "${mod_id}_test" {
+            sourceSet(sourceSets.test)
+        }
+    }
+
+    runs.matching { it.name != 'gameTestServer' }.configureEach {
+        loadedMods = [mods."${mod_id}"]
     }
 }
 
@@ -123,17 +132,27 @@ neoForge {
 // "optional", meaning it will not be pulled by dependents of this mod.
 configurations {
     runtimeClasspath.extendsFrom localRuntime
+    testCompileOnly.extendsFrom compileOnly
+}
+
+tasks.named('test') {
+    failOnNoDiscoveredTests = false
 }
 
 dependencies {
     compileOnly "curse.maven:player-abilities-1600309:${player_abilities_version}"
     localRuntime "curse.maven:player-abilities-1600309:${player_abilities_version}"
+    testRuntimeOnly "curse.maven:player-abilities-1600309:${player_abilities_version}"
 
     compileOnly "curse.maven:farmers-delight-398521:${farmers_delight_version}"
     localRuntime "curse.maven:farmers-delight-398521:${farmers_delight_version}"
 
-    compileOnly "curse.maven:quality-food-973932:${quality_food_version}"
-    localRuntime "curse.maven:quality-food-973932:${quality_food_version}"
+    compileOnly "curse.maven:quality-api-1686305:${quality_api_version}"
+    localRuntime "curse.maven:quality-api-1686305:${quality_api_version}"
+    localRuntime "curse.maven:silverlib-1691772:${silver_lib_version}"
+
+    compileOnly "curse.maven:pmmo-353935:${pmmo_version}"
+    localRuntime "curse.maven:pmmo-353935:${pmmo_version}"
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.

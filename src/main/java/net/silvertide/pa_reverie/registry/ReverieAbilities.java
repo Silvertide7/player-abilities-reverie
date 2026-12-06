@@ -1,5 +1,8 @@
 package net.silvertide.pa_reverie.registry;
 
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.ItemTags;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -14,21 +17,30 @@ import net.silvertide.pa_reverie.ability.FathomsEyeAbility;
 import net.silvertide.pa_reverie.ability.FeastOfLifeAbility;
 import net.silvertide.pa_reverie.ability.HuntersMarkAbility;
 import net.silvertide.pa_reverie.ability.MendAbility;
+import net.silvertide.pa_reverie.ability.MomentumAbility;
 import net.silvertide.pa_reverie.ability.PeacefulReverieAbility;
 import net.silvertide.pa_reverie.ability.RainDanceAbility;
 import net.silvertide.pa_reverie.ability.RestfulMeditationAbility;
 import net.silvertide.pa_reverie.ability.ShepherdsAuraAbility;
+import net.silvertide.pa_reverie.ability.ShadowStepAbility;
 import net.silvertide.pa_reverie.ability.StealthAbility;
+import net.silvertide.pa_reverie.ability.TimberAbility;
 import net.silvertide.pa_reverie.ability.TransmuteAbility;
 import net.silvertide.pa_reverie.ability.TremorSenseAbility;
 import net.silvertide.pa_reverie.ability.VerdantCascadeAbility;
 import net.silvertide.pa_reverie.ability.WoodsongAbility;
+import net.silvertide.pa_reverie.config.ServerConfigs;
+import net.silvertide.pa_reverie.support.TimberJob;
 import net.silvertide.player_abilities.api.Ability;
 import net.silvertide.player_abilities.api.AbilityRegistry;
+import net.silvertide.player_abilities.api.AbilityResourceColors;
 
 public final class ReverieAbilities {
     private static final DeferredRegister<Ability> ABILITIES =
             DeferredRegister.create(AbilityRegistry.ABILITY_REGISTRY_KEY, PAReverie.MOD_ID);
+    private static final int WOOD_BROWN_FRAME_ARGB = 0xFF5C3A1E;
+    private static final int WOOD_BROWN_FILL_ARGB = 0xFFB07A3F;
+    private static final int GOLD_FILL_AT_MAX_ARGB = 0xFFFFD24A;
 
     public static final DeferredHolder<Ability, ConjureFoodAbility> CONJURE_FOOD =
             ABILITIES.register("conjure_food", ConjureFoodAbility::new);
@@ -36,6 +48,13 @@ public final class ReverieAbilities {
             ABILITIES.register("deepsight", DeepsightAbility::new);
     public static final DeferredHolder<Ability, FathomsEyeAbility> FATHOMS_EYE =
             ABILITIES.register("fathoms_eye", FathomsEyeAbility::new);
+    public static final DeferredHolder<Ability, MomentumAbility> FELLERS_MOMENTUM =
+            ABILITIES.register("fellers_momentum", () -> new MomentumAbility(
+                    ItemTags.AXES, BlockTags.LOGS,
+                    ResourceLocation.fromNamespaceAndPath("realmsofreverie", "axe_speed"),
+                    new AbilityResourceColors(WOOD_BROWN_FRAME_ARGB, WOOD_BROWN_FILL_ARGB, GOLD_FILL_AT_MAX_ARGB),
+                    ServerConfigs.FELLERS_MOMENTUM_AXE_SPEED_PER_STACK::get,
+                    TimberJob::isFellingWaveInProgress));
     public static final DeferredHolder<Ability, FeastOfLifeAbility> FEAST_OF_LIFE =
             ABILITIES.register("feast_of_life", FeastOfLifeAbility::new);
     public static final DeferredHolder<Ability, MendAbility> MEND =
@@ -56,10 +75,14 @@ public final class ReverieAbilities {
             ABILITIES.register("rain_dance", RainDanceAbility::new);
     public static final DeferredHolder<Ability, RestfulMeditationAbility> RESTFUL_MEDITATION =
             ABILITIES.register("restful_meditation", RestfulMeditationAbility::new);
+    public static final DeferredHolder<Ability, ShadowStepAbility> SHADOW_STEP =
+            ABILITIES.register("shadow_step", ShadowStepAbility::new);
     public static final DeferredHolder<Ability, ShepherdsAuraAbility> SHEPHERDS_AURA =
             ABILITIES.register("shepherds_aura", ShepherdsAuraAbility::new);
     public static final DeferredHolder<Ability, StealthAbility> STEALTH =
             ABILITIES.register("stealth", StealthAbility::new);
+    public static final DeferredHolder<Ability, TimberAbility> TIMBER =
+            ABILITIES.register("timber", TimberAbility::new);
     public static final DeferredHolder<Ability, TransmuteAbility> TRANSMUTE =
             ABILITIES.register("transmute", TransmuteAbility::new);
     public static final DeferredHolder<Ability, TremorSenseAbility> TREMOR_SENSE =

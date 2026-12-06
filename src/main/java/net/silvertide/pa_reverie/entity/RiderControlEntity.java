@@ -40,12 +40,6 @@ public abstract class RiderControlEntity extends Entity {
         return finished;
     }
 
-    public void endControl() {
-        if (!finished) {
-            finishAndDiscard();
-        }
-    }
-
     protected void setRiderUuid(UUID uuid) {
         this.riderUuid = uuid;
     }

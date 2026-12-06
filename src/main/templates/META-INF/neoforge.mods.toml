@@ -97,7 +97,7 @@ config="${mod_id}.mixins.json"
 [[dependencies.${mod_id}]]
     modId="player_abilities"
     type="required"
-    versionRange="[1.0.3,)"
+    versionRange="[1.2.0,)"
     ordering="AFTER"
     side="BOTH"
 \n
@@ -105,5 +105,12 @@ config="${mod_id}.mixins.json"
     modId="farmersdelight"
     type="optional"
     versionRange="[1.3,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="quality_api"
+    type="optional"
+    versionRange="[1.7.0,)"
     ordering="NONE"
     side="BOTH"

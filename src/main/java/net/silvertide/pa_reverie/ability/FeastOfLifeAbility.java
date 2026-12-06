@@ -12,6 +12,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
+import net.silvertide.pa_reverie.compat.QualityApiCompat;
 import net.silvertide.pa_reverie.config.ServerConfigs;
 import net.silvertide.pa_reverie.support.AbilityPower;
 import net.silvertide.player_abilities.api.AbilityUseType;
@@ -57,7 +58,7 @@ public final class FeastOfLifeAbility extends HarvestAbility {
         }
         FoodProperties properties = food.get(DataComponents.FOOD);
         float potency = byLevel(level, POTENCY_BY_LEVEL);
-        float qualityMultiplier = 1.0f + net.silvertide.pa_reverie.compat.QualityFoodCompat.qualityLevel(food)
+        float qualityMultiplier = 1.0f + QualityApiCompat.qualityLevel(food)
                 * ServerConfigs.FEAST_OF_LIFE_QUALITY_BONUS_PER_LEVEL.get().floatValue();
         float multiplier = potency * qualityMultiplier;
 

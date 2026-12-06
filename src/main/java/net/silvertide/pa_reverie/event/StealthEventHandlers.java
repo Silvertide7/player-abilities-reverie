@@ -12,10 +12,8 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -26,11 +24,14 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.silvertide.pa_reverie.PAReverie;
 import net.silvertide.pa_reverie.ability.StealthAbility;
 import net.silvertide.pa_reverie.registry.ReverieAbilities;
+import net.silvertide.pa_reverie.registry.ReverieAttributes;
 import net.silvertide.pa_reverie.registry.ReverieEffects;
 import net.silvertide.player_abilities.api.AbilityAPI;
 import org.slf4j.Logger;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -39,23 +40,24 @@ import java.util.UUID;
 public final class StealthEventHandlers {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final ResourceLocation RELICS_VANISHING_ID = ResourceLocation.fromNamespaceAndPath("relics", "vanishing");
-    private static final ResourceLocation SNEAKING_SPEED_MODIFIER_ID = PAReverie.id("stealth_sneaking_speed");
-    private static final int COMBAT_LOCKOUT_TICKS = 100;
+    private static final int STEALTH_LOCKOUT_TICKS = 200;
     private static final int DETECTION_INTERVAL_TICKS = 5;
-    private static final int FADE_OUT_CHECK_INTERVAL_TICKS = 10;
-    private static final int STEALTH_EFFECT_DURATION_TICKS = 10;
-    private static final int STEALTH_EFFECT_REFRESH_BELOW_TICKS = 5;
+    private static final int CONCEALMENT_LOST_PER_TWO_DETECTIONS_WHILE_SEEN = 15;
+    private static final int CONCEALMENT_LOST_PER_DETECTION_WHILE_STANDING = 3;
+    private static final int CONCEALMENT_LOST_PER_DETECTION_WHILE_SPRINTING = 5;
+    private static final int STEALTH_EFFECT_DURATION_TICKS = 40;
+    private static final int STEALTH_EFFECT_REFRESH_BELOW_TICKS = 20;
     private static final double DETECTION_FACING_DOT_THRESHOLD = 0.5;
-    private static final double BACKSTAB_BEHIND_DOT_THRESHOLD = -0.3;
+    private static final double BACKSTAB_BEHIND_DOT_THRESHOLD = -0.45;
 
     private static final Map<UUID, StealthState> STATES = new HashMap<>();
     private static Holder<MobEffect> stealthEffect;
 
     private static final class StealthState {
-        private long lastCombatTick = Long.MIN_VALUE / 2;
-        private int fadeOutProgressTicks;
+        private long lockoutStartTick = Long.MIN_VALUE / 2;
         private boolean stealthed;
-        private int stealthedLevel;
+        private boolean seenByEnemy;
+        private boolean holdsConcealment;
         private boolean appliedStealthEffect;
     }
 
@@ -67,86 +69,132 @@ public final class StealthEventHandlers {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
+        StealthState state = STATES.get(player.getUUID());
+        boolean crouching = player.isCrouching();
+        if (!crouching && (state == null || !state.holdsConcealment)) {
+            return;
+        }
+        if (player.isSpectator()) {
+            stopConcealing(player, state);
+            return;
+        }
         StealthAbility stealth = ReverieAbilities.STEALTH.get();
         int level = AbilityAPI.getPassiveLevel(player, stealth);
-        StealthState state = STATES.get(player.getUUID());
-        if (level == 0 || player.isSpectator()) {
-            if (state != null) {
-                state.fadeOutProgressTicks = 0;
-                if (state.stealthed) {
-                    breakStealth(player, true);
-                }
-            }
+        if (level == 0) {
+            stopConcealing(player, state);
             return;
         }
         if (state == null) {
             state = new StealthState();
             STATES.put(player.getUUID(), state);
         }
-        if (!player.isCrouching()) {
-            if (state.stealthed) {
-                breakStealth(player, false);
+        if (state.stealthed) {
+            refreshStealthEffect(player, state);
+            applyShadowSight(player, level);
+        }
+        boolean detectionDue = player.tickCount % DETECTION_INTERVAL_TICKS == 0;
+        boolean concealmentPointDue = crouching && player.tickCount % stealth.ticksPerConcealmentPoint(level) == 0;
+        if (!detectionDue && !concealmentPointDue) {
+            return;
+        }
+        if (!state.stealthed && (isLockedOut(player, state)
+                || player.level().getMaxLocalRawBrightness(player.blockPosition()) > stealth.maxLightLevel(level))) {
+            clearConcealment(player, state);
+            return;
+        }
+        if (state.stealthed && !stealth.hasConcealmentToStayHidden(player)) {
+            breakStealth(player);
+            return;
+        }
+        if (detectionDue) {
+            state.seenByEnemy = isDetectedByNearbyEnemy(player, stealth.detectionRadiusBlocks(level));
+            int concealmentLost = (state.seenByEnemy ? concealmentLostToBeingSeenThisDetection(player) : 0)
+                    + concealmentLostToPosture(player, crouching);
+            if (concealmentLost > 0 && state.holdsConcealment) {
+                AbilityAPI.addResourceValue(player, stealth, -concealmentLost);
+                state.holdsConcealment = AbilityAPI.getResourceValue(player, stealth) > 0;
             }
-            state.fadeOutProgressTicks = 0;
+        }
+        if (concealmentPointDue && !state.seenByEnemy && !stealth.isConcealmentFull(player)) {
+            AbilityAPI.addResourceValue(player, stealth, 1);
+            state.holdsConcealment = true;
+        }
+        boolean hasConcealmentToStayHidden = stealth.hasConcealmentToStayHidden(player);
+        if (state.stealthed && !hasConcealmentToStayHidden) {
+            breakStealth(player);
+        } else if (!state.stealthed && hasConcealmentToStayHidden) {
+            enterStealth(player, state, level);
+        }
+    }
+
+    private static int concealmentLostToBeingSeenThisDetection(ServerPlayer player) {
+        int smallerHalf = CONCEALMENT_LOST_PER_TWO_DETECTIONS_WHILE_SEEN / 2;
+        boolean evenDetection = player.tickCount / DETECTION_INTERVAL_TICKS % 2 == 0;
+        return evenDetection ? smallerHalf : CONCEALMENT_LOST_PER_TWO_DETECTIONS_WHILE_SEEN - smallerHalf;
+    }
+
+    private static int concealmentLostToPosture(ServerPlayer player, boolean crouching) {
+        if (crouching) {
+            return 0;
+        }
+        return player.isSprinting()
+                ? CONCEALMENT_LOST_PER_DETECTION_WHILE_SPRINTING
+                : CONCEALMENT_LOST_PER_DETECTION_WHILE_STANDING;
+    }
+
+    private static void stopConcealing(ServerPlayer player, StealthState state) {
+        if (state == null) {
             return;
         }
         if (state.stealthed) {
-            state.stealthedLevel = level;
-            refreshStealthEffect(player, state);
-            applyShadowSight(player, level);
-            applySneakingSpeedBonus(player, stealth.sneakingSpeedBonus(level));
-            if (player.tickCount % DETECTION_INTERVAL_TICKS == 0 && isDetectedByNearbyEnemy(player, stealth.detectionRadiusBlocks(level))) {
-                breakStealth(player, true);
-            }
-            return;
+            breakStealth(player);
+        } else {
+            clearConcealment(player, state);
         }
-        state.fadeOutProgressTicks++;
-        if (state.fadeOutProgressTicks % FADE_OUT_CHECK_INTERVAL_TICKS != 0) {
-            return;
-        }
-        if (isInCombat(player, state) || player.level().getMaxLocalRawBrightness(player.blockPosition()) > stealth.maxLightLevel(level)) {
-            state.fadeOutProgressTicks = 0;
-            return;
-        }
-        if (state.fadeOutProgressTicks >= stealth.fadeOutTicks(level)) {
-            enterStealth(player, state, level, stealth.sneakingSpeedBonus(level));
+    }
+
+    private static void clearConcealment(ServerPlayer player, StealthState state) {
+        if (state.holdsConcealment) {
+            state.holdsConcealment = false;
+            AbilityAPI.setResourceValue(player, ReverieAbilities.STEALTH.get(), 0);
         }
     }
 
     @SubscribeEvent
     public static void onLivingIncomingDamage(LivingIncomingDamageEvent event) {
         if (event.getEntity() instanceof ServerPlayer victim) {
-            breakStealth(victim, true);
+            breakStealth(victim);
         }
         if (event.getSource().getEntity() instanceof ServerPlayer attacker) {
             StealthState attackerState = STATES.get(attacker.getUUID());
             if (attackerState != null && attackerState.stealthed
                     && isDirectMelee(event.getSource(), attacker) && isBehind(event.getEntity(), attacker)) {
-                float backstabMultiplier = ReverieAbilities.STEALTH.get().backstabMultiplier(attackerState.stealthedLevel);
-                event.setAmount(event.getAmount() * backstabMultiplier);
+                double backstabMultiplier = 1.0 + attacker.getAttributeValue(ReverieAttributes.STEALTH_BACKSTAB_DAMAGE)
+                        * ReverieAbilities.STEALTH.get().backstabBonusScaleRisingFromOneAtThreshold(attacker);
+                event.setAmount((float) (event.getAmount() * backstabMultiplier));
             }
-            breakStealth(attacker, true);
+            breakStealth(attacker);
         }
     }
 
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            breakStealth(player, true);
+            breakStealth(player);
         }
     }
 
     @SubscribeEvent
     public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            breakStealth(player, true);
+            breakStealth(player);
         }
     }
 
     @SubscribeEvent
     public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            breakStealth(player, true);
+            breakStealth(player);
         }
     }
 
@@ -158,22 +206,20 @@ public final class StealthEventHandlers {
     @SubscribeEvent
     public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            breakStealth(player, false);
+            breakStealth(player);
             STATES.remove(player.getUUID());
         }
     }
 
-    private static boolean isInCombat(ServerPlayer player, StealthState state) {
-        return player.server.getTickCount() - state.lastCombatTick < COMBAT_LOCKOUT_TICKS;
+    private static boolean isLockedOut(ServerPlayer player, StealthState state) {
+        return player.server.getTickCount() - state.lockoutStartTick < STEALTH_LOCKOUT_TICKS;
     }
 
-    private static void enterStealth(ServerPlayer player, StealthState state, int level, float sneakingSpeedBonus) {
+    private static void enterStealth(ServerPlayer player, StealthState state, int level) {
         state.stealthed = true;
-        state.stealthedLevel = level;
-        state.fadeOutProgressTicks = 0;
+        state.holdsConcealment = true;
         refreshStealthEffect(player, state);
         applyShadowSight(player, level);
-        applySneakingSpeedBonus(player, sneakingSpeedBonus);
     }
 
     private static void applyShadowSight(ServerPlayer player, int level) {
@@ -186,24 +232,10 @@ public final class StealthEventHandlers {
         }
     }
 
-    private static void applySneakingSpeedBonus(ServerPlayer player, float sneakingSpeedBonus) {
-        AttributeInstance sneakingSpeed = player.getAttribute(Attributes.SNEAKING_SPEED);
-        if (sneakingSpeed == null) {
-            return;
-        }
-        AttributeModifier current = sneakingSpeed.getModifier(SNEAKING_SPEED_MODIFIER_ID);
-        if (current == null || current.amount() != sneakingSpeedBonus) {
-            sneakingSpeed.addOrUpdateTransientModifier(new AttributeModifier(
-                    SNEAKING_SPEED_MODIFIER_ID, sneakingSpeedBonus, AttributeModifier.Operation.ADD_VALUE));
-        }
-    }
-
-    private static void breakStealth(ServerPlayer player, boolean recordCombat) {
+    private static void breakStealth(ServerPlayer player) {
         StealthState state = STATES.computeIfAbsent(player.getUUID(), uuid -> new StealthState());
-        if (recordCombat) {
-            state.lastCombatTick = player.server.getTickCount();
-        }
-        state.fadeOutProgressTicks = 0;
+        state.lockoutStartTick = player.server.getTickCount();
+        clearConcealment(player, state);
         if (!state.stealthed) {
             return;
         }
@@ -214,10 +246,6 @@ public final class StealthEventHandlers {
         }
         state.appliedStealthEffect = false;
         player.removeEffect(ReverieEffects.SHADOW_SIGHT);
-        AttributeInstance sneakingSpeed = player.getAttribute(Attributes.SNEAKING_SPEED);
-        if (sneakingSpeed != null) {
-            sneakingSpeed.removeModifier(SNEAKING_SPEED_MODIFIER_ID);
-        }
     }
 
     private static void refreshStealthEffect(ServerPlayer player, StealthState state) {
@@ -245,11 +273,18 @@ public final class StealthEventHandlers {
 
     private static boolean isDetectedByNearbyEnemy(ServerPlayer player, int detectionRadius) {
         double radiusSquared = (double) detectionRadius * detectionRadius;
-        return !player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(detectionRadius),
+        List<Mob> firstEnemyThatSeesPlayer = new ArrayList<>(1);
+        player.level().getEntities(EntityTypeTest.forClass(Mob.class), player.getBoundingBox().inflate(detectionRadius),
                 mob -> mob instanceof Enemy && mob.isAlive()
                         && mob.distanceToSqr(player) <= radiusSquared
                         && isFacing(mob, player)
-                        && mob.hasLineOfSight(player)).isEmpty();
+                        && hasFreshLineOfSight(mob, player),
+                firstEnemyThatSeesPlayer, 1);
+        return !firstEnemyThatSeesPlayer.isEmpty();
+    }
+
+    private static boolean hasFreshLineOfSight(Mob mob, ServerPlayer player) {
+        return mob.isNoAi() ? mob.hasLineOfSight(player) : mob.getSensing().hasLineOfSight(player);
     }
 
     private static boolean isFacing(Mob mob, ServerPlayer player) {
