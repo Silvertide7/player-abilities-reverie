@@ -1,3 +1,7 @@
+1.1.1
+---
+- Stealth: falling, fire, lava, magma blocks, campfires, poison and starvation no longer end Stealth outright. Each point of damage taken (after armor and enchantments) drains 5 concealment instead, so 20 damage empties a full bar. Stealth still ends if the bar drops below 20. All other damage taken or dealt still ends Stealth at once.
+
 1.1.0
 ---
 - Now requires Player Abilities 1.2.0 or newer.

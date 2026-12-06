@@ -3,11 +3,14 @@ package net.silvertide.pa_reverie.event;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -19,6 +22,7 @@ import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -36,6 +40,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @EventBusSubscriber(modid = PAReverie.MOD_ID)
@@ -55,6 +60,10 @@ public final class StealthEventHandlers {
     private static final float STEALTH_BROKEN_SOUND_VOLUME = 0.2f;
     private static final float STEALTH_BROKEN_SOUND_PITCH = 1.4f;
     private static final double BACKSTAB_BEHIND_DOT_THRESHOLD = -0.45;
+    private static final int CONCEALMENT_LOST_PER_POINT_OF_ENVIRONMENTAL_DAMAGE = 5;
+    private static final Set<ResourceKey<DamageType>> ENVIRONMENTAL_DAMAGE_THAT_DRAINS_CONCEALMENT = Set.of(
+            DamageTypes.FALL, DamageTypes.IN_FIRE, DamageTypes.ON_FIRE, DamageTypes.LAVA, DamageTypes.HOT_FLOOR,
+            DamageTypes.CAMPFIRE, DamageTypes.MAGIC, DamageTypes.STARVE);
 
     private static final Map<UUID, StealthState> STATES = new HashMap<>();
     private static Holder<MobEffect> stealthEffect;
@@ -172,7 +181,7 @@ public final class StealthEventHandlers {
 
     @SubscribeEvent
     public static void onLivingIncomingDamage(LivingIncomingDamageEvent event) {
-        if (event.getEntity() instanceof ServerPlayer victim) {
+        if (event.getEntity() instanceof ServerPlayer victim && !drainsConcealment(event.getSource())) {
             breakStealth(victim);
         }
         if (event.getSource().getEntity() instanceof ServerPlayer attacker) {
@@ -184,6 +193,30 @@ public final class StealthEventHandlers {
                 event.setAmount((float) (event.getAmount() * backstabMultiplier));
             }
             breakStealth(attacker);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLivingDamagePost(LivingDamageEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer victim && drainsConcealment(event.getSource())) {
+            drainConcealment(victim, Mth.ceil(event.getNewDamage() * CONCEALMENT_LOST_PER_POINT_OF_ENVIRONMENTAL_DAMAGE));
+        }
+    }
+
+    private static boolean drainsConcealment(DamageSource source) {
+        return ENVIRONMENTAL_DAMAGE_THAT_DRAINS_CONCEALMENT.stream().anyMatch(source::is);
+    }
+
+    private static void drainConcealment(ServerPlayer player, int concealmentLost) {
+        StealthState state = STATES.get(player.getUUID());
+        if (state == null || !state.holdsConcealment || concealmentLost <= 0) {
+            return;
+        }
+        StealthAbility stealth = ReverieAbilities.STEALTH.get();
+        AbilityAPI.addResourceValue(player, stealth, -concealmentLost);
+        state.holdsConcealment = AbilityAPI.getResourceValue(player, stealth) > 0;
+        if (state.stealthed && !stealth.hasConcealmentToStayHidden(player)) {
+            breakStealth(player);
         }
     }
 
