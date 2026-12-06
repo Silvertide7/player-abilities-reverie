@@ -24,6 +24,7 @@ import java.util.Optional;
 public final class ShadowStepAbility extends ActiveAbility {
     private static final int NO_COOLDOWN = 0;
     private static final int CHARGE_TICKS = 20;
+    private static final AbilityResourceAmount CONCEALMENT_NEEDED_AND_SPENT = AbilityResourceAmount.flat(70);
     private static final int LANDING_MARK_PARTICLES_PER_TICK = 2;
     private static final double LANDING_MARK_RADIUS_BLOCKS = 0.3;
     private static final double LANDING_MARK_HEIGHT_ABOVE_FLOOR_BLOCKS = 0.1;
@@ -57,9 +58,8 @@ public final class ShadowStepAbility extends ActiveAbility {
 
     @Override
     public Optional<AbilityResourceCost> getResourceCost(int level) {
-        AbilityResourceAmount concealmentNeededAndSpent = AbilityResourceAmount.flat(byLevel(level, 60, 50));
         return Optional.of(new AbilityResourceCost(ReverieAbilities.STEALTH.get(),
-                concealmentNeededAndSpent, concealmentNeededAndSpent));
+                CONCEALMENT_NEEDED_AND_SPENT, CONCEALMENT_NEEDED_AND_SPENT));
     }
 
     @Override

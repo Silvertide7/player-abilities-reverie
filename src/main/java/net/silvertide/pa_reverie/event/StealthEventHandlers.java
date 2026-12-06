@@ -5,6 +5,8 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffect;
@@ -42,12 +44,16 @@ public final class StealthEventHandlers {
     private static final ResourceLocation RELICS_VANISHING_ID = ResourceLocation.fromNamespaceAndPath("relics", "vanishing");
     private static final int STEALTH_LOCKOUT_TICKS = 200;
     private static final int DETECTION_INTERVAL_TICKS = 5;
-    private static final int CONCEALMENT_LOST_PER_TWO_DETECTIONS_WHILE_SEEN = 15;
+    private static final int CONCEALMENT_LOST_PER_TWO_DETECTIONS_WHILE_SEEN_OR_IN_BRIGHT_LIGHT = 15;
     private static final int CONCEALMENT_LOST_PER_DETECTION_WHILE_STANDING = 3;
     private static final int CONCEALMENT_LOST_PER_DETECTION_WHILE_SPRINTING = 5;
     private static final int STEALTH_EFFECT_DURATION_TICKS = 40;
     private static final int STEALTH_EFFECT_REFRESH_BELOW_TICKS = 20;
     private static final double DETECTION_FACING_DOT_THRESHOLD = 0.5;
+    private static final float STEALTH_ENTERED_SOUND_VOLUME = 0.3f;
+    private static final float STEALTH_ENTERED_SOUND_PITCH = 1.2f;
+    private static final float STEALTH_BROKEN_SOUND_VOLUME = 0.2f;
+    private static final float STEALTH_BROKEN_SOUND_PITCH = 1.4f;
     private static final double BACKSTAB_BEHIND_DOT_THRESHOLD = -0.45;
 
     private static final Map<UUID, StealthState> STATES = new HashMap<>();
@@ -56,7 +62,7 @@ public final class StealthEventHandlers {
     private static final class StealthState {
         private long lockoutStartTick = Long.MIN_VALUE / 2;
         private boolean stealthed;
-        private boolean seenByEnemy;
+        private boolean seenOrInBrightLight;
         private boolean holdsConcealment;
         private boolean appliedStealthEffect;
     }
@@ -97,8 +103,7 @@ public final class StealthEventHandlers {
         if (!detectionDue && !concealmentPointDue) {
             return;
         }
-        if (!state.stealthed && (isLockedOut(player, state)
-                || player.level().getMaxLocalRawBrightness(player.blockPosition()) > stealth.maxLightLevel(level))) {
+        if (!state.stealthed && isLockedOut(player, state)) {
             clearConcealment(player, state);
             return;
         }
@@ -107,15 +112,16 @@ public final class StealthEventHandlers {
             return;
         }
         if (detectionDue) {
-            state.seenByEnemy = isDetectedByNearbyEnemy(player, stealth.detectionRadiusBlocks(level));
-            int concealmentLost = (state.seenByEnemy ? concealmentLostToBeingSeenThisDetection(player) : 0)
+            state.seenOrInBrightLight = isInBrightLight(player, stealth.maxLightLevel(level))
+                    || isDetectedByNearbyEnemy(player, stealth.detectionRadiusBlocks(level));
+            int concealmentLost = (state.seenOrInBrightLight ? concealmentLostToBeingSeenOrInBrightLightThisDetection(player) : 0)
                     + concealmentLostToPosture(player, crouching);
             if (concealmentLost > 0 && state.holdsConcealment) {
                 AbilityAPI.addResourceValue(player, stealth, -concealmentLost);
                 state.holdsConcealment = AbilityAPI.getResourceValue(player, stealth) > 0;
             }
         }
-        if (concealmentPointDue && !state.seenByEnemy && !stealth.isConcealmentFull(player)) {
+        if (concealmentPointDue && !state.seenOrInBrightLight && !stealth.isConcealmentFull(player)) {
             AbilityAPI.addResourceValue(player, stealth, 1);
             state.holdsConcealment = true;
         }
@@ -127,10 +133,14 @@ public final class StealthEventHandlers {
         }
     }
 
-    private static int concealmentLostToBeingSeenThisDetection(ServerPlayer player) {
-        int smallerHalf = CONCEALMENT_LOST_PER_TWO_DETECTIONS_WHILE_SEEN / 2;
+    private static int concealmentLostToBeingSeenOrInBrightLightThisDetection(ServerPlayer player) {
+        int smallerHalf = CONCEALMENT_LOST_PER_TWO_DETECTIONS_WHILE_SEEN_OR_IN_BRIGHT_LIGHT / 2;
         boolean evenDetection = player.tickCount / DETECTION_INTERVAL_TICKS % 2 == 0;
-        return evenDetection ? smallerHalf : CONCEALMENT_LOST_PER_TWO_DETECTIONS_WHILE_SEEN - smallerHalf;
+        return evenDetection ? smallerHalf : CONCEALMENT_LOST_PER_TWO_DETECTIONS_WHILE_SEEN_OR_IN_BRIGHT_LIGHT - smallerHalf;
+    }
+
+    private static boolean isInBrightLight(ServerPlayer player, int brightestLightThatStillConceals) {
+        return player.level().getMaxLocalRawBrightness(player.blockPosition()) > brightestLightThatStillConceals;
     }
 
     private static int concealmentLostToPosture(ServerPlayer player, boolean crouching) {
@@ -220,6 +230,8 @@ public final class StealthEventHandlers {
         state.holdsConcealment = true;
         refreshStealthEffect(player, state);
         applyShadowSight(player, level);
+        player.playNotifySound(SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS,
+                STEALTH_ENTERED_SOUND_VOLUME, STEALTH_ENTERED_SOUND_PITCH);
     }
 
     private static void applyShadowSight(ServerPlayer player, int level) {
@@ -246,6 +258,8 @@ public final class StealthEventHandlers {
         }
         state.appliedStealthEffect = false;
         player.removeEffect(ReverieEffects.SHADOW_SIGHT);
+        player.playNotifySound(SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS,
+                STEALTH_BROKEN_SOUND_VOLUME, STEALTH_BROKEN_SOUND_PITCH);
     }
 
     private static void refreshStealthEffect(ServerPlayer player, StealthState state) {

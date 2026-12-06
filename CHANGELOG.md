@@ -6,6 +6,8 @@
 - Add Stealth, the first class ability (Rogue, new "Class" category). A two-level passive: crouch out of combat to build a 100-point concealment bar under the crosshair, vanish once it reaches 20, and deal bonus damage with a melee hit from behind while hidden. The longer you stay hidden the higher the bar climbs and the harder the backstab hits. You also crouch-walk faster at all times.
   - Level 1: you vanish after 4 seconds of crouching at light level 10 or lower, and the bar gains 20 points every 4 seconds (full after 20 seconds). Monsters facing you within 5 blocks see you. +0.3 sneaking speed, +0.5 Stealth Backstab Damage (backstabs deal 1.5x when you have just vanished, up to 3x at a full bar).
   - Level 2: you vanish after 3 seconds at any light, and the bar gains 20 points every 3 seconds (full after 15 seconds). Monsters see you only within 1 block. +0.5 sneaking speed, +1.0 Stealth Backstab Damage (backstabs deal 2x when you have just vanished, up to 5x at a full bar).
+  - Light above 10 at level 1 drains the bar 30 points a second and stops it building, the same as being seen, so stepping into bright light soon ends Stealth. Level 2 ignores light.
+  - You hear a soft shimmer when you vanish and a fizzle when stealth breaks. Only you hear them.
   - New attribute `pa_reverie:stealth_backstab_damage`: backstabs deal 1 + its value times damage at 20 concealment, rising evenly to 1 + four times its value at a full bar, so gear or skill nodes can raise it.
   - Every 20 points above the first 20 add +0.05 sneaking speed while they last (up to +0.2 at a full bar).
   - While a monster sees you the bar drains 30 points a second instead of filling, and Stealth ends when it drops below 20. Break its line of sight and the bar builds again.
@@ -15,7 +17,7 @@
   - Uses the Relics Vanishing effect for full invisibility when Relics is installed, and vanilla Invisibility otherwise.
 - Add Shadow Step, a two-level Rogue class ability with no cooldown. Look at a spot within 20/40 blocks at levels 1/2 and step to it after a 1-second charge.
   - While charging, blue flames only you can see mark where you will land, and the mark follows your aim. Aiming somewhere you can't land cancels the step at no cost.
-  - Needs and spends 60/50 Stealth concealment at levels 1/2, so it only works after about 12 seconds of crouching at level 1 (7.5 at level 2). Stepping with less than 80/70 leaves you under 20 and ends Stealth. The cost can be changed with a `resource_cost` block in the ability's datapack JSON.
+  - Needs and spends 70 Stealth concealment at both levels, so it only works after about 14 seconds of crouching at Stealth level 1 (about 10.5 at level 2), and a full bar buys one step. Stepping with less than 90 leaves you under 20 and ends Stealth. The cost can be changed with a `resource_cost` block in the ability's datapack JSON.
   - The landing spot must be at light 7 or lower with room to stand; a refused step costs nothing.
 - Deepsight changes:
   - Fog pushed 8 blocks further at level 1 (16 to 24) and level 2 (28 to 36). Level 3 now has no fog at all.
