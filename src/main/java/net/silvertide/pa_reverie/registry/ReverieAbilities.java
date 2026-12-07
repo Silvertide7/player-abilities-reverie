@@ -11,6 +11,7 @@ import net.silvertide.pa_reverie.ability.CaissonAbility;
 import net.silvertide.pa_reverie.ability.CanopyLeapAbility;
 import net.silvertide.pa_reverie.ability.ConjureFoodAbility;
 import net.silvertide.pa_reverie.ability.DeepsightAbility;
+import net.silvertide.pa_reverie.ability.MomentumEchoAbility;
 import net.silvertide.pa_reverie.ability.EscapeShaftAbility;
 import net.silvertide.pa_reverie.ability.ExcavateAbility;
 import net.silvertide.pa_reverie.ability.FathomsEyeAbility;
@@ -55,6 +56,9 @@ public final class ReverieAbilities {
                     new AbilityResourceColors(WOOD_BROWN_FRAME_ARGB, WOOD_BROWN_FILL_ARGB, GOLD_FILL_AT_MAX_ARGB),
                     ServerConfigs.FELLERS_MOMENTUM_AXE_SPEED_PER_STACK::get,
                     TimberJob::isFellingWaveInProgress));
+    public static final DeferredHolder<Ability, MomentumEchoAbility> SPLIT_THE_GRAIN =
+            ABILITIES.register("split_the_grain", () -> new MomentumEchoAbility(
+                    ItemTags.AXES, BlockTags.LOGS, FELLERS_MOMENTUM, TimberJob::isFellingWaveInProgress));
     public static final DeferredHolder<Ability, FeastOfLifeAbility> FEAST_OF_LIFE =
             ABILITIES.register("feast_of_life", FeastOfLifeAbility::new);
     public static final DeferredHolder<Ability, MendAbility> MEND =

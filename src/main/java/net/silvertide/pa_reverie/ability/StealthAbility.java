@@ -107,7 +107,7 @@ public final class StealthAbility extends PassiveAbility {
     }
 
     public int detectionRadiusBlocks(int level) {
-        return byLevel(level, 5, 1);
+        return byLevel(level, 9, 6);
     }
 
     private float backstabDamageBonus(int level) {

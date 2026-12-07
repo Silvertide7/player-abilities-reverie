@@ -17,6 +17,13 @@ public final class ServerConfigs {
     public static final ModConfigSpec.IntValue TIMBER_FELL_DURATION_TICKS;
     public static final ModConfigSpec.IntValue TIMBER_DELIVER_LOGS_MIN_LEVEL;
     public static final ModConfigSpec.DoubleValue FELLERS_MOMENTUM_AXE_SPEED_PER_STACK;
+    public static final ModConfigSpec.IntValue SPLIT_THE_GRAIN_GUARANTEED_LOGS_LEVEL_1;
+    public static final ModConfigSpec.IntValue SPLIT_THE_GRAIN_GUARANTEED_LOGS_LEVEL_2;
+    public static final ModConfigSpec.IntValue SPLIT_THE_GRAIN_GUARANTEED_LOGS_LEVEL_3;
+    public static final ModConfigSpec.DoubleValue SPLIT_THE_GRAIN_BONUS_LOG_CHANCE_LEVEL_1;
+    public static final ModConfigSpec.DoubleValue SPLIT_THE_GRAIN_BONUS_LOG_CHANCE_LEVEL_2;
+    public static final ModConfigSpec.DoubleValue SPLIT_THE_GRAIN_BONUS_LOG_CHANCE_LEVEL_3;
+    public static final ModConfigSpec.IntValue SPLIT_THE_GRAIN_DELIVER_LOGS_MIN_LEVEL;
 
     static {
         BUILDER.push("Player Abilities Reverie - Feast of Life");
@@ -56,6 +63,22 @@ public final class ServerConfigs {
 
         BUILDER.comment("Added to realmsofreverie:axe_speed for each stack of Feller's Momentum. Max stacks, hold time and decay are set per level in the ability's datapack JSON.");
         FELLERS_MOMENTUM_AXE_SPEED_PER_STACK = BUILDER.defineInRange("fellersMomentumAxeSpeedPerStack", 0.03, 0.0, 10.0);
+        BUILDER.pop();
+
+        BUILDER.push("Player Abilities Reverie - Split the Grain");
+
+        BUILDER.comment("Extra logs every chop breaks at full Feller's Momentum, at each ability level.");
+        SPLIT_THE_GRAIN_GUARANTEED_LOGS_LEVEL_1 = BUILDER.defineInRange("splitTheGrainGuaranteedLogsLevel1", 0, 0, 16);
+        SPLIT_THE_GRAIN_GUARANTEED_LOGS_LEVEL_2 = BUILDER.defineInRange("splitTheGrainGuaranteedLogsLevel2", 1, 0, 16);
+        SPLIT_THE_GRAIN_GUARANTEED_LOGS_LEVEL_3 = BUILDER.defineInRange("splitTheGrainGuaranteedLogsLevel3", 2, 0, 16);
+
+        BUILDER.comment("Chance, from 0 to 1, that a chop at full Feller's Momentum breaks one log beyond the guaranteed ones, at each ability level.");
+        SPLIT_THE_GRAIN_BONUS_LOG_CHANCE_LEVEL_1 = BUILDER.defineInRange("splitTheGrainBonusLogChanceLevel1", 0.5, 0.0, 1.0);
+        SPLIT_THE_GRAIN_BONUS_LOG_CHANCE_LEVEL_2 = BUILDER.defineInRange("splitTheGrainBonusLogChanceLevel2", 0.0, 0.0, 1.0);
+        SPLIT_THE_GRAIN_BONUS_LOG_CHANCE_LEVEL_3 = BUILDER.defineInRange("splitTheGrainBonusLogChanceLevel3", 0.5, 0.0, 1.0);
+
+        BUILDER.comment("Lowest ability level at which echoed logs go straight to the player. Below it they drop where each log stood. Set to 4 to never deliver.");
+        SPLIT_THE_GRAIN_DELIVER_LOGS_MIN_LEVEL = BUILDER.defineInRange("splitTheGrainDeliverLogsMinLevel", 3, 1, 4);
         BUILDER.pop();
     }
 

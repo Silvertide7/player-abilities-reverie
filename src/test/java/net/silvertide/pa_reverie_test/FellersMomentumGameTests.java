@@ -40,11 +40,11 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public final class FellersMomentumGameTests {
     private static final String EMPTY_TEMPLATE = "empty";
-    private static final ResourceLocation TEST_GRANT_SOURCE =
+    static final ResourceLocation TEST_GRANT_SOURCE =
             ResourceLocation.fromNamespaceAndPath(PAReverieTest.MOD_ID, "game_test");
     private static final double AXE_SPEED_PER_STACK = 0.03;
     private static final double AMOUNT_TOLERANCE = 1.0e-9;
-    private static final int MAX_STACKS = 10;
+    static final int MAX_STACKS = 10;
     private static final int LEVEL_1_HOLD_TICKS = 60;
     private static final int LEVEL_2_HOLD_TICKS = 120;
     private static final int DECAY_INTERVAL_TICKS = 40;
@@ -239,7 +239,7 @@ public final class FellersMomentumGameTests {
         return ReverieAbilities.FELLERS_MOMENTUM.get();
     }
 
-    private static ServerPlayer playerWithMomentumHolding(GameTestHelper helper, int level, Item mainHandItem) {
+    static ServerPlayer playerWithMomentumHolding(GameTestHelper helper, int level, Item mainHandItem) {
         MinecraftServer server = helper.getLevel().getServer();
         GameProfile profile = new GameProfile(UUID.randomUUID(), "momentum-test");
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
@@ -293,7 +293,7 @@ public final class FellersMomentumGameTests {
         helper.assertTrue(modifier.operation() == AttributeModifier.Operation.ADD_VALUE, "modifier operation");
     }
 
-    private static void logOut(GameTestHelper helper, ServerPlayer player) {
+    static void logOut(GameTestHelper helper, ServerPlayer player) {
         helper.getLevel().getServer().getPlayerList().remove(player);
     }
 }

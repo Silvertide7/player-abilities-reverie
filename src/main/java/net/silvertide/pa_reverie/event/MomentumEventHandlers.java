@@ -19,6 +19,7 @@ public final class MomentumEventHandlers {
     public static void onBlockBroken(BlockEvent.BreakEvent event) {
         if (event.getPlayer() instanceof ServerPlayer player && !(player instanceof FakePlayer)) {
             ReverieAbilities.FELLERS_MOMENTUM.get().gainStackIfPlayerBrokeBlockWithTool(player, event.getState());
+            ReverieAbilities.SPLIT_THE_GRAIN.get().echoIfMeterFull(player, event.getPos(), event.getState());
         }
     }
 }

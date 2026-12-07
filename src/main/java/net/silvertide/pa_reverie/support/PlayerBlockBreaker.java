@@ -26,21 +26,24 @@ public final class PlayerBlockBreaker {
     private PlayerBlockBreaker() {
     }
 
-    public static void destroyAsPlayer(ServerPlayer player, BlockPos pos, boolean deliverDropsToPlayer) {
+    public static boolean destroyAsPlayer(ServerPlayer player, BlockPos pos, boolean deliverDropsToPlayer) {
         ServerLevel level = player.serverLevel();
         if (!level.mayInteract(player, pos)) {
-            return;
+            return false;
         }
         BlockState state = level.getBlockState(pos);
         PmmoCompat.clearVeinTargetAt(player, pos);
+        ServerPlayer playerReceivingDropsOfOuterDestroy = playerReceivingDropsOfBlockBeingDestroyed;
         playerReceivingDropsOfBlockBeingDestroyed = deliverDropsToPlayer ? player : null;
         try {
-            if (player.gameMode.destroyBlock(pos)) {
+            boolean destroyed = player.gameMode.destroyBlock(pos);
+            if (destroyed) {
                 player.connection.send(new ClientboundLevelEventPacket(
                         LEVEL_EVENT_BLOCK_BREAK_PARTICLES_AND_SOUND, pos, Block.getId(state), false));
             }
+            return destroyed;
         } finally {
-            playerReceivingDropsOfBlockBeingDestroyed = null;
+            playerReceivingDropsOfBlockBeingDestroyed = playerReceivingDropsOfOuterDestroy;
         }
     }
 
