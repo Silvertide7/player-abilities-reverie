@@ -1,3 +1,9 @@
+1.2.0
+---
+- The Rogue class abilities (Stealth, Shadow Sight, Shadow Step, Smoke Bomb, Pickpocket), the "Class" category and the `stealth_backstab_damage` attribute have moved to the separate Player Abilities: Classes mod. Their ids change from `pa_reverie:*` to `pa_classes:*`, so packs must install that mod and update class trees and any attribute references.
+- Shadow Sight no longer hides Deep Sight's fog.
+
+
 1.1.1
 ---
 - Stealth: falling, fire, lava, magma blocks, campfires, poison and starvation no longer end Stealth outright. Each point of damage taken (after armor and enchantments) drains 5 concealment instead, so 20 damage empties a full bar. Stealth still ends if the bar drops below 20. All other damage taken or dealt still ends Stealth at once.

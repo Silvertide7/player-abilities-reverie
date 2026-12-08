@@ -10,6 +10,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.silvertide.pa_reverie.support.CanopyScanner;
 import net.silvertide.player_abilities.api.AbilityAPI;
@@ -18,6 +19,7 @@ import net.silvertide.player_abilities.api.AbilityUseType;
 public final class CanopyLeapAbility extends HarvestAbility {
     private static final int[] COOLDOWN_SECONDS_BY_LEVEL = {240, 180, 120};
     private static final int LANDING_CLEARANCE_BLOCKS = 4;
+    private static final int COOLDOWN_TICKS_SHAVED_PER_HAND_BROKEN_LOG = TICKS_PER_SECOND;
 
     @Override
     public AbilityUseType getUseType() {
@@ -32,6 +34,12 @@ public final class CanopyLeapAbility extends HarvestAbility {
     @Override
     public int getCooldownTicks(int level) {
         return byLevel(level, COOLDOWN_SECONDS_BY_LEVEL) * TICKS_PER_SECOND;
+    }
+
+    public void shortenCooldownIfLogBroken(ServerPlayer player, BlockState brokenBlock) {
+        if (brokenBlock.is(BlockTags.LOGS)) {
+            AbilityAPI.reduceCooldown(player, this, COOLDOWN_TICKS_SHAVED_PER_HAND_BROKEN_LOG);
+        }
     }
 
     @Override

@@ -3,6 +3,9 @@
   "minVersion": "0.8",
   "package": "net.silvertide.pa_reverie.mixin",
   "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ItemMixin"
+  ],
   "client": [
     "client.LightTextureMixin",
     "client.MinecraftGlowMixin",

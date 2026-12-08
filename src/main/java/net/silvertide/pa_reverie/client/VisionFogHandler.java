@@ -27,7 +27,6 @@ public final class VisionFogHandler {
     private static final float FOG_NEAR_FRACTION_OF_FAR = 0.5f;
 
     private static final FogTint DEEP_SIGHT_TINT = new FogTint(0.04f, 0.18f, 0.10f);
-    private static final FogTint SHADOW_SIGHT_TINT = new FogTint(0.03f, 0.06f, 0.20f);
 
     private VisionFogHandler() {}
 
@@ -45,17 +44,6 @@ public final class VisionFogHandler {
             if (deepSightAmplifier < DEEP_SIGHT_FOG_FAR_BY_AMPLIFIER.length) {
                 applyFogOverride(event, DEEP_SIGHT_FOG_FAR_BY_AMPLIFIER[deepSightAmplifier]);
             }
-            return;
-        }
-        if (VisionEffectClientCache.isShadowSightGateOpen()) {
-            float strength = VisionEffectClientCache.getShadowSightStrength();
-            float fogFar = VisionEffectClientCache.getShadowSightFogFar();
-            float vanillaNear = event.getNearPlaneDistance();
-            float vanillaFar = event.getFarPlaneDistance();
-            event.setNearPlaneDistance(Math.min(vanillaNear, Mth.lerp(strength, vanillaNear, fogFar * FOG_NEAR_FRACTION_OF_FAR)));
-            event.setFarPlaneDistance(Math.min(vanillaFar, Mth.lerp(strength, vanillaFar, fogFar)));
-            event.setFogShape(FogShape.SPHERE);
-            event.setCanceled(true);
         }
     }
 
@@ -74,13 +62,6 @@ public final class VisionFogHandler {
             if (deepSightAmplifier < DEEP_SIGHT_FOG_FAR_BY_AMPLIFIER.length) {
                 applyTint(event, DEEP_SIGHT_TINT);
             }
-            return;
-        }
-        if (fluidInCamera == FogType.NONE && VisionEffectClientCache.isShadowSightGateOpen()) {
-            float strength = VisionEffectClientCache.getShadowSightStrength();
-            event.setRed(Mth.lerp(strength, event.getRed(), SHADOW_SIGHT_TINT.red()));
-            event.setGreen(Mth.lerp(strength, event.getGreen(), SHADOW_SIGHT_TINT.green()));
-            event.setBlue(Mth.lerp(strength, event.getBlue(), SHADOW_SIGHT_TINT.blue()));
         }
     }
 

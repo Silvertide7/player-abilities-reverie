@@ -15,13 +15,11 @@ import net.silvertide.pa_reverie.effect.FathomsEyeEffect;
 import net.silvertide.pa_reverie.effect.HunterEffect;
 import net.silvertide.pa_reverie.effect.PeacefulReverieEffect;
 import net.silvertide.pa_reverie.effect.RestfulMeditationEffect;
-import net.silvertide.pa_reverie.effect.ShadowSightEffect;
 import net.silvertide.pa_reverie.effect.ShepherdsAuraEffect;
 
 public final class ReverieEffects {
     private static final int DEEP_SIGHT_DISPLAY_COLOR = 0x2E8B57;
     private static final int FATHOMS_EYE_DISPLAY_COLOR = 0x4A9FE0;
-    private static final int SHADOW_SIGHT_DISPLAY_COLOR = 0x2B3A8C;
     private static final int PEACEFUL_REVERIE_DISPLAY_COLOR = 0x6BA9C7;
     private static final int RESTFUL_MEDITATION_DISPLAY_COLOR = 0x7FB069;
     private static final int SHEPHERDS_AURA_DISPLAY_COLOR = 0x9CCC65;
@@ -34,9 +32,6 @@ public final class ReverieEffects {
 
     public static final Holder<MobEffect> FATHOMS_EYE = MOB_EFFECTS.register("fathoms_eye",
             () -> new FathomsEyeEffect(MobEffectCategory.BENEFICIAL, FATHOMS_EYE_DISPLAY_COLOR));
-
-    public static final Holder<MobEffect> SHADOW_SIGHT = MOB_EFFECTS.register("shadow_sight",
-            () -> new ShadowSightEffect(MobEffectCategory.BENEFICIAL, SHADOW_SIGHT_DISPLAY_COLOR));
 
     public static final Holder<MobEffect> HUNTER_EFFECT = MOB_EFFECTS.register("hunter_effect",
             () -> new HunterEffect(MobEffectCategory.BENEFICIAL, 3124687));

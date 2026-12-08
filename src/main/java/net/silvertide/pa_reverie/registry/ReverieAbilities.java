@@ -12,6 +12,7 @@ import net.silvertide.pa_reverie.ability.CanopyLeapAbility;
 import net.silvertide.pa_reverie.ability.ConjureFoodAbility;
 import net.silvertide.pa_reverie.ability.DeepsightAbility;
 import net.silvertide.pa_reverie.ability.MomentumEchoAbility;
+import net.silvertide.pa_reverie.ability.MomentumToolSparingAbility;
 import net.silvertide.pa_reverie.ability.EscapeShaftAbility;
 import net.silvertide.pa_reverie.ability.ExcavateAbility;
 import net.silvertide.pa_reverie.ability.FathomsEyeAbility;
@@ -23,8 +24,6 @@ import net.silvertide.pa_reverie.ability.PeacefulReverieAbility;
 import net.silvertide.pa_reverie.ability.RainDanceAbility;
 import net.silvertide.pa_reverie.ability.RestfulMeditationAbility;
 import net.silvertide.pa_reverie.ability.ShepherdsAuraAbility;
-import net.silvertide.pa_reverie.ability.ShadowStepAbility;
-import net.silvertide.pa_reverie.ability.StealthAbility;
 import net.silvertide.pa_reverie.ability.TimberAbility;
 import net.silvertide.pa_reverie.ability.TransmuteAbility;
 import net.silvertide.pa_reverie.ability.TremorSenseAbility;
@@ -59,6 +58,9 @@ public final class ReverieAbilities {
     public static final DeferredHolder<Ability, MomentumEchoAbility> SPLIT_THE_GRAIN =
             ABILITIES.register("split_the_grain", () -> new MomentumEchoAbility(
                     ItemTags.AXES, BlockTags.LOGS, FELLERS_MOMENTUM, TimberJob::isFellingWaveInProgress));
+    public static final DeferredHolder<Ability, MomentumToolSparingAbility> KEEN_EDGE =
+            ABILITIES.register("keen_edge", () -> new MomentumToolSparingAbility(
+                    ItemTags.AXES, BlockTags.LOGS, FELLERS_MOMENTUM, TimberJob::isFellingWaveInProgress));
     public static final DeferredHolder<Ability, FeastOfLifeAbility> FEAST_OF_LIFE =
             ABILITIES.register("feast_of_life", FeastOfLifeAbility::new);
     public static final DeferredHolder<Ability, MendAbility> MEND =
@@ -79,12 +81,8 @@ public final class ReverieAbilities {
             ABILITIES.register("rain_dance", RainDanceAbility::new);
     public static final DeferredHolder<Ability, RestfulMeditationAbility> RESTFUL_MEDITATION =
             ABILITIES.register("restful_meditation", RestfulMeditationAbility::new);
-    public static final DeferredHolder<Ability, ShadowStepAbility> SHADOW_STEP =
-            ABILITIES.register("shadow_step", ShadowStepAbility::new);
     public static final DeferredHolder<Ability, ShepherdsAuraAbility> SHEPHERDS_AURA =
             ABILITIES.register("shepherds_aura", ShepherdsAuraAbility::new);
-    public static final DeferredHolder<Ability, StealthAbility> STEALTH =
-            ABILITIES.register("stealth", StealthAbility::new);
     public static final DeferredHolder<Ability, TimberAbility> TIMBER =
             ABILITIES.register("timber", TimberAbility::new);
     public static final DeferredHolder<Ability, TransmuteAbility> TRANSMUTE =

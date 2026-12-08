@@ -24,6 +24,8 @@ public final class ServerConfigs {
     public static final ModConfigSpec.DoubleValue SPLIT_THE_GRAIN_BONUS_LOG_CHANCE_LEVEL_2;
     public static final ModConfigSpec.DoubleValue SPLIT_THE_GRAIN_BONUS_LOG_CHANCE_LEVEL_3;
     public static final ModConfigSpec.IntValue SPLIT_THE_GRAIN_DELIVER_LOGS_MIN_LEVEL;
+    public static final ModConfigSpec.DoubleValue KEEN_EDGE_SPARE_CHANCE_LEVEL_1;
+    public static final ModConfigSpec.DoubleValue KEEN_EDGE_SPARE_CHANCE_LEVEL_2;
 
     static {
         BUILDER.push("Player Abilities Reverie - Feast of Life");
@@ -79,6 +81,13 @@ public final class ServerConfigs {
 
         BUILDER.comment("Lowest ability level at which echoed logs go straight to the player. Below it they drop where each log stood. Set to 4 to never deliver.");
         SPLIT_THE_GRAIN_DELIVER_LOGS_MIN_LEVEL = BUILDER.defineInRange("splitTheGrainDeliverLogsMinLevel", 3, 1, 4);
+        BUILDER.pop();
+
+        BUILDER.push("Player Abilities Reverie - Keen Edge");
+
+        BUILDER.comment("Chance, from 0 to 1, that breaking a log at full Feller's Momentum costs the axe no durability, at each ability level.");
+        KEEN_EDGE_SPARE_CHANCE_LEVEL_1 = BUILDER.defineInRange("keenEdgeSpareChanceLevel1", 0.3, 0.0, 1.0);
+        KEEN_EDGE_SPARE_CHANCE_LEVEL_2 = BUILDER.defineInRange("keenEdgeSpareChanceLevel2", 0.6, 0.0, 1.0);
         BUILDER.pop();
     }
 

@@ -240,8 +240,15 @@ public final class FellersMomentumGameTests {
     }
 
     static ServerPlayer playerWithMomentumHolding(GameTestHelper helper, int level, Item mainHandItem) {
+        ServerPlayer player = connectedPlayer(helper, "momentum-test");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(mainHandItem));
+        AbilityAPI.grant(player, TEST_GRANT_SOURCE, momentum(), level);
+        return player;
+    }
+
+    private static ServerPlayer connectedPlayer(GameTestHelper helper, String name) {
         MinecraftServer server = helper.getLevel().getServer();
-        GameProfile profile = new GameProfile(UUID.randomUUID(), "momentum-test");
+        GameProfile profile = new GameProfile(UUID.randomUUID(), name);
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
         ServerPlayer player = new ServerPlayer(server, helper.getLevel(), profile, cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
@@ -255,8 +262,6 @@ public final class FellersMomentumGameTests {
             public void send(Packet<?> packet, PacketSendListener sendListener) {
             }
         };
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(mainHandItem));
-        AbilityAPI.grant(player, TEST_GRANT_SOURCE, momentum(), level);
         return player;
     }
 

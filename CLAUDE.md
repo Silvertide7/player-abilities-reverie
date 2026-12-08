@@ -1,8 +1,8 @@
 # Player Abilities: Reverie
 
-A NeoForge mod (Minecraft 1.21.1, NeoForge 21.1.230) implementing the Realms of Reverie ability set on top of the Player Abilities framework mod. Ships the Reverie harvest abilities (see `claude_reference/reverie_port_specs.md` in the player_abilities repo for exact specs) plus original class abilities, and serves as the public example of building against the Player Abilities API.
+A NeoForge mod (Minecraft 1.21.1, NeoForge 21.1.230) implementing the Realms of Reverie ability set on top of the Player Abilities framework mod. Ships the Reverie harvest abilities (see `claude_reference/reverie_port_specs.md` in the player_abilities repo for exact specs), and serves as the public example of building against the Player Abilities API.
 
-Class abilities (category `pa_reverie:class`) are not Reverie ports and are not covered by the deviations section below. They are granted by the pack through puffish class trees, never by default grants in code. Stealth is a passive; Shadow Step is an active that spends Stealth's concealment bar. Stealth (Rogue) uses Relics' `relics:vanishing` effect when present, falling back to vanilla invisibility; Relics is not a dependency.
+Class abilities (Stealth, Shadow Sight, Shadow Step, Smoke Bomb, Pickpocket) live in the separate `player_abilities_classes` project (mod id `pa_classes`), not here.
 
 ## Project info
 

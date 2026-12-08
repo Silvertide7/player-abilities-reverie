@@ -63,6 +63,10 @@ public final class MomentumEchoAbility extends PassiveAbility {
         return 3;
     }
 
+    public boolean isEchoing() {
+        return echoInProgress;
+    }
+
     public void echoIfMeterFull(ServerPlayer player, BlockPos brokenPos, BlockState brokenState) {
         int level = AbilityAPI.getPassiveLevel(player, this);
         if (echoInProgress
