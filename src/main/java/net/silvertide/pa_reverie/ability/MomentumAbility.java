@@ -26,7 +26,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 
 public final class MomentumAbility extends PassiveAbility {
-    private static final int MAX_STACKS = 10;
+    public static final int MAX_STACKS = 10;
     private static final int HOLD_TICKS_LEVEL_1 = 60;
     private static final int HOLD_TICKS_LEVEL_2 = 120;
     private static final int DECAY_INTERVAL_TICKS = 40;

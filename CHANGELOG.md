@@ -1,10 +1,6 @@
-1.2.0
+1.3.0
 ---
-- The Rogue class abilities (Stealth, Shadow Sight, Shadow Step, Smoke Bomb, Pickpocket), the "Class" category and the `stealth_backstab_damage` attribute have moved to the separate Player Abilities: Classes mod. Their ids change from `pa_reverie:*` to `pa_classes:*`, so packs must install that mod and update class trees and any attribute references.
-- Add Split the Grain, a three-level Woodcutting passive. While Feller's Momentum is full, each log you chop with an axe also breaks more logs of the same kind above it, following the trunk upward.
-  - Level 1 breaks 1 extra log half the time, level 2 always breaks 1, and level 3 breaks 2 plus a 50% chance of a third. At level 3 the extra logs go straight to you.
-  - Each extra log is broken as if by hand and costs axe durability. Splitting stops before the axe would break and at any log you aren't allowed to break.
-  - It doesn't spend Momentum, extra logs grant no Momentum stacks, and it never triggers on logs Felling Blow brings down.
-  - Extra logs, bonus chance and the level that delivers logs are in the server config.
-- Add Keen Edge, a two-level Woodcutting passive. While Feller's Momentum is full, chopping a log with an axe has a 30%/60% chance at levels 1/2 to cost no durability. It doesn't spend Momentum and doesn't apply to Felling Blow. The chances are in the server config.
-- Canopy Leap's cooldown drops by 1 second for each log you break by hand. Logs from Felling Blow and Split the Grain don't count.
+- Add Woodsman's Stride, a two-level Woodcutting passive. Each stack of Feller's Momentum adds 1%/2% movement speed at levels 1/2, up to 10%/20% at full, and full Momentum lets you step up whole blocks without jumping.
+- Add Long Reach, a two-level Woodcutting passive. Each stack of Feller's Momentum adds 0.05/0.1 blocks of block reach at levels 1/2, up to 0.5/1 block at full.
+- Both passives' numbers can be changed per level with `resource_attribute_grants` in their Player Abilities datapack config. Each entry needs `"resource": "pa_reverie:fellers_momentum"`, and the list replaces all of the passive's built-in grants. Toggling either off removes its bonus at once.
+- Requires Player Abilities 1.6.0 or newer.

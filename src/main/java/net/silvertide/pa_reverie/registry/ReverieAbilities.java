@@ -18,6 +18,7 @@ import net.silvertide.pa_reverie.ability.ExcavateAbility;
 import net.silvertide.pa_reverie.ability.FathomsEyeAbility;
 import net.silvertide.pa_reverie.ability.FeastOfLifeAbility;
 import net.silvertide.pa_reverie.ability.HuntersMarkAbility;
+import net.silvertide.pa_reverie.ability.LongReachAbility;
 import net.silvertide.pa_reverie.ability.MendAbility;
 import net.silvertide.pa_reverie.ability.MomentumAbility;
 import net.silvertide.pa_reverie.ability.PeacefulReverieAbility;
@@ -28,6 +29,7 @@ import net.silvertide.pa_reverie.ability.TimberAbility;
 import net.silvertide.pa_reverie.ability.TransmuteAbility;
 import net.silvertide.pa_reverie.ability.TremorSenseAbility;
 import net.silvertide.pa_reverie.ability.VerdantCascadeAbility;
+import net.silvertide.pa_reverie.ability.WoodsmansStrideAbility;
 import net.silvertide.pa_reverie.ability.WoodsongAbility;
 import net.silvertide.pa_reverie.config.ServerConfigs;
 import net.silvertide.pa_reverie.support.TimberJob;
@@ -61,6 +63,10 @@ public final class ReverieAbilities {
     public static final DeferredHolder<Ability, MomentumToolSparingAbility> KEEN_EDGE =
             ABILITIES.register("keen_edge", () -> new MomentumToolSparingAbility(
                     ItemTags.AXES, BlockTags.LOGS, FELLERS_MOMENTUM, TimberJob::isFellingWaveInProgress));
+    public static final DeferredHolder<Ability, WoodsmansStrideAbility> WOODSMANS_STRIDE =
+            ABILITIES.register("woodsmans_stride", () -> new WoodsmansStrideAbility(FELLERS_MOMENTUM));
+    public static final DeferredHolder<Ability, LongReachAbility> LONG_REACH =
+            ABILITIES.register("long_reach", () -> new LongReachAbility(FELLERS_MOMENTUM));
     public static final DeferredHolder<Ability, FeastOfLifeAbility> FEAST_OF_LIFE =
             ABILITIES.register("feast_of_life", FeastOfLifeAbility::new);
     public static final DeferredHolder<Ability, MendAbility> MEND =
