@@ -11,6 +11,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.silvertide.pa_reverie.config.ServerConfigs;
 import net.silvertide.pa_reverie.registry.ReverieAbilities;
+import net.silvertide.pa_reverie.registry.ReverieAttributes;
 import net.silvertide.pa_reverie.support.TimberJob;
 import net.silvertide.pa_reverie.support.TreeScanner;
 import net.silvertide.player_abilities.api.AbilityAPI;
@@ -38,6 +39,11 @@ public final class TimberAbility extends HarvestAbility {
                 ServerConfigs.TIMBER_COOLDOWN_SECONDS_LEVEL_1.get(),
                 ServerConfigs.TIMBER_COOLDOWN_SECONDS_LEVEL_2.get(),
                 ServerConfigs.TIMBER_COOLDOWN_SECONDS_LEVEL_3.get()) * TICKS_PER_SECOND;
+    }
+
+    @Override
+    public int adjustMaxCharges(ServerPlayer player, int level, int resolvedCharges) {
+        return resolvedCharges + (int) player.getAttributeValue(ReverieAttributes.FELLING_BLOW_CHARGES);
     }
 
     @Override
@@ -70,7 +76,8 @@ public final class TimberAbility extends HarvestAbility {
         int largestFellableTreeLogs = byLevel(level,
                 ServerConfigs.TIMBER_MAX_LOGS_LEVEL_1.get(),
                 ServerConfigs.TIMBER_MAX_LOGS_LEVEL_2.get(),
-                ServerConfigs.TIMBER_MAX_LOGS_LEVEL_3.get());
+                ServerConfigs.TIMBER_MAX_LOGS_LEVEL_3.get())
+                + (int) player.getAttributeValue(ReverieAttributes.FELLING_BLOW_EXTRA_LOGS);
         Set<BlockPos> logs = TreeScanner.collectConnectedLogs(serverLevel, targetedBlock,
                 largestFellableTreeLogs + 1, TreeScanner.FACE_EDGE_AND_CORNER_NEIGHBORS);
         if (logs.size() > largestFellableTreeLogs) {
@@ -105,6 +112,17 @@ public final class TimberAbility extends HarvestAbility {
                 serverLevel.getBlockState(tree.targetedLog()).getBlock(),
                 ServerConfigs.TIMBER_FELL_DURATION_TICKS.get(),
                 level >= ServerConfigs.TIMBER_DELIVER_LOGS_MIN_LEVEL.get());
-        AbilityTickJobs.schedule(player, TimberJob.PROCESS_INTERVAL_TICKS, serverPlayer -> job.processWave());
+        AbilityTickJobs.schedule(player, TimberJob.PROCESS_INTERVAL_TICKS, serverPlayer -> {
+            boolean logsRemain = job.processWave();
+            if (!logsRemain && job.finishedWithoutInterruption()) {
+                refundMomentum(serverPlayer);
+            }
+            return logsRemain;
+        });
+    }
+
+    private static void refundMomentum(ServerPlayer player) {
+        AbilityAPI.addResourceValue(player, ReverieAbilities.FELLERS_MOMENTUM.get(),
+                (int) player.getAttributeValue(ReverieAttributes.FELLING_BLOW_REFUND));
     }
 }

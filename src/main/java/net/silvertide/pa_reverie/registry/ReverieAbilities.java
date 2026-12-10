@@ -56,10 +56,12 @@ public final class ReverieAbilities {
                     ResourceLocation.fromNamespaceAndPath("realmsofreverie", "axe_speed"),
                     new AbilityResourceColors(WOOD_BROWN_FRAME_ARGB, WOOD_BROWN_FILL_ARGB, GOLD_FILL_AT_MAX_ARGB),
                     ServerConfigs.FELLERS_MOMENTUM_AXE_SPEED_PER_STACK::get,
-                    TimberJob::isFellingWaveInProgress));
+                    TimberJob::isFellingWaveInProgress,
+                    ReverieAttributes.MOMENTUM_HOLD_SECONDS, ReverieAttributes.MOMENTUM_SURGE_CHANCE));
     public static final DeferredHolder<Ability, MomentumEchoAbility> SPLIT_THE_GRAIN =
             ABILITIES.register("split_the_grain", () -> new MomentumEchoAbility(
-                    ItemTags.AXES, BlockTags.LOGS, FELLERS_MOMENTUM, TimberJob::isFellingWaveInProgress));
+                    ItemTags.AXES, BlockTags.LOGS, FELLERS_MOMENTUM, TimberJob::isFellingWaveInProgress,
+                    ReverieAttributes.SPLIT_THE_GRAIN_CHANCE));
     public static final DeferredHolder<Ability, MomentumToolSparingAbility> KEEN_EDGE =
             ABILITIES.register("keen_edge", () -> new MomentumToolSparingAbility(
                     ItemTags.AXES, BlockTags.LOGS, FELLERS_MOMENTUM, TimberJob::isFellingWaveInProgress));

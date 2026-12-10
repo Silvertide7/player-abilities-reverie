@@ -246,7 +246,7 @@ public final class FellersMomentumGameTests {
         return player;
     }
 
-    private static ServerPlayer connectedPlayer(GameTestHelper helper, String name) {
+    static ServerPlayer connectedPlayer(GameTestHelper helper, String name) {
         MinecraftServer server = helper.getLevel().getServer();
         GameProfile profile = new GameProfile(UUID.randomUUID(), name);
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);

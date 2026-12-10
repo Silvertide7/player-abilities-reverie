@@ -14,8 +14,8 @@ import java.util.function.Supplier;
 
 public final class LongReachAbility extends PassiveAbility {
     private static final int MAX_LEVEL = 2;
-    private static final double BLOCK_REACH_BONUS_PER_STACK_LEVEL_1 = 0.05;
-    private static final double BLOCK_REACH_BONUS_PER_STACK_LEVEL_2 = 0.1;
+    private static final double BLOCK_REACH_BONUS_PER_STACK_LEVEL_1 = 0.1;
+    private static final double BLOCK_REACH_BONUS_PER_STACK_LEVEL_2 = 0.2;
 
     private final Supplier<? extends Ability> meterHolder;
 

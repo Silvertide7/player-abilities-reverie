@@ -52,6 +52,10 @@ public class TimberJob {
         }
     }
 
+    public boolean finishedWithoutInterruption() {
+        return nextIndex >= logsFromTopDown.size();
+    }
+
     private boolean fellWaveAndReportLogsRemain() {
         for (int i = 0; i < logsPerWave && nextIndex < logsFromTopDown.size(); i++) {
             if (!canKeepFelling()) {

@@ -27,8 +27,8 @@ public final class MomentumScalingPassivesGameTests {
     private static final double BASE_BLOCK_REACH = 4.5;
     private static final double LEVEL_2_SPEED_BONUS_PER_STACK = 0.02;
     private static final double STEP_HEIGHT_BONUS_AT_FULL = 0.5;
-    private static final double LEVEL_2_REACH_BONUS_PER_STACK = 0.1;
-    private static final double LEVEL_1_REACH_BONUS_PER_STACK = 0.05;
+    private static final double LEVEL_2_REACH_BONUS_PER_STACK = 0.2;
+    private static final double LEVEL_1_REACH_BONUS_PER_STACK = 0.1;
     private static final int PARTIAL_STACKS = 3;
 
     private MomentumScalingPassivesGameTests() {

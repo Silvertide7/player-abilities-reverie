@@ -6,7 +6,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.silvertide.pa_reverie.PAReverie;
-import net.silvertide.pa_reverie.registry.ReverieEffects;
+import net.silvertide.pa_reverie.registry.ReverieAuras;
+import net.silvertide.player_abilities.api.aura.AuraAPI;
 
 @EventBusSubscriber(modid = PAReverie.MOD_ID)
 public final class ShepherdsAuraEventHandlers {
@@ -19,7 +20,7 @@ public final class ShepherdsAuraEventHandlers {
             return;
         }
         if (event.getNewAboutToBeSetTarget() instanceof Player player
-                && player.hasEffect(ReverieEffects.SHEPHERDS_AURA)) {
+                && AuraAPI.hasAura(player, ReverieAuras.SHEPHERDS_AURA.get())) {
             event.setCanceled(true);
         }
     }

@@ -9,7 +9,7 @@ Class abilities (Stealth, Shadow Sight, Shadow Step, Smoke Bomb, Pickpocket) liv
 - Mod id: `pa_reverie`
 - Base package / group: `net.silvertide.pa_reverie`
 - Main mod class: `src/main/java/net/silvertide/pa_reverie/PAReverie.java`
-- Depends on `player_abilities` (required, declared in mods.toml). The framework jar lives in `libs/` and is referenced from `build.gradle`; swap to the CurseMaven coordinate (placeholder comment in `build.gradle`) once Player Abilities is published. When the framework version bumps, drop the new jar into `libs/` and update the one path.
+- Depends on `player_abilities` (required, declared in mods.toml). It comes from CurseMaven (`curse.maven:player-abilities-1600309`) in `build.gradle`; the CurseForge file id is `player_abilities_version` in `gradle.properties`. When the framework version bumps, update that id and the `versionRange` in `neoforge.mods.toml`.
 
 ## Conventions
 
@@ -23,6 +23,8 @@ Everything is an exact port of the Realms of Reverie source (effects, entities, 
 - No mana costs (Iron's Spellbooks pipeline) and no mana-regen attribute modifier on Restful Meditation (Iron's attribute). Everything else about the effects is identical, including Peaceful Reverie's +1 Luck.
 - Iron's `getSpellPower(level, caster)` maps to `HarvestAbility.spellPower(caster, base, perLevel, level)`: the spell's base power scaled by the framework's `player_abilities:ability_power` attribute via `support/AbilityPower` (multiplier capped at 2.0).
 - Iron's cast pipeline (MagicData/AdditionalCastData) maps to the framework's use pipeline (`AbilityAPI.setUseData`/`getUseData`, `onUseTick`, `onUseReleased`/`onUseComplete`).
+- Shepherd's Aura runs as a framework aura (`aura/ShepherdsAura`, started from the ability) instead of the source's MobEffect, using the aura's own radius: 10/15/20 blocks from the player, not scaled by `ability_power` (the source scaled a box up to 36). Heal (still `ability_power`-scaled), boons and flock cap are the same, but milk can't clear it and it doesn't persist across logout.
+- Rain Dance (Petrichor) was redesigned by the user as a moving aura (`aura/RainDanceAura`): 1s charged cast, radius 3/4/5 (not scaled by `ability_power`, so the owner's ring shows the real radius), 20/30/40s, pulsing every 4 ticks around the player. Each pulse wets all dry farmland in range, and each unripe crop has a chance to grow one stage, giving about 0.4 stages/s scaled by `ability_power` (the source's channel averaged the same per-crop rate).
 - Cooldowns the user rebalanced after the port: Caisson 600s (source had a 30s test value), Hunter's Mark 300s (source 120s).
 - Farmer's Delight and Quality API are compileOnly + localRuntime at build time (ephemeral foods use FD's Nourishment effect; Feast of Life reads the Quality API tier level of the food). Both are optional at runtime: Farmer's Delight is declared `type="optional"` and so is Quality API (`[1.7.0,)`); each is reached only through a `ModList.isLoaded`-gated bridge (`FarmersDelightCompat`/`QualityApiCompat`) whose real dependency reference lives in a nested class touched only when the mod is present, so the pack runs standalone.
 

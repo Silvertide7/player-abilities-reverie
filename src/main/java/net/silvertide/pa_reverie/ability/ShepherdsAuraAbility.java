@@ -1,10 +1,9 @@
 package net.silvertide.pa_reverie.ability;
 
-import net.silvertide.pa_reverie.registry.ReverieEffects;
+import net.minecraft.server.level.ServerPlayer;
+import net.silvertide.pa_reverie.registry.ReverieAuras;
 import net.silvertide.player_abilities.api.AbilityUseType;
-import net.silvertide.player_abilities.api.EffectGrant;
-
-import java.util.List;
+import net.silvertide.player_abilities.api.aura.AuraAPI;
 
 public final class ShepherdsAuraAbility extends HarvestAbility {
     private static final int COOLDOWN_SECONDS = 600;
@@ -26,8 +25,7 @@ public final class ShepherdsAuraAbility extends HarvestAbility {
     }
 
     @Override
-    public List<EffectGrant> getEffectGrants(int level) {
-        return List.of(new EffectGrant(ReverieEffects.SHEPHERDS_AURA,
-                byLevel(level, DURATION_TICKS_BY_LEVEL), Math.clamp(level - 1, 0, getMaxLevel() - 1), false, true));
+    public void onUseReleased(ServerPlayer player, int level) {
+        AuraAPI.start(player, ReverieAuras.SHEPHERDS_AURA.get(), byLevel(level, DURATION_TICKS_BY_LEVEL), level);
     }
 }

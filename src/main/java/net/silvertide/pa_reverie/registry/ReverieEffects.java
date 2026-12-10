@@ -15,14 +15,12 @@ import net.silvertide.pa_reverie.effect.FathomsEyeEffect;
 import net.silvertide.pa_reverie.effect.HunterEffect;
 import net.silvertide.pa_reverie.effect.PeacefulReverieEffect;
 import net.silvertide.pa_reverie.effect.RestfulMeditationEffect;
-import net.silvertide.pa_reverie.effect.ShepherdsAuraEffect;
 
 public final class ReverieEffects {
     private static final int DEEP_SIGHT_DISPLAY_COLOR = 0x2E8B57;
     private static final int FATHOMS_EYE_DISPLAY_COLOR = 0x4A9FE0;
     private static final int PEACEFUL_REVERIE_DISPLAY_COLOR = 0x6BA9C7;
     private static final int RESTFUL_MEDITATION_DISPLAY_COLOR = 0x7FB069;
-    private static final int SHEPHERDS_AURA_DISPLAY_COLOR = 0x9CCC65;
 
     private static final DeferredRegister<MobEffect> MOB_EFFECTS =
             DeferredRegister.create(BuiltInRegistries.MOB_EFFECT, PAReverie.MOD_ID);
@@ -44,9 +42,6 @@ public final class ReverieEffects {
 
     public static final Holder<MobEffect> RESTFUL_MEDITATION_EFFECT = MOB_EFFECTS.register("restful_meditation",
             () -> new RestfulMeditationEffect(MobEffectCategory.BENEFICIAL, RESTFUL_MEDITATION_DISPLAY_COLOR));
-
-    public static final Holder<MobEffect> SHEPHERDS_AURA = MOB_EFFECTS.register("shepherds_aura",
-            () -> new ShepherdsAuraEffect(MobEffectCategory.BENEFICIAL, SHEPHERDS_AURA_DISPLAY_COLOR));
 
     private ReverieEffects() {
     }

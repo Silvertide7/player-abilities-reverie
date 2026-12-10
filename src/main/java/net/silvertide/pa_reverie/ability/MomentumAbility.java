@@ -1,5 +1,6 @@
 package net.silvertide.pa_reverie.ability;
 
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -7,6 +8,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.Item;
@@ -30,6 +32,7 @@ public final class MomentumAbility extends PassiveAbility {
     private static final int HOLD_TICKS_LEVEL_1 = 60;
     private static final int HOLD_TICKS_LEVEL_2 = 120;
     private static final int DECAY_INTERVAL_TICKS = 40;
+    private static final int STACKS_PER_SURGING_GAIN = 2;
     private static final float STACK_GAINED_VOLUME = 0.4f;
     private static final float STACK_GAINED_PITCH_AT_FIRST_STACK = 0.8f;
     private static final float STACK_GAINED_PITCH_JUST_BELOW_MAX = 1.6f;
@@ -43,18 +46,23 @@ public final class MomentumAbility extends PassiveAbility {
     private final AbilityResourceColors colors;
     private final DoubleSupplier attributeBonusPerStack;
     private final BooleanSupplier isAnotherAbilityBreakingBlocks;
+    private final Holder<Attribute> extraHoldSecondsAttribute;
+    private final Holder<Attribute> surgeChanceAttribute;
     private final AbilityResourceCost fullMeter;
     private final Map<ServerPlayer, Integer> serverTickOfLastGainByPlayer = new WeakHashMap<>();
 
     public MomentumAbility(TagKey<Item> toolTag, TagKey<Block> stackGrantingBlockTag,
                            ResourceLocation boostedAttributeId, AbilityResourceColors colors,
-                           DoubleSupplier attributeBonusPerStack, BooleanSupplier isAnotherAbilityBreakingBlocks) {
+                           DoubleSupplier attributeBonusPerStack, BooleanSupplier isAnotherAbilityBreakingBlocks,
+                           Holder<Attribute> extraHoldSecondsAttribute, Holder<Attribute> surgeChanceAttribute) {
         this.toolTag = toolTag;
         this.stackGrantingBlockTag = stackGrantingBlockTag;
         this.boostedAttributeId = boostedAttributeId;
         this.colors = colors;
         this.attributeBonusPerStack = attributeBonusPerStack;
         this.isAnotherAbilityBreakingBlocks = isAnotherAbilityBreakingBlocks;
+        this.extraHoldSecondsAttribute = extraHoldSecondsAttribute;
+        this.surgeChanceAttribute = surgeChanceAttribute;
         this.fullMeter = new AbilityResourceCost(this, AbilityResourceAmount.FULL, AbilityResourceAmount.NONE);
     }
 
@@ -72,6 +80,12 @@ public final class MomentumAbility extends PassiveAbility {
     public Optional<AbilityResource> getResource(int level) {
         return Optional.of(new AbilityResource(MAX_STACKS,
                 byLevel(level, HOLD_TICKS_LEVEL_1, HOLD_TICKS_LEVEL_2), DECAY_INTERVAL_TICKS, colors));
+    }
+
+    @Override
+    public int adjustResourceHoldTicks(ServerPlayer player, int level, int resolvedTicks) {
+        return resolvedTicks + (int) Math.round(
+                player.getAttributeValue(extraHoldSecondsAttribute) * HarvestAbility.TICKS_PER_SECOND);
     }
 
     @Override
@@ -102,10 +116,15 @@ public final class MomentumAbility extends PassiveAbility {
             return;
         }
         int stacksBefore = AbilityAPI.getResourceValue(player, this);
-        int stacksAfter = AbilityAPI.addResourceValue(player, this, 1);
+        int stacksAfter = AbilityAPI.addResourceValue(player, this, rollStacksGained(player));
         if (stacksAfter > stacksBefore) {
             playStackGainedSound(player, stacksAfter);
         }
+    }
+
+    private int rollStacksGained(ServerPlayer player) {
+        double surgeChance = player.getAttributeValue(surgeChanceAttribute);
+        return surgeChance > 0 && player.getRandom().nextDouble() < surgeChance ? STACKS_PER_SURGING_GAIN : 1;
     }
 
     private void playStackGainedSound(ServerPlayer player, int stacks) {

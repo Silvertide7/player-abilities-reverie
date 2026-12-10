@@ -1,6 +1,7 @@
 package net.silvertide.pa_reverie.ability;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Vec3i;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -8,6 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -43,14 +45,17 @@ public final class MomentumEchoAbility extends PassiveAbility {
     private final TagKey<Block> echoingBlockTag;
     private final Supplier<? extends Ability> meterHolder;
     private final BooleanSupplier isAnotherAbilityBreakingBlocks;
+    private final Holder<Attribute> extraBonusLogChanceAttribute;
     private boolean echoInProgress = false;
 
     public MomentumEchoAbility(TagKey<Item> toolTag, TagKey<Block> echoingBlockTag,
-                                Supplier<? extends Ability> meterHolder, BooleanSupplier isAnotherAbilityBreakingBlocks) {
+                                Supplier<? extends Ability> meterHolder, BooleanSupplier isAnotherAbilityBreakingBlocks,
+                                Holder<Attribute> extraBonusLogChanceAttribute) {
         this.toolTag = toolTag;
         this.echoingBlockTag = echoingBlockTag;
         this.meterHolder = meterHolder;
         this.isAnotherAbilityBreakingBlocks = isAnotherAbilityBreakingBlocks;
+        this.extraBonusLogChanceAttribute = extraBonusLogChanceAttribute;
     }
 
     @Override
@@ -95,7 +100,7 @@ public final class MomentumEchoAbility extends PassiveAbility {
         return new AbilityResourceCost(meterHolder.get(), AbilityResourceAmount.FULL, AbilityResourceAmount.NONE);
     }
 
-    private static int rollEchoCount(ServerPlayer player, int level) {
+    private int rollEchoCount(ServerPlayer player, int level) {
         int guaranteedLogs = byLevel(level,
                 ServerConfigs.SPLIT_THE_GRAIN_GUARANTEED_LOGS_LEVEL_1.get(),
                 ServerConfigs.SPLIT_THE_GRAIN_GUARANTEED_LOGS_LEVEL_2.get(),
@@ -105,7 +110,9 @@ public final class MomentumEchoAbility extends PassiveAbility {
             case 2 -> ServerConfigs.SPLIT_THE_GRAIN_BONUS_LOG_CHANCE_LEVEL_2.get();
             default -> ServerConfigs.SPLIT_THE_GRAIN_BONUS_LOG_CHANCE_LEVEL_3.get();
         };
-        return guaranteedLogs + (player.getRandom().nextDouble() < bonusLogChance ? 1 : 0);
+        double bonusLogChanceWithAttribute = Math.min(1.0,
+                bonusLogChance + player.getAttributeValue(extraBonusLogChanceAttribute));
+        return guaranteedLogs + (player.getRandom().nextDouble() < bonusLogChanceWithAttribute ? 1 : 0);
     }
 
     private static void echoUpward(ServerPlayer player, BlockPos brokenPos, Block logBlock, int echoCount,

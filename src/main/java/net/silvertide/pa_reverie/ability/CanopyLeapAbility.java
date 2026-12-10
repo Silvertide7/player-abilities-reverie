@@ -12,6 +12,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.silvertide.pa_reverie.registry.ReverieAttributes;
 import net.silvertide.pa_reverie.support.CanopyScanner;
 import net.silvertide.player_abilities.api.AbilityAPI;
 import net.silvertide.player_abilities.api.AbilityUseType;
@@ -36,9 +37,15 @@ public final class CanopyLeapAbility extends HarvestAbility {
         return byLevel(level, COOLDOWN_SECONDS_BY_LEVEL) * TICKS_PER_SECOND;
     }
 
+    @Override
+    public int adjustMaxCharges(ServerPlayer player, int level, int resolvedCharges) {
+        return resolvedCharges + (int) player.getAttributeValue(ReverieAttributes.CANOPY_LEAP_CHARGES);
+    }
+
     public void shortenCooldownIfLogBroken(ServerPlayer player, BlockState brokenBlock) {
         if (brokenBlock.is(BlockTags.LOGS)) {
-            AbilityAPI.reduceCooldown(player, this, COOLDOWN_TICKS_SHAVED_PER_HAND_BROKEN_LOG);
+            AbilityAPI.reduceCooldown(player, this, COOLDOWN_TICKS_SHAVED_PER_HAND_BROKEN_LOG + (int) Math.round(
+                    player.getAttributeValue(ReverieAttributes.CANOPY_LEAP_LOG_RECOVERY) * TICKS_PER_SECOND));
         }
     }
 
@@ -96,7 +103,8 @@ public final class CanopyLeapAbility extends HarvestAbility {
     }
 
     private BlockPos raycastTree(ServerPlayer player, int level) {
-        BlockPos hit = raycastBlock(player, Mth.clamp(Math.round(spellPower(player, 16, 8, level)), 16, 64));
+        BlockPos hit = raycastBlock(player, Mth.clamp(Math.round(spellPower(player, 16, 8, level))
+                + (int) player.getAttributeValue(ReverieAttributes.CANOPY_LEAP_RANGE), 16, 64));
         if (hit == null) {
             return null;
         }
