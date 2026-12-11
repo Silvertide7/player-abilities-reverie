@@ -1,4 +1,4 @@
-1.7.0
+1.5.0
 ---
 - New ability Bountiful Cut (`pa_reverie:bountiful_cut`, 2 levels), a Feller's Momentum passive. Needs an axe.
   - Level 1: a log chopped by hand at full Feller's Momentum has a 20% chance to drop an extra copy of its drops (config `bountifulCutChanceAtFullLevel1`).
