@@ -89,8 +89,8 @@ public final class RainDanceAura extends Aura {
             BlockState state = level.getBlockState(pos);
             if (isDryFarmland(state)) {
                 level.setBlock(pos, state.setValue(FarmBlock.MOISTURE, MOISTURE_FULL), Block.UPDATE_CLIENTS);
-            } else if (isUnripeCrop(state)) {
-                growOneStageIfAllowed(level, pos.immutable(), state, level.random.nextDouble() < growthChance);
+            } else if (isUnripeCrop(state) && level.random.nextDouble() < growthChance) {
+                growOneStageIfAllowed(level, pos.immutable(), state);
             }
         });
         spawnRainEffects(level, owner, radius);
@@ -118,8 +118,8 @@ public final class RainDanceAura extends Aura {
         return state.getBlock() instanceof CropBlock crop && !crop.isMaxAge(state);
     }
 
-    private static void growOneStageIfAllowed(ServerLevel level, BlockPos pos, BlockState state, boolean rainWouldGrowIt) {
-        if (state.getBlock() instanceof CropBlock crop && CommonHooks.canCropGrow(level, pos, state, rainWouldGrowIt)) {
+    private static void growOneStageIfAllowed(ServerLevel level, BlockPos pos, BlockState state) {
+        if (state.getBlock() instanceof CropBlock crop && CommonHooks.canCropGrow(level, pos, state, true)) {
             level.setBlock(pos, crop.getStateForAge(crop.getAge(state) + 1), Block.UPDATE_CLIENTS);
             CommonHooks.fireCropGrowPost(level, pos, state);
         }

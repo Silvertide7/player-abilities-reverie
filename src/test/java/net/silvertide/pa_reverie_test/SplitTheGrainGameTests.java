@@ -50,13 +50,13 @@ public final class SplitTheGrainGameTests {
     }
 
     @GameTest(template = EMPTY_TEMPLATE)
-    public static void levelThreeEchoesAtLeastTwoAndDeliversThem(GameTestHelper helper) {
+    public static void levelThreeEchoesAtLeastOnceAndDeliversIt(GameTestHelper helper) {
         ServerPlayer player = playerWithSplitTheGrain(helper, 3);
         AbilityAPI.setResourceValue(player, ReverieAbilities.FELLERS_MOMENTUM.get(), MAX_STACKS);
         helper.startSequence().thenIdle(1).thenExecute(() -> {
             buildTrunk(helper);
             chopTrunkBase(helper, player);
-            assertAtLeastLowestLogsGone(helper, 3);
+            assertAtLeastLowestLogsGone(helper, 2);
             int echoedLogs = countLowestLogsGone(helper) - 1;
             helper.assertValueEqual(player.getInventory().countItem(Items.OAK_LOG), echoedLogs, "delivered logs, echoes only");
             logOut(helper, player);

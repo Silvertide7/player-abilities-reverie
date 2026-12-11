@@ -29,6 +29,11 @@ public final class ExcavateAbility extends HarvestAbility {
     }
 
     @Override
+    public boolean requiresOnGround() {
+        return true;
+    }
+
+    @Override
     public int getCooldownTicks(int level) {
         return byLevel(level, COOLDOWN_SECONDS_BY_LEVEL) * TICKS_PER_SECOND;
     }

@@ -50,10 +50,13 @@ public final class PlayerBlockBreaker {
     @SubscribeEvent
     public static void onBlockDrops(BlockDropsEvent event) {
         ServerPlayer player = playerReceivingDropsOfBlockBeingDestroyed;
-        if (player == null || event.getBreaker() != player) {
-            return;
+        if (player != null && event.getBreaker() == player) {
+            deliverDropsToPlayer(event.getDrops(), player);
         }
-        event.getDrops().removeIf(drop -> {
+    }
+
+    public static void deliverDropsToPlayer(List<ItemEntity> drops, ServerPlayer player) {
+        drops.removeIf(drop -> {
             player.getInventory().add(drop.getItem());
             if (drop.getItem().isEmpty()) {
                 return true;

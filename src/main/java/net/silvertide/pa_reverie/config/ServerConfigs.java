@@ -16,6 +16,8 @@ public final class ServerConfigs {
     public static final ModConfigSpec.IntValue TIMBER_COOLDOWN_SECONDS_LEVEL_3;
     public static final ModConfigSpec.IntValue TIMBER_FELL_DURATION_TICKS;
     public static final ModConfigSpec.IntValue TIMBER_DELIVER_LOGS_MIN_LEVEL;
+    public static final ModConfigSpec.DoubleValue TIMBER_XP_FRACTION;
+    public static final ModConfigSpec.DoubleValue TIMBER_MIN_COOLDOWN_FRACTION;
     public static final ModConfigSpec.DoubleValue FELLERS_MOMENTUM_AXE_SPEED_PER_STACK;
     public static final ModConfigSpec.IntValue SPLIT_THE_GRAIN_GUARANTEED_LOGS_LEVEL_1;
     public static final ModConfigSpec.IntValue SPLIT_THE_GRAIN_GUARANTEED_LOGS_LEVEL_2;
@@ -26,6 +28,33 @@ public final class ServerConfigs {
     public static final ModConfigSpec.IntValue SPLIT_THE_GRAIN_DELIVER_LOGS_MIN_LEVEL;
     public static final ModConfigSpec.DoubleValue KEEN_EDGE_SPARE_CHANCE_LEVEL_1;
     public static final ModConfigSpec.DoubleValue KEEN_EDGE_SPARE_CHANCE_LEVEL_2;
+    public static final ModConfigSpec.DoubleValue BOUNTIFUL_CUT_CHANCE_AT_FULL_LEVEL_1;
+    public static final ModConfigSpec.DoubleValue BOUNTIFUL_CUT_CHANCE_PER_STACK_LEVEL_2;
+    public static final ModConfigSpec.IntValue WOODPILE_MIN_STACKS;
+    public static final ModConfigSpec.DoubleValue WOODPILE_PICKUP_RADIUS;
+    public static final ModConfigSpec.IntValue WOODPILE_PICKUP_INTERVAL_TICKS;
+    public static final ModConfigSpec.IntValue WOODSONG_COOLDOWN_SECONDS_LEVEL_1;
+    public static final ModConfigSpec.IntValue WOODSONG_COOLDOWN_SECONDS_LEVEL_2;
+    public static final ModConfigSpec.IntValue WOODSONG_COOLDOWN_SECONDS_LEVEL_3;
+    public static final ModConfigSpec.IntValue WOODSONG_BASE_RADIUS_LEVEL_1;
+    public static final ModConfigSpec.IntValue WOODSONG_BASE_RADIUS_LEVEL_2;
+    public static final ModConfigSpec.IntValue WOODSONG_BASE_RADIUS_LEVEL_3;
+    public static final ModConfigSpec.IntValue WOODSONG_MIN_LOGS_PER_TREE_LEVEL_1;
+    public static final ModConfigSpec.IntValue WOODSONG_MIN_LOGS_PER_TREE_LEVEL_2;
+    public static final ModConfigSpec.IntValue WOODSONG_MIN_LOGS_PER_TREE_LEVEL_3;
+    public static final ModConfigSpec.IntValue WOODSONG_MAX_LOGS_PER_TREE_LEVEL_1;
+    public static final ModConfigSpec.IntValue WOODSONG_MAX_LOGS_PER_TREE_LEVEL_2;
+    public static final ModConfigSpec.IntValue WOODSONG_MAX_LOGS_PER_TREE_LEVEL_3;
+    public static final ModConfigSpec.IntValue WOODSONG_MAX_TREES_LEVEL_1;
+    public static final ModConfigSpec.IntValue WOODSONG_MAX_TREES_LEVEL_2;
+    public static final ModConfigSpec.IntValue WOODSONG_MAX_TREES_LEVEL_3;
+    public static final ModConfigSpec.IntValue WOODSONG_MIN_LEAVES_PER_TREE;
+    public static final ModConfigSpec.IntValue WOODSONG_MAX_LEAVES_PER_TREE;
+    public static final ModConfigSpec.IntValue WOODSONG_MAX_BONUS_STICKS_PER_TREE;
+    public static final ModConfigSpec.IntValue WOODSONG_MAX_BONUS_SAPLINGS_PER_TREE;
+    public static final ModConfigSpec.DoubleValue WOODSONG_XP_FRACTION_LEVEL_1;
+    public static final ModConfigSpec.DoubleValue WOODSONG_XP_FRACTION_LEVEL_2;
+    public static final ModConfigSpec.DoubleValue WOODSONG_XP_FRACTION_LEVEL_3;
 
     static {
         BUILDER.push("Player Abilities Reverie - Feast of Life");
@@ -43,22 +72,26 @@ public final class ServerConfigs {
         BUILDER.push("Player Abilities Reverie - Felling Blow");
 
         BUILDER.comment("Largest tree, in logs, that Felling Blow will fell at each ability level. A bigger tree is refused.");
-        TIMBER_MAX_LOGS_LEVEL_1 = BUILDER.defineInRange("timberMaxLogsLevel1", 64, 1, 4096);
-        TIMBER_MAX_LOGS_LEVEL_2 = BUILDER.defineInRange("timberMaxLogsLevel2", 128, 1, 4096);
-        TIMBER_MAX_LOGS_LEVEL_3 = BUILDER.defineInRange("timberMaxLogsLevel3", 256, 1, 4096);
+        TIMBER_MAX_LOGS_LEVEL_1 = BUILDER.defineInRange("timberMaxLogsLevel1", 32, 1, 4096);
+        TIMBER_MAX_LOGS_LEVEL_2 = BUILDER.defineInRange("timberMaxLogsLevel2", 48, 1, 4096);
+        TIMBER_MAX_LOGS_LEVEL_3 = BUILDER.defineInRange("timberMaxLogsLevel3", 64, 1, 4096);
 
-        BUILDER.comment("Felling Blow cooldown in seconds at each ability level.");
-        TIMBER_COOLDOWN_SECONDS_LEVEL_1 = BUILDER.defineInRange("timberCooldownSecondsLevel1", 90, 0, 86400);
-        TIMBER_COOLDOWN_SECONDS_LEVEL_2 = BUILDER.defineInRange("timberCooldownSecondsLevel2", 60, 0, 86400);
-        TIMBER_COOLDOWN_SECONDS_LEVEL_3 = BUILDER.defineInRange("timberCooldownSecondsLevel3", 40, 0, 86400);
+        BUILDER.comment("Felling Blow cooldown in seconds at each ability level, for a tree exactly as large as timberMaxLogs at that level. A smaller tree gets a shorter cooldown (see timberMinCooldownFraction). A larger tree, reachable through pa_reverie:felling_blow_extra_logs, gets the full cooldown.");
+        TIMBER_COOLDOWN_SECONDS_LEVEL_1 = BUILDER.defineInRange("timberCooldownSecondsLevel1", 240, 0, 86400);
+        TIMBER_COOLDOWN_SECONDS_LEVEL_2 = BUILDER.defineInRange("timberCooldownSecondsLevel2", 210, 0, 86400);
+        TIMBER_COOLDOWN_SECONDS_LEVEL_3 = BUILDER.defineInRange("timberCooldownSecondsLevel3", 180, 0, 86400);
 
-        BUILDER.comment("How far away, in blocks, a log can be targeted.");
+        BUILDER.comment("Shortest a small tree's cooldown can get, as a share of the level's cooldown, from 0 to 1. 1 stops small trees from getting a shorter cooldown.");
+        TIMBER_MIN_COOLDOWN_FRACTION = BUILDER.defineInRange("timberMinCooldownFraction", 0.25, 0.0, 1.0);
 
         BUILDER.comment("How long, in ticks, a tree takes to come down from top to bottom.");
         TIMBER_FELL_DURATION_TICKS = BUILDER.defineInRange("timberFellDurationTicks", 20, 2, 200);
 
         BUILDER.comment("Lowest ability level at which felled logs go straight to the player. Below it they drop where each log stood. Set to 4 to never deliver.");
         TIMBER_DELIVER_LOGS_MIN_LEVEL = BUILDER.defineInRange("timberDeliverLogsMinLevel", 3, 1, 4);
+
+        BUILDER.comment("With Project MMO loaded, the share of the normal block-break XP each felled log grants, from 0 to 1. 1 is the same as chopping by hand, 0 grants none.");
+        TIMBER_XP_FRACTION = BUILDER.defineInRange("timberXpFraction", 0.5, 0.0, 1.0);
         BUILDER.pop();
 
         BUILDER.push("Player Abilities Reverie - Feller's Momentum");
@@ -72,7 +105,7 @@ public final class ServerConfigs {
         BUILDER.comment("Extra logs every chop breaks at full Feller's Momentum, at each ability level.");
         SPLIT_THE_GRAIN_GUARANTEED_LOGS_LEVEL_1 = BUILDER.defineInRange("splitTheGrainGuaranteedLogsLevel1", 0, 0, 16);
         SPLIT_THE_GRAIN_GUARANTEED_LOGS_LEVEL_2 = BUILDER.defineInRange("splitTheGrainGuaranteedLogsLevel2", 1, 0, 16);
-        SPLIT_THE_GRAIN_GUARANTEED_LOGS_LEVEL_3 = BUILDER.defineInRange("splitTheGrainGuaranteedLogsLevel3", 2, 0, 16);
+        SPLIT_THE_GRAIN_GUARANTEED_LOGS_LEVEL_3 = BUILDER.defineInRange("splitTheGrainGuaranteedLogsLevel3", 1, 0, 16);
 
         BUILDER.comment("Chance, from 0 to 1, that a chop at full Feller's Momentum breaks one log beyond the guaranteed ones, at each ability level.");
         SPLIT_THE_GRAIN_BONUS_LOG_CHANCE_LEVEL_1 = BUILDER.defineInRange("splitTheGrainBonusLogChanceLevel1", 0.5, 0.0, 1.0);
@@ -86,8 +119,70 @@ public final class ServerConfigs {
         BUILDER.push("Player Abilities Reverie - Keen Edge");
 
         BUILDER.comment("Chance, from 0 to 1, that breaking a log at full Feller's Momentum costs the axe no durability, at each ability level.");
-        KEEN_EDGE_SPARE_CHANCE_LEVEL_1 = BUILDER.defineInRange("keenEdgeSpareChanceLevel1", 0.3, 0.0, 1.0);
-        KEEN_EDGE_SPARE_CHANCE_LEVEL_2 = BUILDER.defineInRange("keenEdgeSpareChanceLevel2", 0.6, 0.0, 1.0);
+        KEEN_EDGE_SPARE_CHANCE_LEVEL_1 = BUILDER.defineInRange("keenEdgeSpareChanceLevel1", 0.2, 0.0, 1.0);
+        KEEN_EDGE_SPARE_CHANCE_LEVEL_2 = BUILDER.defineInRange("keenEdgeSpareChanceLevel2", 0.4, 0.0, 1.0);
+        BUILDER.pop();
+
+        BUILDER.push("Player Abilities Reverie - Bountiful Cut");
+
+        BUILDER.comment("Level 1: chance, from 0 to 1, that a log chopped by hand at full Feller's Momentum drops one extra copy of its drops.");
+        BOUNTIFUL_CUT_CHANCE_AT_FULL_LEVEL_1 = BUILDER.defineInRange("bountifulCutChanceAtFullLevel1", 0.2, 0.0, 1.0);
+
+        BUILDER.comment("Level 2: extra-drop chance per Feller's Momentum stack, capped at 1. Also rolls for logs split by Split the Grain. Felling Blow empties the meter, so its logs never roll.");
+        BOUNTIFUL_CUT_CHANCE_PER_STACK_LEVEL_2 = BUILDER.defineInRange("bountifulCutChancePerStackLevel2", 0.03, 0.0, 1.0);
+        BUILDER.pop();
+
+        BUILDER.push("Player Abilities Reverie - Woodpile");
+
+        BUILDER.comment("Fewest Feller's Momentum stacks at which logs chopped by hand go straight to the inventory, and (level 2) nearby pa_reverie:woodpile_pickups items are pulled in.");
+        WOODPILE_MIN_STACKS = BUILDER.defineInRange("woodpileMinStacks", 5, 1, 10);
+
+        BUILDER.comment("Level 2: radius in blocks around the player within which pa_reverie:woodpile_pickups items are pulled in.");
+        WOODPILE_PICKUP_RADIUS = BUILDER.defineInRange("woodpilePickupRadius", 6.0, 0.0, 32.0);
+
+        BUILDER.comment("Level 2: ticks between scans for nearby pa_reverie:woodpile_pickups items.");
+        WOODPILE_PICKUP_INTERVAL_TICKS = BUILDER.defineInRange("woodpilePickupIntervalTicks", 10, 1, 200);
+        BUILDER.pop();
+
+        BUILDER.push("Player Abilities Reverie - Woodsong");
+
+        BUILDER.comment("Woodsong cooldown in seconds at each ability level.");
+        WOODSONG_COOLDOWN_SECONDS_LEVEL_1 = BUILDER.defineInRange("woodsongCooldownSecondsLevel1", 300, 0, 86400);
+        WOODSONG_COOLDOWN_SECONDS_LEVEL_2 = BUILDER.defineInRange("woodsongCooldownSecondsLevel2", 240, 0, 86400);
+        WOODSONG_COOLDOWN_SECONDS_LEVEL_3 = BUILDER.defineInRange("woodsongCooldownSecondsLevel3", 180, 0, 86400);
+
+        BUILDER.comment("Woodsong scan radius in blocks at each ability level, before ability power and pa_reverie:woodsong_radius. The final radius is capped at 40.");
+        WOODSONG_BASE_RADIUS_LEVEL_1 = BUILDER.defineInRange("woodsongBaseRadiusLevel1", 8, 4, 40);
+        WOODSONG_BASE_RADIUS_LEVEL_2 = BUILDER.defineInRange("woodsongBaseRadiusLevel2", 14, 4, 40);
+        WOODSONG_BASE_RADIUS_LEVEL_3 = BUILDER.defineInRange("woodsongBaseRadiusLevel3", 20, 4, 40);
+
+        BUILDER.comment("Most trees one song counts at each ability level. The song reaches the nearest trees first and stops counting once it hits this.");
+        WOODSONG_MAX_TREES_LEVEL_1 = BUILDER.defineInRange("woodsongMaxTreesLevel1", 12, 1, 1024);
+        WOODSONG_MAX_TREES_LEVEL_2 = BUILDER.defineInRange("woodsongMaxTreesLevel2", 18, 1, 1024);
+        WOODSONG_MAX_TREES_LEVEL_3 = BUILDER.defineInRange("woodsongMaxTreesLevel3", 24, 1, 1024);
+
+        BUILDER.comment("Fewest logs each tree gives at each ability level, before pa_reverie:woodsong_yield.");
+        WOODSONG_MIN_LOGS_PER_TREE_LEVEL_1 = BUILDER.defineInRange("woodsongMinLogsPerTreeLevel1", 2, 0, 64);
+        WOODSONG_MIN_LOGS_PER_TREE_LEVEL_2 = BUILDER.defineInRange("woodsongMinLogsPerTreeLevel2", 3, 0, 64);
+        WOODSONG_MIN_LOGS_PER_TREE_LEVEL_3 = BUILDER.defineInRange("woodsongMinLogsPerTreeLevel3", 3, 0, 64);
+
+        BUILDER.comment("Most logs each tree gives at each ability level, before pa_reverie:woodsong_yield. A value below the minimum is treated as the minimum.");
+        WOODSONG_MAX_LOGS_PER_TREE_LEVEL_1 = BUILDER.defineInRange("woodsongMaxLogsPerTreeLevel1", 4, 0, 64);
+        WOODSONG_MAX_LOGS_PER_TREE_LEVEL_2 = BUILDER.defineInRange("woodsongMaxLogsPerTreeLevel2", 5, 0, 64);
+        WOODSONG_MAX_LOGS_PER_TREE_LEVEL_3 = BUILDER.defineInRange("woodsongMaxLogsPerTreeLevel3", 6, 0, 64);
+
+        BUILDER.comment("Fewest and most leaves each tree gives. A maximum below the minimum is treated as the minimum.");
+        WOODSONG_MIN_LEAVES_PER_TREE = BUILDER.defineInRange("woodsongMinLeavesPerTree", 1, 0, 64);
+        WOODSONG_MAX_LEAVES_PER_TREE = BUILDER.defineInRange("woodsongMaxLeavesPerTree", 3, 0, 64);
+
+        BUILDER.comment("Most bonus sticks and saplings each tree can give. The total is rolled from 0 up to this times the number of trees.");
+        WOODSONG_MAX_BONUS_STICKS_PER_TREE = BUILDER.defineInRange("woodsongMaxBonusSticksPerTree", 3, 0, 64);
+        WOODSONG_MAX_BONUS_SAPLINGS_PER_TREE = BUILDER.defineInRange("woodsongMaxBonusSaplingsPerTree", 2, 0, 64);
+
+        BUILDER.comment("With Project MMO loaded, the share of the logs' block-break XP that Woodsong grants at each ability level, from 0 to 1. 0 grants none.");
+        WOODSONG_XP_FRACTION_LEVEL_1 = BUILDER.defineInRange("woodsongXpFractionLevel1", 0.6, 0.0, 1.0);
+        WOODSONG_XP_FRACTION_LEVEL_2 = BUILDER.defineInRange("woodsongXpFractionLevel2", 0.8, 0.0, 1.0);
+        WOODSONG_XP_FRACTION_LEVEL_3 = BUILDER.defineInRange("woodsongXpFractionLevel3", 1.0, 0.0, 1.0);
         BUILDER.pop();
     }
 

@@ -1,8 +1,11 @@
 package net.silvertide.pa_reverie.registry;
 
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -11,7 +14,9 @@ import net.silvertide.pa_reverie.ability.CaissonAbility;
 import net.silvertide.pa_reverie.ability.CanopyLeapAbility;
 import net.silvertide.pa_reverie.ability.ConjureFoodAbility;
 import net.silvertide.pa_reverie.ability.DeepsightAbility;
+import net.silvertide.pa_reverie.ability.MomentumBountyAbility;
 import net.silvertide.pa_reverie.ability.MomentumEchoAbility;
+import net.silvertide.pa_reverie.ability.MomentumGatherAbility;
 import net.silvertide.pa_reverie.ability.MomentumToolSparingAbility;
 import net.silvertide.pa_reverie.ability.EscapeShaftAbility;
 import net.silvertide.pa_reverie.ability.ExcavateAbility;
@@ -43,6 +48,8 @@ public final class ReverieAbilities {
     private static final int WOOD_BROWN_FRAME_ARGB = 0xFF5C3A1E;
     private static final int WOOD_BROWN_FILL_ARGB = 0xFFB07A3F;
     private static final int GOLD_FILL_AT_MAX_ARGB = 0xFFFFD24A;
+    private static final TagKey<Item> WOODPILE_PICKUPS = TagKey.create(Registries.ITEM,
+            ResourceLocation.fromNamespaceAndPath(PAReverie.MOD_ID, "woodpile_pickups"));
 
     public static final DeferredHolder<Ability, ConjureFoodAbility> CONJURE_FOOD =
             ABILITIES.register("conjure_food", ConjureFoodAbility::new);
@@ -64,7 +71,15 @@ public final class ReverieAbilities {
                     ReverieAttributes.SPLIT_THE_GRAIN_CHANCE));
     public static final DeferredHolder<Ability, MomentumToolSparingAbility> KEEN_EDGE =
             ABILITIES.register("keen_edge", () -> new MomentumToolSparingAbility(
-                    ItemTags.AXES, BlockTags.LOGS, FELLERS_MOMENTUM, TimberJob::isFellingWaveInProgress));
+                    ItemTags.AXES, BlockTags.LOGS, FELLERS_MOMENTUM, TimberJob::isFellingWaveInProgress,
+                    ReverieAttributes.KEEN_EDGE_CHANCE));
+    public static final DeferredHolder<Ability, MomentumBountyAbility> BOUNTIFUL_CUT =
+            ABILITIES.register("bountiful_cut", () -> new MomentumBountyAbility(
+                    ItemTags.AXES, BlockTags.LOGS, FELLERS_MOMENTUM, ReverieAbilities::isWoodcuttingAbilityBreakingBlocks));
+    public static final DeferredHolder<Ability, MomentumGatherAbility> WOODPILE =
+            ABILITIES.register("woodpile", () -> new MomentumGatherAbility(
+                    ItemTags.AXES, BlockTags.LOGS, WOODPILE_PICKUPS, FELLERS_MOMENTUM,
+                    ReverieAbilities::isWoodcuttingAbilityBreakingBlocks));
     public static final DeferredHolder<Ability, WoodsmansStrideAbility> WOODSMANS_STRIDE =
             ABILITIES.register("woodsmans_stride", () -> new WoodsmansStrideAbility(FELLERS_MOMENTUM));
     public static final DeferredHolder<Ability, LongReachAbility> LONG_REACH =
@@ -103,6 +118,10 @@ public final class ReverieAbilities {
             ABILITIES.register("woodsong", WoodsongAbility::new);
 
     private ReverieAbilities() {
+    }
+
+    private static boolean isWoodcuttingAbilityBreakingBlocks() {
+        return TimberJob.isFellingWaveInProgress() || SPLIT_THE_GRAIN.get().isEchoing();
     }
 
     public static void register(IEventBus modEventBus) {

@@ -97,7 +97,7 @@ config="${mod_id}.mixins.json"
 [[dependencies.${mod_id}]]
     modId="player_abilities"
     type="required"
-    versionRange="[1.7.0,)"
+    versionRange="[1.9.0,)"
     ordering="AFTER"
     side="BOTH"
 \n

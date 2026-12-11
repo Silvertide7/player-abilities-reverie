@@ -38,6 +38,11 @@ public final class RestfulMeditationAbility extends HarvestAbility {
     }
 
     @Override
+    public boolean requiresOnGround() {
+        return true;
+    }
+
+    @Override
     public boolean canUse(ServerPlayer player, int level) {
         RestfulMeditationEffect.clearLockFor(player);
         return true;

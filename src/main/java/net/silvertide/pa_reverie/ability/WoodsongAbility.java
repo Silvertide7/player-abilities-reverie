@@ -12,6 +12,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.silvertide.pa_reverie.compat.PmmoCompat;
+import net.silvertide.pa_reverie.config.ServerConfigs;
 import net.silvertide.pa_reverie.registry.ReverieAbilities;
 import net.silvertide.pa_reverie.registry.ReverieAttributes;
 import net.silvertide.pa_reverie.support.AbilityPower;
@@ -20,21 +22,16 @@ import net.silvertide.pa_reverie.support.TreeYields;
 import net.silvertide.pa_reverie.support.WoodsongCastData;
 import net.silvertide.player_abilities.api.AbilityAPI;
 import net.silvertide.player_abilities.api.AbilityUseType;
+import net.silvertide.player_abilities.api.UseMovement;
+import net.silvertide.player_abilities.config.AbilityConfigs;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class WoodsongAbility extends HarvestAbility {
-    private static final int COOLDOWN_SECONDS = 900;
-    private static final int BASE_SPELL_POWER = 8;
-    private static final int SPELL_POWER_PER_LEVEL = 6;
     private static final int MIN_RADIUS = 4;
     private static final int MAX_RADIUS_CAP = 40;
-    private static final int MIN_LOGS_PER_TREE = 2;
-    private static final int MAX_LOGS_PER_TREE = 6;
-    private static final int MIN_LEAVES_PER_TREE = 1;
-    private static final int MAX_LEAVES_PER_TREE = 3;
-    private static final int MAX_BONUS_STICKS_PER_TREE = 3;
-    private static final int MAX_BONUS_SAPLINGS_PER_TREE = 2;
     private static final int PARTICLE_RING_POINTS = 24;
     private static final int PARTICLES_PER_RING_POINT = 2;
     private static final int PARTICLE_RING_TICK_INTERVAL = 3;
@@ -50,8 +47,26 @@ public final class WoodsongAbility extends HarvestAbility {
     }
 
     @Override
+    public boolean requiresStationary() {
+        return true;
+    }
+
+    @Override
+    public boolean requiresOnGround() {
+        return true;
+    }
+
+    @Override
+    public UseMovement getUseMovement(int level) {
+        return UseMovement.FROZEN;
+    }
+
+    @Override
     public int getCooldownTicks(int level) {
-        return COOLDOWN_SECONDS * TICKS_PER_SECOND;
+        return byLevel(level,
+                ServerConfigs.WOODSONG_COOLDOWN_SECONDS_LEVEL_1.get(),
+                ServerConfigs.WOODSONG_COOLDOWN_SECONDS_LEVEL_2.get(),
+                ServerConfigs.WOODSONG_COOLDOWN_SECONDS_LEVEL_3.get()) * TICKS_PER_SECOND;
     }
 
     @Override
@@ -67,16 +82,23 @@ public final class WoodsongAbility extends HarvestAbility {
         if (AbilityAPI.getUseData(player) instanceof WoodsongCastData existing) {
             castData = existing;
         } else {
-            castData = new WoodsongCastData();
+            castData = new WoodsongCastData(byLevel(level,
+                    ServerConfigs.WOODSONG_MAX_TREES_LEVEL_1.get(),
+                    ServerConfigs.WOODSONG_MAX_TREES_LEVEL_2.get(),
+                    ServerConfigs.WOODSONG_MAX_TREES_LEVEL_3.get())
+                    + (int) player.getAttributeValue(ReverieAttributes.WOODSONG_TREE_CAPACITY));
             AbilityAPI.setUseData(player, castData);
         }
         float chargeFraction = Math.min(1.0f, elapsedTicks / (float) totalTicks);
         int maxRadius = Math.max(MIN_RADIUS, Math.min(MAX_RADIUS_CAP,
-                Math.round(spellPower(player, BASE_SPELL_POWER, SPELL_POWER_PER_LEVEL, level))
+                AbilityPower.scaled(player, byLevel(level,
+                        ServerConfigs.WOODSONG_BASE_RADIUS_LEVEL_1.get(),
+                        ServerConfigs.WOODSONG_BASE_RADIUS_LEVEL_2.get(),
+                        ServerConfigs.WOODSONG_BASE_RADIUS_LEVEL_3.get()))
                         + (int) player.getAttributeValue(ReverieAttributes.WOODSONG_RADIUS)));
         int targetRadius = MIN_RADIUS + Math.round(chargeFraction * (maxRadius - MIN_RADIUS));
         int lastScanned = castData.getLastScannedRadius();
-        if (targetRadius > lastScanned) {
+        if (targetRadius > lastScanned && !castData.hasFoundMaxTrees()) {
             BlockPos center = player.blockPosition();
             int startRadius = Math.max(lastScanned + 1, MIN_RADIUS);
             for (int radius = startRadius; radius <= targetRadius; radius++) {
@@ -97,47 +119,58 @@ public final class WoodsongAbility extends HarvestAbility {
         }
         if (AbilityAPI.getUseData(player) instanceof WoodsongCastData castData
                 && castData.hasFoundAnyTrees()) {
-            awardYield(player.level(), player, castData, player.getAttributeValue(ReverieAttributes.WOODSONG_YIELD));
+            awardYield(player, level, castData);
             if (cancelled) {
                 player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                         SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0f, 1.0f);
                 if (!player.isCreative()) {
-                    AbilityAPI.setCooldown(player, this, getCooldownTicks(level));
+                    AbilityAPI.setCooldown(player, this, AbilityConfigs.cooldownTicks(player, this, level));
                 }
             }
         }
     }
 
-    private void awardYield(Level level, LivingEntity entity, WoodsongCastData castData, double yieldBonus) {
+    private static void awardYield(ServerPlayer player, int abilityLevel, WoodsongCastData castData) {
+        ServerLevel level = player.serverLevel();
         ThreadLocalRandom random = ThreadLocalRandom.current();
-        BlockPos dropPos = entity.blockPosition();
+        BlockPos dropPos = player.blockPosition();
+        double yieldBonus = player.getAttributeValue(ReverieAttributes.WOODSONG_YIELD);
+        int minLogsPerTree = byLevel(abilityLevel,
+                ServerConfigs.WOODSONG_MIN_LOGS_PER_TREE_LEVEL_1.get(),
+                ServerConfigs.WOODSONG_MIN_LOGS_PER_TREE_LEVEL_2.get(),
+                ServerConfigs.WOODSONG_MIN_LOGS_PER_TREE_LEVEL_3.get());
+        int maxLogsPerTree = byLevel(abilityLevel,
+                ServerConfigs.WOODSONG_MAX_LOGS_PER_TREE_LEVEL_1.get(),
+                ServerConfigs.WOODSONG_MAX_LOGS_PER_TREE_LEVEL_2.get(),
+                ServerConfigs.WOODSONG_MAX_LOGS_PER_TREE_LEVEL_3.get());
+        Map<Block, Integer> logsGivenByBlock = new HashMap<>();
         castData.forEachFoundTree((logBlock, treeCount) -> {
             TreeYields.TreeYield yield = TreeYields.lookup(logBlock);
             if (yield == null) {
                 return;
             }
-            int totalLogs = withYieldBonus(yieldBonus, AbilityPower.scaled(entity,
-                    rollPerTreeInclusive(random, MIN_LOGS_PER_TREE, MAX_LOGS_PER_TREE, treeCount)));
-            int totalLeaves = withYieldBonus(yieldBonus, AbilityPower.scaled(entity,
-                    rollPerTreeInclusive(random, MIN_LEAVES_PER_TREE, MAX_LEAVES_PER_TREE, treeCount)));
-            int totalSticks = withYieldBonus(yieldBonus, AbilityPower.scaled(entity,
-                    rollBonus(random, MAX_BONUS_STICKS_PER_TREE, treeCount)));
-            int totalSaplings = withYieldBonus(yieldBonus, AbilityPower.scaled(entity,
-                    rollBonus(random, MAX_BONUS_SAPLINGS_PER_TREE, treeCount)));
-            dropToPlayer(level, dropPos, entity, new ItemStack(logBlock, totalLogs));
-            dropToPlayer(level, dropPos, entity, new ItemStack(yield.leaves(), totalLeaves));
-            if (totalSticks > 0) {
-                dropToPlayer(level, dropPos, entity, new ItemStack(Items.STICK, totalSticks));
-            }
-            if (totalSaplings > 0) {
-                dropToPlayer(level, dropPos, entity, new ItemStack(yield.sapling(), totalSaplings));
-            }
+            int totalLogs = withYieldBonus(yieldBonus,
+                    rollPerTreeInclusive(random, minLogsPerTree, maxLogsPerTree, treeCount));
+            int totalLeaves = withYieldBonus(yieldBonus,
+                    rollPerTreeInclusive(random, ServerConfigs.WOODSONG_MIN_LEAVES_PER_TREE.get(),
+                            ServerConfigs.WOODSONG_MAX_LEAVES_PER_TREE.get(), treeCount));
+            int totalSticks = withYieldBonus(yieldBonus,
+                    rollBonus(random, ServerConfigs.WOODSONG_MAX_BONUS_STICKS_PER_TREE.get(), treeCount));
+            int totalSaplings = withYieldBonus(yieldBonus,
+                    rollBonus(random, ServerConfigs.WOODSONG_MAX_BONUS_SAPLINGS_PER_TREE.get(), treeCount));
+            logsGivenByBlock.merge(logBlock, totalLogs, Integer::sum);
+            dropToPlayer(level, dropPos, player, new ItemStack(logBlock, totalLogs));
+            dropToPlayer(level, dropPos, player, new ItemStack(yield.leaves(), totalLeaves));
+            dropToPlayer(level, dropPos, player, new ItemStack(Items.STICK, totalSticks));
+            dropToPlayer(level, dropPos, player, new ItemStack(yield.sapling(), totalSaplings));
         });
-        if (level instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(ParticleTypes.COMPOSTER,
-                    dropPos.getX() + 0.5, dropPos.getY() + 1.0, dropPos.getZ() + 0.5,
-                    32, 0.5, 0.5, 0.5, 0.0);
-        }
+        PmmoCompat.awardBlockBreakXp(player, logsGivenByBlock, byLevel(abilityLevel,
+                ServerConfigs.WOODSONG_XP_FRACTION_LEVEL_1.get().floatValue(),
+                ServerConfigs.WOODSONG_XP_FRACTION_LEVEL_2.get().floatValue(),
+                ServerConfigs.WOODSONG_XP_FRACTION_LEVEL_3.get().floatValue()));
+        level.sendParticles(ParticleTypes.COMPOSTER,
+                dropPos.getX() + 0.5, dropPos.getY() + 1.0, dropPos.getZ() + 0.5,
+                32, 0.5, 0.5, 0.5, 0.0);
     }
 
     private static int withYieldBonus(double yieldBonus, int amount) {
@@ -150,17 +183,18 @@ public final class WoodsongAbility extends HarvestAbility {
     }
 
     private static int rollPerTreeInclusive(ThreadLocalRandom random, int minPerTree, int maxPerTree, int treeCount) {
+        int maxPerTreeNotBelowMin = Math.max(minPerTree, maxPerTree);
         int total = 0;
         for (int i = 0; i < treeCount; i++) {
-            total += random.nextInt(minPerTree, maxPerTree + 1);
+            total += random.nextInt(minPerTree, maxPerTreeNotBelowMin + 1);
         }
         return total;
     }
 
-    private static void dropToPlayer(Level level, BlockPos pos, LivingEntity entity, ItemStack stack) {
+    private static void dropToPlayer(Level level, BlockPos pos, Player player, ItemStack stack) {
         while (!stack.isEmpty()) {
             ItemStack fullStackOrLess = stack.split(stack.getMaxStackSize());
-            if (!(entity instanceof Player player) || !player.getInventory().add(fullStackOrLess)) {
+            if (!player.getInventory().add(fullStackOrLess)) {
                 Block.popResource(level, pos, fullStackOrLess);
             }
         }

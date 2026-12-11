@@ -81,7 +81,7 @@ public final class WoodcuttingAttributeGameTests {
         helper.succeed();
     }
 
-    private static void setAttribute(ServerPlayer player, Holder<Attribute> attribute, double value) {
+    static void setAttribute(ServerPlayer player, Holder<Attribute> attribute, double value) {
         player.getAttribute(attribute).setBaseValue(value);
     }
 

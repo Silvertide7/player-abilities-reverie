@@ -42,6 +42,16 @@ public final class TimberAbility extends HarvestAbility {
     }
 
     @Override
+    public int adjustCooldownTicks(ServerPlayer player, int level, int resolvedTicks) {
+        if (!(AbilityAPI.getUseData(player) instanceof TargetedTree tree)) {
+            return resolvedTicks;
+        }
+        double cooldownFraction = Math.max(ServerConfigs.TIMBER_MIN_COOLDOWN_FRACTION.get(),
+                Math.min(1.0, tree.logs().size() / (double) levelMaxLogs(level)));
+        return (int) (resolvedTicks * cooldownFraction);
+    }
+
+    @Override
     public int adjustMaxCharges(ServerPlayer player, int level, int resolvedCharges) {
         return resolvedCharges + (int) player.getAttributeValue(ReverieAttributes.FELLING_BLOW_CHARGES);
     }
@@ -73,10 +83,7 @@ public final class TimberAbility extends HarvestAbility {
             AbilityAPI.setUseData(player, "message.pa_reverie.timber_axe_worn");
             return false;
         }
-        int largestFellableTreeLogs = byLevel(level,
-                ServerConfigs.TIMBER_MAX_LOGS_LEVEL_1.get(),
-                ServerConfigs.TIMBER_MAX_LOGS_LEVEL_2.get(),
-                ServerConfigs.TIMBER_MAX_LOGS_LEVEL_3.get())
+        int largestFellableTreeLogs = levelMaxLogs(level)
                 + (int) player.getAttributeValue(ReverieAttributes.FELLING_BLOW_EXTRA_LOGS);
         Set<BlockPos> logs = TreeScanner.collectConnectedLogs(serverLevel, targetedBlock,
                 largestFellableTreeLogs + 1, TreeScanner.FACE_EDGE_AND_CORNER_NEIGHBORS);
@@ -114,11 +121,27 @@ public final class TimberAbility extends HarvestAbility {
                 level >= ServerConfigs.TIMBER_DELIVER_LOGS_MIN_LEVEL.get());
         AbilityTickJobs.schedule(player, TimberJob.PROCESS_INTERVAL_TICKS, serverPlayer -> {
             boolean logsRemain = job.processWave();
-            if (!logsRemain && job.finishedWithoutInterruption()) {
-                refundMomentum(serverPlayer);
+            if (!logsRemain) {
+                if (job.finishedWithoutInterruption()) {
+                    refundMomentum(serverPlayer);
+                }
+                clearTargetedTreeSoLaterCooldownsAreUnscaled(serverPlayer, tree);
             }
             return logsRemain;
         });
+    }
+
+    private static int levelMaxLogs(int level) {
+        return byLevel(level,
+                ServerConfigs.TIMBER_MAX_LOGS_LEVEL_1.get(),
+                ServerConfigs.TIMBER_MAX_LOGS_LEVEL_2.get(),
+                ServerConfigs.TIMBER_MAX_LOGS_LEVEL_3.get());
+    }
+
+    private static void clearTargetedTreeSoLaterCooldownsAreUnscaled(ServerPlayer player, TargetedTree tree) {
+        if (AbilityAPI.getUseData(player) == tree) {
+            AbilityAPI.setUseData(player, null);
+        }
     }
 
     private static void refundMomentum(ServerPlayer player) {

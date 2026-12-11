@@ -5,6 +5,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.silvertide.pa_reverie.compat.PmmoCompat;
 import net.silvertide.pa_reverie.config.ServerConfigs;
 import net.silvertide.pa_reverie.food.ConjuredFoods;
 import net.silvertide.pa_reverie.registry.ReverieAbilities;
@@ -14,6 +15,7 @@ import net.silvertide.pa_reverie.registry.ReverieDataComponents;
 import net.silvertide.pa_reverie.registry.ReverieAuras;
 import net.silvertide.pa_reverie.registry.ReverieEffects;
 import net.silvertide.pa_reverie.registry.ReverieEntities;
+import net.silvertide.pa_reverie.support.TimberJob;
 import net.silvertide.pa_reverie.transmute.TransmuteRecipes;
 
 @Mod(PAReverie.MOD_ID)
@@ -35,5 +37,6 @@ public class PAReverie {
         ReverieAuras.register(modEventBus);
         ReverieEntities.register(modEventBus);
         TransmuteRecipes.register(modEventBus);
+        PmmoCompat.scaleXpGainedWhile(TimberJob::isFellingWaveInProgress, ServerConfigs.TIMBER_XP_FRACTION::get);
     }
 }

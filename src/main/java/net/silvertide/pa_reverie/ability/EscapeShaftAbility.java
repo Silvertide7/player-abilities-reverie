@@ -42,6 +42,11 @@ public final class EscapeShaftAbility extends HarvestAbility {
     }
 
     @Override
+    public boolean requiresOnGround() {
+        return true;
+    }
+
+    @Override
     public boolean canUse(ServerPlayer player, int level) {
         if (player.level().dimension() == Level.NETHER) {
             AbilityAPI.setUseData(player, "message.pa_reverie.escape_shaft_wrong_dimension");

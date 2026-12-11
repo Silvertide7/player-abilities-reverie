@@ -11,11 +11,21 @@ import java.util.Set;
 import java.util.function.BiConsumer;
 
 public class WoodsongCastData {
+    private static final int HORIZONTAL_BLOCKS_AROUND_A_TREE_ROOT_WHERE_NO_OTHER_ROOT_COUNTS = 2;
 
+    private final int maxTrees;
     private int lastScannedRadius = 0;
     private final Set<BlockPos> visitedLogs = new HashSet<>();
     private final Set<BlockPos> foundTreeRoots = new HashSet<>();
     private final Map<Block, Integer> foundTreesByLogType = new HashMap<>();
+
+    public WoodsongCastData(int maxTrees) {
+        this.maxTrees = maxTrees;
+    }
+
+    public boolean hasFoundMaxTrees() {
+        return foundTreeRoots.size() >= maxTrees;
+    }
 
     public int getLastScannedRadius() {
         return lastScannedRadius;
@@ -34,11 +44,18 @@ public class WoodsongCastData {
     }
 
     public boolean recordFoundTree(BlockPos root, Block logType) {
-        if (!foundTreeRoots.add(root)) {
+        if (hasFoundMaxTrees() || isNearAFoundRoot(root)) {
             return false;
         }
+        foundTreeRoots.add(root);
         foundTreesByLogType.merge(logType, 1, Integer::sum);
         return true;
+    }
+
+    private boolean isNearAFoundRoot(BlockPos root) {
+        return foundTreeRoots.stream().anyMatch(foundRoot ->
+                Math.abs(foundRoot.getX() - root.getX()) <= HORIZONTAL_BLOCKS_AROUND_A_TREE_ROOT_WHERE_NO_OTHER_ROOT_COUNTS
+                        && Math.abs(foundRoot.getZ() - root.getZ()) <= HORIZONTAL_BLOCKS_AROUND_A_TREE_ROOT_WHERE_NO_OTHER_ROOT_COUNTS);
     }
 
     public int totalTreesFound() {

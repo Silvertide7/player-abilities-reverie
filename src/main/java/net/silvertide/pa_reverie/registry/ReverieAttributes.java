@@ -17,7 +17,7 @@ public final class ReverieAttributes {
     public static final Holder<Attribute> MOMENTUM_HOLD_SECONDS = register("momentum_hold_seconds", 30.0);
     public static final Holder<Attribute> MOMENTUM_SURGE_CHANCE = register("momentum_surge_chance", 1.0);
     public static final Holder<Attribute> FELLING_BLOW_CHARGES = register("felling_blow_charges", 3.0);
-    public static final Holder<Attribute> FELLING_BLOW_EXTRA_LOGS = register("felling_blow_extra_logs", 256.0);
+    public static final Holder<Attribute> FELLING_BLOW_EXTRA_LOGS = register("felling_blow_extra_logs", 64.0);
     public static final Holder<Attribute> FELLING_BLOW_REFUND = register("felling_blow_refund", 10.0);
     public static final Holder<Attribute> SPLIT_THE_GRAIN_CHANCE = register("split_the_grain_chance", 1.0);
     public static final Holder<Attribute> CANOPY_LEAP_CHARGES = register("canopy_leap_charges", 3.0);
@@ -26,6 +26,8 @@ public final class ReverieAttributes {
     public static final Holder<Attribute> WOODSONG_RADIUS = register("woodsong_radius", 24.0);
     public static final Holder<Attribute> WOODSONG_YIELD = register("woodsong_yield", 2.0);
     public static final Holder<Attribute> WOODSONG_MOMENTUM = register("woodsong_momentum", 10.0);
+    public static final Holder<Attribute> WOODSONG_TREE_CAPACITY = register("woodsong_tree_capacity", 16.0);
+    public static final Holder<Attribute> KEEN_EDGE_CHANCE = register("keen_edge_chance", 1.0);
 
     private ReverieAttributes() {
     }

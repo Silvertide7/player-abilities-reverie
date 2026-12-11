@@ -39,6 +39,11 @@ public final class TremorSenseAbility extends HarvestAbility {
     }
 
     @Override
+    public boolean requiresOnGround() {
+        return true;
+    }
+
+    @Override
     public int getCooldownTicks(int level) {
         return COOLDOWN_SECONDS * TICKS_PER_SECOND;
     }
