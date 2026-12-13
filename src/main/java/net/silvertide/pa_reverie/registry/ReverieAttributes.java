@@ -28,6 +28,10 @@ public final class ReverieAttributes {
     public static final Holder<Attribute> WOODSONG_MOMENTUM = register("woodsong_momentum", 10.0);
     public static final Holder<Attribute> WOODSONG_TREE_CAPACITY = register("woodsong_tree_capacity", 16.0);
     public static final Holder<Attribute> KEEN_EDGE_CHANCE = register("keen_edge_chance", 1.0);
+    public static final Holder<Attribute> GLINT_CAPACITY = register("glint_capacity", 8.0);
+    public static final Holder<Attribute> GLINT_YIELD = register("glint_yield", 8.0);
+    public static final Holder<Attribute> GLINT_LIFETIME_SECONDS = register("glint_lifetime_seconds", 120.0);
+    public static final Holder<Attribute> GLINT_CHANCE = register("glint_chance", 1.0);
 
     private ReverieAttributes() {
     }

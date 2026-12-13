@@ -22,6 +22,7 @@ import net.silvertide.pa_reverie.ability.EscapeShaftAbility;
 import net.silvertide.pa_reverie.ability.ExcavateAbility;
 import net.silvertide.pa_reverie.ability.FathomsEyeAbility;
 import net.silvertide.pa_reverie.ability.FeastOfLifeAbility;
+import net.silvertide.pa_reverie.ability.GlintAbility;
 import net.silvertide.pa_reverie.ability.HuntersMarkAbility;
 import net.silvertide.pa_reverie.ability.LongReachAbility;
 import net.silvertide.pa_reverie.ability.MendAbility;
@@ -86,6 +87,8 @@ public final class ReverieAbilities {
             ABILITIES.register("long_reach", () -> new LongReachAbility(FELLERS_MOMENTUM));
     public static final DeferredHolder<Ability, FeastOfLifeAbility> FEAST_OF_LIFE =
             ABILITIES.register("feast_of_life", FeastOfLifeAbility::new);
+    public static final DeferredHolder<Ability, GlintAbility> GLINT =
+            ABILITIES.register("glint", GlintAbility::new);
     public static final DeferredHolder<Ability, MendAbility> MEND =
             ABILITIES.register("mend", MendAbility::new);
     public static final DeferredHolder<Ability, CaissonAbility> CAISSON =

@@ -11,6 +11,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.silvertide.pa_reverie.PAReverie;
+import net.silvertide.pa_reverie.client.ClientGlintHandler;
 import net.silvertide.pa_reverie.client.ClientHunterHandler;
 import net.silvertide.pa_reverie.client.ClientTremorSenseHandler;
 import net.silvertide.pa_reverie.client.EscapeShaftClientGhostShaft;
@@ -40,6 +41,16 @@ public final class ReverieNetworking {
                 HunterHighlightPacket.TYPE,
                 HunterHighlightPacket.STREAM_CODEC,
                 ClientHunterHandler::handle
+        );
+        registrar.playToClient(
+                GlintPackets.Lit.TYPE,
+                GlintPackets.Lit.STREAM_CODEC,
+                ClientGlintHandler::handleLit
+        );
+        registrar.playToClient(
+                GlintPackets.Ended.TYPE,
+                GlintPackets.Ended.STREAM_CODEC,
+                ClientGlintHandler::handleEnded
         );
     }
 

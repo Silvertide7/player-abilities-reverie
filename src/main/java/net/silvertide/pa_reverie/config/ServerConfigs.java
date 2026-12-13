@@ -55,6 +55,14 @@ public final class ServerConfigs {
     public static final ModConfigSpec.DoubleValue WOODSONG_XP_FRACTION_LEVEL_1;
     public static final ModConfigSpec.DoubleValue WOODSONG_XP_FRACTION_LEVEL_2;
     public static final ModConfigSpec.DoubleValue WOODSONG_XP_FRACTION_LEVEL_3;
+    public static final ModConfigSpec.DoubleValue GLINT_CHANCE_LEVEL_1;
+    public static final ModConfigSpec.DoubleValue GLINT_CHANCE_LEVEL_2;
+    public static final ModConfigSpec.DoubleValue GLINT_CHANCE_LEVEL_3;
+    public static final ModConfigSpec.IntValue GLINT_LIFETIME_SECONDS_LEVEL_1;
+    public static final ModConfigSpec.IntValue GLINT_LIFETIME_SECONDS_LEVEL_2;
+    public static final ModConfigSpec.IntValue GLINT_LIFETIME_SECONDS_LEVEL_3;
+    public static final ModConfigSpec.IntValue GLINT_EXTRA_COPIES_PER_STRIKE;
+    public static final ModConfigSpec.IntValue GLINT_MAX_VEIN_SCAN_BLOCKS;
 
     static {
         BUILDER.push("Player Abilities Reverie - Feast of Life");
@@ -183,6 +191,25 @@ public final class ServerConfigs {
         WOODSONG_XP_FRACTION_LEVEL_1 = BUILDER.defineInRange("woodsongXpFractionLevel1", 0.6, 0.0, 1.0);
         WOODSONG_XP_FRACTION_LEVEL_2 = BUILDER.defineInRange("woodsongXpFractionLevel2", 0.8, 0.0, 1.0);
         WOODSONG_XP_FRACTION_LEVEL_3 = BUILDER.defineInRange("woodsongXpFractionLevel3", 1.0, 0.0, 1.0);
+        BUILDER.pop();
+
+        BUILDER.push("Player Abilities Reverie - Glint");
+
+        BUILDER.comment("Chance, from 0 to 1, that mining a pa_reverie:glint_ores block with a pickaxe makes another ore of its vein glint, at each ability level, before pa_reverie:glint_chance.");
+        GLINT_CHANCE_LEVEL_1 = BUILDER.defineInRange("glintChanceLevel1", 0.2, 0.0, 1.0);
+        GLINT_CHANCE_LEVEL_2 = BUILDER.defineInRange("glintChanceLevel2", 0.3, 0.0, 1.0);
+        GLINT_CHANCE_LEVEL_3 = BUILDER.defineInRange("glintChanceLevel3", 0.35, 0.0, 1.0);
+
+        BUILDER.comment("Seconds a glint lasts before it fades, at each ability level, before pa_reverie:glint_lifetime_seconds. At level 3 the outline shows through walls.");
+        GLINT_LIFETIME_SECONDS_LEVEL_1 = BUILDER.defineInRange("glintLifetimeSecondsLevel1", 10, 1, 600);
+        GLINT_LIFETIME_SECONDS_LEVEL_2 = BUILDER.defineInRange("glintLifetimeSecondsLevel2", 15, 1, 600);
+        GLINT_LIFETIME_SECONDS_LEVEL_3 = BUILDER.defineInRange("glintLifetimeSecondsLevel3", 15, 1, 600);
+
+        BUILDER.comment("Extra copies of its drops a glinting ore gives when struck, before pa_reverie:glint_yield.");
+        GLINT_EXTRA_COPIES_PER_STRIKE = BUILDER.defineInRange("glintExtraCopiesPerStrike", 1, 0, 16);
+
+        BUILDER.comment("Most connected ores of the same kind scanned around a mined ore when looking for one to glint.");
+        GLINT_MAX_VEIN_SCAN_BLOCKS = BUILDER.defineInRange("glintMaxVeinScanBlocks", 32, 1, 256);
         BUILDER.pop();
     }
 

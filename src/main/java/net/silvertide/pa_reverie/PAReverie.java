@@ -9,6 +9,7 @@ import net.silvertide.pa_reverie.compat.PmmoCompat;
 import net.silvertide.pa_reverie.config.ServerConfigs;
 import net.silvertide.pa_reverie.food.ConjuredFoods;
 import net.silvertide.pa_reverie.registry.ReverieAbilities;
+import net.silvertide.pa_reverie.registry.ReverieAttachments;
 import net.silvertide.pa_reverie.registry.ReverieAttributes;
 import net.silvertide.pa_reverie.registry.ReverieBlocks;
 import net.silvertide.pa_reverie.registry.ReverieDataComponents;
@@ -30,6 +31,7 @@ public class PAReverie {
         modContainer.registerConfig(ModConfig.Type.SERVER, ServerConfigs.SPEC);
         ReverieAbilities.register(modEventBus);
         ReverieAttributes.register(modEventBus);
+        ReverieAttachments.register(modEventBus);
         ConjuredFoods.register(modEventBus);
         ReverieBlocks.register(modEventBus);
         ReverieDataComponents.register(modEventBus);

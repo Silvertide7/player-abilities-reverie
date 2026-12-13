@@ -22,8 +22,13 @@ import java.util.List;
 public final class PlayerBlockBreaker {
     private static final int LEVEL_EVENT_BLOCK_BREAK_PARTICLES_AND_SOUND = 2001;
     private static ServerPlayer playerReceivingDropsOfBlockBeingDestroyed;
+    private static boolean abilityBreakInProgress;
 
     private PlayerBlockBreaker() {
+    }
+
+    public static boolean isAbilityBreakInProgress() {
+        return abilityBreakInProgress;
     }
 
     public static boolean destroyAsPlayer(ServerPlayer player, BlockPos pos, boolean deliverDropsToPlayer) {
@@ -35,6 +40,8 @@ public final class PlayerBlockBreaker {
         PmmoCompat.clearVeinTargetAt(player, pos);
         ServerPlayer playerReceivingDropsOfOuterDestroy = playerReceivingDropsOfBlockBeingDestroyed;
         playerReceivingDropsOfBlockBeingDestroyed = deliverDropsToPlayer ? player : null;
+        boolean outerAbilityBreakInProgress = abilityBreakInProgress;
+        abilityBreakInProgress = true;
         try {
             boolean destroyed = player.gameMode.destroyBlock(pos);
             if (destroyed) {
@@ -44,6 +51,7 @@ public final class PlayerBlockBreaker {
             return destroyed;
         } finally {
             playerReceivingDropsOfBlockBeingDestroyed = playerReceivingDropsOfOuterDestroy;
+            abilityBreakInProgress = outerAbilityBreakInProgress;
         }
     }
 
@@ -77,7 +85,13 @@ public final class PlayerBlockBreaker {
 
         PmmoCompat.clearVeinTargetAt(player, pos);
         BlockEvent.BreakEvent breakEvent = new BlockEvent.BreakEvent(level, pos, state, player);
-        NeoForge.EVENT_BUS.post(breakEvent);
+        boolean outerAbilityBreakInProgress = abilityBreakInProgress;
+        abilityBreakInProgress = true;
+        try {
+            NeoForge.EVENT_BUS.post(breakEvent);
+        } finally {
+            abilityBreakInProgress = outerAbilityBreakInProgress;
+        }
         if (breakEvent.isCanceled()) {
             return false;
         }
