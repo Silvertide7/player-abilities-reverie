@@ -14,6 +14,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.silvertide.pa_reverie.PAReverie;
@@ -22,7 +23,7 @@ import net.silvertide.pa_reverie.event.GlintStrikeEvent;
 import net.silvertide.pa_reverie.network.GlintPackets;
 import net.silvertide.pa_reverie.registry.ReverieAttributes;
 import net.silvertide.pa_reverie.support.OreVeins;
-import net.silvertide.pa_reverie.support.PlacedOres;
+import net.silvertide.pa_reverie.support.PlacedBlocks;
 import net.silvertide.pa_reverie.support.PlayerBlockBreaker;
 import net.silvertide.player_abilities.api.AbilityAPI;
 import net.silvertide.player_abilities.api.PassiveAbility;
@@ -73,7 +74,7 @@ public final class GlintAbility extends PassiveAbility {
         }
     }
 
-    public void forgetGlintsOfPlayerWhoLoggedOut(ServerPlayer player) {
+    public void forgetGlintsOfPlayerWhoLeftOrRespawned(ServerPlayer player) {
         litOresByPlayerId.remove(player.getUUID());
     }
 
@@ -101,7 +102,7 @@ public final class GlintAbility extends PassiveAbility {
         }
         int level = AbilityAPI.getPassiveLevel(player, this);
         ServerLevel serverLevel = player.serverLevel();
-        if (level <= 0 || PlacedOres.isPlaced(serverLevel, minedPos)) {
+        if (level <= 0 || PlacedBlocks.isPlaced(serverLevel, minedPos)) {
             return;
         }
         List<LitOre> litOres = litOresOf(player);
@@ -122,7 +123,9 @@ public final class GlintAbility extends PassiveAbility {
     }
 
     public void strikeIfBreakerMinedTheirLitOre(BlockDropsEvent event) {
-        if (!(event.getBreaker() instanceof ServerPlayer player) || !event.getTool().is(ItemTags.PICKAXES)) {
+        if (!(event.getBreaker() instanceof ServerPlayer player)
+                || player instanceof FakePlayer
+                || !event.getTool().is(ItemTags.PICKAXES)) {
             return;
         }
         List<LitOre> litOres = litOresByPlayerId.get(player.getUUID());
@@ -203,7 +206,7 @@ public final class GlintAbility extends PassiveAbility {
 
     private static boolean canLight(ServerLevel serverLevel, List<LitOre> litOres, BlockPos pos) {
         return serverLevel.getBlockState(pos).is(GLINT_ORES)
-                && !PlacedOres.isPlaced(serverLevel, pos)
+                && !PlacedBlocks.isPlaced(serverLevel, pos)
                 && litOreAt(litOres, serverLevel.dimension(), pos) == null;
     }
 

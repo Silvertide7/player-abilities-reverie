@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.silvertide.pa_reverie.config.ServerConfigs;
+import net.silvertide.pa_reverie.support.PlacedBlocks;
 import net.silvertide.pa_reverie.support.PlayerBlockBreaker;
 import net.silvertide.pa_reverie.support.TreeScanner;
 import net.silvertide.player_abilities.api.Ability;
@@ -79,6 +80,7 @@ public final class MomentumEchoAbility extends PassiveAbility {
                 || player.isCreative()
                 || !player.getMainHandItem().is(toolTag)
                 || !brokenState.is(echoingBlockTag)
+                || PlacedBlocks.isPlaced(player.serverLevel(), brokenPos)
                 || isAnotherAbilityBreakingBlocks.getAsBoolean()
                 || !AbilityAPI.meetsResourceCost(player, requiredMeter())) {
             return;

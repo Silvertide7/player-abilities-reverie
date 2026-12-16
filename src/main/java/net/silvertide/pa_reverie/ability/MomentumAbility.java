@@ -1,5 +1,6 @@
 package net.silvertide.pa_reverie.ability;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -14,6 +15,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.silvertide.pa_reverie.support.PlacedBlocks;
 import net.silvertide.player_abilities.api.AbilityAPI;
 import net.silvertide.player_abilities.api.AbilityResource;
 import net.silvertide.player_abilities.api.AbilityResourceAmount;
@@ -103,9 +105,10 @@ public final class MomentumAbility extends PassiveAbility {
         }
     }
 
-    public void gainStackIfPlayerBrokeBlockWithTool(ServerPlayer player, BlockState brokenBlock) {
+    public void gainStackIfPlayerBrokeBlockWithTool(ServerPlayer player, BlockPos brokenPos, BlockState brokenBlock) {
         if (!player.getMainHandItem().is(toolTag)
                 || !brokenBlock.is(stackGrantingBlockTag)
+                || PlacedBlocks.isPlaced(player.serverLevel(), brokenPos)
                 || isAnotherAbilityBreakingBlocks.getAsBoolean()
                 || !AbilityAPI.canHoldResource(player, this)) {
             return;

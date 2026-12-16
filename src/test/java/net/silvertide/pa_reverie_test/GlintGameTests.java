@@ -16,7 +16,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.silvertide.pa_reverie.ability.GlintAbility;
 import net.silvertide.pa_reverie.event.GlintStrikeEvent;
 import net.silvertide.pa_reverie.registry.ReverieAbilities;
-import net.silvertide.pa_reverie.support.PlacedOres;
+import net.silvertide.pa_reverie.support.PlacedBlocks;
 import net.silvertide.player_abilities.api.AbilityAPI;
 
 import java.util.ArrayList;
@@ -98,14 +98,14 @@ public final class GlintGameTests {
             BlockPos placedOrePos = helper.absolutePos(NEIGHBOR_ORE_POS);
             helper.setBlock(MINED_ORE_POS, Blocks.IRON_ORE);
             helper.setBlock(NEIGHBOR_ORE_POS, Blocks.IRON_ORE);
-            PlacedOres.remember(helper.getLevel(), placedOrePos);
+            PlacedBlocks.remember(helper.getLevel(), placedOrePos);
             helper.assertFalse(glint().tryCreate(player, placedOrePos, false), "a placed ore glinted");
             for (int breakCount = 0; breakCount < LONE_ORE_BREAKS; breakCount++) {
                 mine(helper, player, MINED_ORE_POS);
             }
             helper.assertTrue(glint().litOrePositions(player).isEmpty(), "mining beside a placed ore made a glint");
 
-            PlacedOres.forget(helper.getLevel(), placedOrePos);
+            PlacedBlocks.forget(helper.getLevel(), placedOrePos);
             helper.setBlock(MINED_ORE_POS, Blocks.IRON_ORE);
             helper.assertTrue(glint().tryCreate(player, placedOrePos, false), "a natural ore did not glint");
             helper.assertFalse(glint().tryCreate(player, helper.absolutePos(MINED_ORE_POS), false),

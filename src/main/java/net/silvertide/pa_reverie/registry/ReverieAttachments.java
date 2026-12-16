@@ -15,8 +15,8 @@ public final class ReverieAttachments {
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES =
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, PAReverie.MOD_ID);
 
-    public static final Supplier<AttachmentType<LongOpenHashSet>> PLACED_GLINT_ORE_POSITIONS =
-            ATTACHMENT_TYPES.register("placed_glint_ore_positions",
+    public static final Supplier<AttachmentType<LongOpenHashSet>> PLACED_BLOCK_POSITIONS =
+            ATTACHMENT_TYPES.register("placed_block_positions",
                     () -> AttachmentType.builder(() -> new LongOpenHashSet())
                             .serialize(Codec.LONG.listOf().xmap(
                                     positions -> new LongOpenHashSet(positions),

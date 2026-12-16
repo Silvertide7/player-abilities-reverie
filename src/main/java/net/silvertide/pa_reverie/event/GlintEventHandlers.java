@@ -1,19 +1,16 @@
 package net.silvertide.pa_reverie.event;
 
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.silvertide.pa_reverie.PAReverie;
-import net.silvertide.pa_reverie.ability.GlintAbility;
 import net.silvertide.pa_reverie.registry.ReverieAbilities;
-import net.silvertide.pa_reverie.support.PlacedOres;
 
 @EventBusSubscriber(modid = PAReverie.MOD_ID)
 public final class GlintEventHandlers {
@@ -22,19 +19,9 @@ public final class GlintEventHandlers {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void rollForGlintThenForgetPlacedOre(BlockEvent.BreakEvent event) {
+    public static void rollForGlint(BlockEvent.BreakEvent event) {
         if (event.getPlayer() instanceof ServerPlayer player && !(player instanceof FakePlayer)) {
             ReverieAbilities.GLINT.get().rollForGlintIfOreMinedByHand(player, event.getPos(), event.getState());
-        }
-        if (event.getLevel() instanceof ServerLevel level && event.getState().is(GlintAbility.GLINT_ORES)) {
-            PlacedOres.forget(level, event.getPos());
-        }
-    }
-
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void rememberPlacedOre(BlockEvent.EntityPlaceEvent event) {
-        if (event.getLevel() instanceof ServerLevel level && event.getPlacedBlock().is(GlintAbility.GLINT_ORES)) {
-            PlacedOres.remember(level, event.getPos());
         }
     }
 
@@ -46,7 +33,14 @@ public final class GlintEventHandlers {
     @SubscribeEvent
     public static void forgetGlintsOnLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            ReverieAbilities.GLINT.get().forgetGlintsOfPlayerWhoLoggedOut(player);
+            ReverieAbilities.GLINT.get().forgetGlintsOfPlayerWhoLeftOrRespawned(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void forgetGlintsOnRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            ReverieAbilities.GLINT.get().forgetGlintsOfPlayerWhoLeftOrRespawned(player);
         }
     }
 

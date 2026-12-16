@@ -9,6 +9,7 @@ import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.silvertide.pa_reverie.config.ServerConfigs;
+import net.silvertide.pa_reverie.support.PlacedBlocks;
 import net.silvertide.player_abilities.api.Ability;
 import net.silvertide.player_abilities.api.AbilityAPI;
 import net.silvertide.player_abilities.api.AbilityResourceAmount;
@@ -49,7 +50,8 @@ public final class MomentumBountyAbility extends PassiveAbility {
         if (!(event.getBreaker() instanceof ServerPlayer player)
                 || player instanceof FakePlayer
                 || !event.getTool().is(toolTag)
-                || !event.getState().is(bountifulBlockTag)) {
+                || !event.getState().is(bountifulBlockTag)
+                || PlacedBlocks.isPlaced(event.getLevel(), event.getPos())) {
             return;
         }
         int level = AbilityAPI.getPassiveLevel(player, this);

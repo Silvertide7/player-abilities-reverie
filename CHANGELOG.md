@@ -1,16 +1,15 @@
-1.5.0
+1.6.0
 ---
-- New ability Bountiful Cut (`pa_reverie:bountiful_cut`, 2 levels), a Feller's Momentum passive. Needs an axe.
-  - Level 1: a log chopped by hand at full Feller's Momentum has a 20% chance to drop an extra copy of its drops (config `bountifulCutChanceAtFullLevel1`).
-  - Level 2: the chance is 3% per Momentum stack, 30% at full (config `bountifulCutChancePerStackLevel2`), and logs split by Split the Grain roll too. Felling Blow spends the meter before its logs fall, so they never roll. Extras go wherever that log's drops go.
-- New ability Woodpile (`pa_reverie:woodpile`, 2 levels), a Feller's Momentum passive. Needs an axe.
-  - Level 1: at 5+ Momentum stacks (config `woodpileMinStacks`), drops from logs chopped by hand go straight to your inventory; what doesn't fit drops at your feet.
-  - Level 2: also pulls in items from the new item tag `pa_reverie:woodpile_pickups` (saplings, sticks, apples) within 6 blocks (config `woodpilePickupRadius`), checked every 10 ticks (config `woodpilePickupIntervalTicks`). Items with a pickup delay or meant for another player are left alone.
-- Split the Grain level 3 now splits 1 log plus a 50% chance at a second (was 2 plus 50% at a third). Config `splitTheGrainGuaranteedLogsLevel3` now defaults to 1.
-- Woodsong now gives 2–4/3–5/3–6 logs per tree at levels 1/2/3 (was 3–5/4–6/5–8). Leaves, sticks and saplings are unchanged.
-- Keen Edge now spares the axe 20%/40% of the time at levels 1/2 (was 30%/60%).
-- Now needs Player Abilities 1.9.0 or newer.
-- Ability power no longer multiplies what Woodsong gives; only `pa_reverie:woodsong_yield` does. Ability power still widens its radius. The two used to multiply together, up to six times the base yield.
-- Woodsong now freezes you in place while you sing: no walking or jumping. Knockback that pushes you more than half a block still ends the song early.
-- Woodsong, Restful Meditation, Escape Shaft, Tremor Sense and Excavate now need your feet on the ground. They can't be started while jumping, falling, swimming, climbing or riding, and leaving the ground mid-cast ends them early.
-- Restful Meditation, Escape Shaft and Woodsong no longer end when you jump or fall straight down: standing still is now measured sideways only.
+- Requires Player Abilities 1.11.0 or newer.
+- New ability Glint (`pa_reverie:glint`, 3 levels), a mining passive. Needs a pickaxe that can harvest the ore.
+  - Breaking an ore by hand has a 20%/30%/35% chance at levels 1/2/3 (config `glintChanceLevel1`–`3`) to light the nearest ore of the same kind in that vein. Stone and deepslate variants count as one kind. Only you see and hear it.
+  - Break the lit ore before it fades and its drops are copied once (config `glintExtraCopiesPerStrike`). Fortune counts. The ore block itself is never copied, so a Silk Touch strike gives nothing extra.
+  - A glint lasts 10/15/15 seconds (config `glintLifetimeSecondsLevel1`–`3`), blinks for its last 2 seconds, and ends early if the ore is gone or you die, change dimension or log out.
+  - The outline is soft white at level 1 and turns a soft gold by level 3. Only level 3 shows through walls.
+  - Which blocks count comes from the block tag `pa_reverie:glint_ores` (default `#c:ores`). The vein search stops at 32 ores (config `glintMaxVeinScanBlocks`).
+  - No default grant: grant it from a datapack or skill tree.
+- New attributes for Glint, all 0 by default: `pa_reverie:glint_chance` (added to the chance), `pa_reverie:glint_lifetime_seconds`, `pa_reverie:glint_capacity` (extra glints at once) and `pa_reverie:glint_yield` (extra copies per strike; a fraction is a chance).
+- For addon authors: `GlintAbility.tryCreate` lights an ore from another ability, and `GlintStrikeEvent` is posted on each strike before the drops are copied, so listeners can change the copies and the experience.
+- Fixed a log dupe: placing and re-chopping a log no longer feeds Feller's Momentum. A placed log gives no Momentum stack, never triggers Split the Grain and never rolls Bountiful Cut.
+- Fixed Woodsong counting a trunk built only from placed logs as a tree.
+- The pack now remembers where blocks in the new block tag `pa_reverie:tracks_placement` (glint ores and logs by default) were placed. The record follows piston pushes and is saved with the chunk. Blocks placed before this version are not recorded, and blocks moved by other mods' contraptions or by commands lose their record.

@@ -82,6 +82,9 @@ public final class TreeScanner {
                 WOODSONG_LOG_CLUSTER_SIZE_AT_WHICH_SCAN_STOPS, FACE_EDGE_AND_CORNER_NEIGHBORS,
                 neighbor -> !castData.isLogVisited(neighbor) && level.getBlockState(neighbor).is(BlockTags.LOGS));
         castData.markLogsVisited(cluster);
+        if (cluster.stream().allMatch(log -> PlacedBlocks.isPlaced(level, log))) {
+            return;
+        }
         BlockPos root = findRootLog(cluster);
         if (!isRootedInSoil(level, root)) {
             return;

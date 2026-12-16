@@ -89,7 +89,7 @@ public final class GlintRenderer {
     @SubscribeEvent
     public static void sparkleAndForgetFadedGlints(ClientTickEvent.Post event) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level == null || GLINT_BY_LIT_ORE.isEmpty()) {
+        if (level == null || GLINT_BY_LIT_ORE.isEmpty() || Minecraft.getInstance().isPaused()) {
             return;
         }
         long gameTick = level.getGameTime();
