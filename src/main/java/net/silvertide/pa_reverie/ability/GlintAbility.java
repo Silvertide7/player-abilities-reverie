@@ -19,6 +19,8 @@ import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.silvertide.pa_reverie.PAReverie;
 import net.silvertide.pa_reverie.config.ServerConfigs;
+import net.silvertide.pa_reverie.event.GlintEndedEvent;
+import net.silvertide.pa_reverie.event.GlintLitEvent;
 import net.silvertide.pa_reverie.event.GlintStrikeEvent;
 import net.silvertide.pa_reverie.network.GlintPackets;
 import net.silvertide.pa_reverie.registry.ReverieAttributes;
@@ -32,25 +34,34 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 public final class GlintAbility extends PassiveAbility {
     public static final TagKey<Block> GLINT_ORES = TagKey.create(Registries.BLOCK, PAReverie.id("glint_ores"));
+    public static final ResourceLocation SOURCE_OF_ROLLED_GLINTS = PAReverie.id("glint");
     private static final int MAX_LEVEL = 3;
     private static final int GLINTS_WITHOUT_EXTRA_CAPACITY = 1;
+
+    public record LitGlint(BlockPos pos, BlockState state, ResourceLocation source, int ticksLeft,
+                           int sameKindOresBrokenWhileLit) {
+    }
 
     private static final class LitOre {
         private final ResourceKey<Level> dimension;
         private final BlockPos pos;
         private final BlockState state;
         private final long endGameTime;
+        private final ResourceLocation source;
         private int sameKindOresBrokenWhileLit;
 
-        private LitOre(ResourceKey<Level> dimension, BlockPos pos, BlockState state, long endGameTime) {
+        private LitOre(ResourceKey<Level> dimension, BlockPos pos, BlockState state, long endGameTime,
+                       ResourceLocation source) {
             this.dimension = dimension;
             this.pos = pos;
             this.state = state;
             this.endGameTime = endGameTime;
+            this.source = source;
         }
     }
 
@@ -70,7 +81,7 @@ public final class GlintAbility extends PassiveAbility {
     public void onDeactivated(ServerPlayer player, int level) {
         List<LitOre> litOres = litOresByPlayerId.remove(player.getUUID());
         if (litOres != null) {
-            litOres.forEach(litOre -> sendEnded(player, litOre.pos, false));
+            litOres.forEach(litOre -> endUnstruck(player, litOre));
         }
     }
 
@@ -82,17 +93,42 @@ public final class GlintAbility extends PassiveAbility {
         return litOresByPlayerId.getOrDefault(player.getUUID(), List.of()).stream().map(litOre -> litOre.pos).toList();
     }
 
-    public boolean tryCreate(ServerPlayer player, BlockPos pos, boolean showsThroughWalls) {
+    public List<LitGlint> litGlints(ServerPlayer player) {
+        long gameTime = player.serverLevel().getGameTime();
+        return litOresByPlayerId.getOrDefault(player.getUUID(), List.of()).stream()
+                .map(litOre -> new LitGlint(litOre.pos, litOre.state, litOre.source,
+                        (int) Math.max(0, litOre.endGameTime - gameTime), litOre.sameKindOresBrokenWhileLit))
+                .toList();
+    }
+
+    public int lifetimeTicksOfRolledGlint(ServerPlayer player) {
+        int level = AbilityAPI.getPassiveLevel(player, this);
+        return level <= 0 ? 0 : lifetimeTicksOfRolledGlint(player, level);
+    }
+
+    public boolean end(ServerPlayer player, BlockPos pos) {
+        List<LitOre> litOres = litOresByPlayerId.get(player.getUUID());
+        LitOre litOre = litOres == null ? null : litOreAt(litOres, player.serverLevel().dimension(), pos);
+        if (litOre == null) {
+            return false;
+        }
+        litOres.remove(litOre);
+        endUnstruck(player, litOre);
+        return true;
+    }
+
+    public boolean tryCreate(ServerPlayer player, BlockPos pos, int lifetimeTicks, ResourceLocation source) {
+        Objects.requireNonNull(source, "source");
         int level = AbilityAPI.getPassiveLevel(player, this);
         ServerLevel serverLevel = player.serverLevel();
-        if (level <= 0 || !serverLevel.isLoaded(pos)) {
+        if (level <= 0 || lifetimeTicks <= 0 || !player.isAlive() || !serverLevel.isLoaded(pos)) {
             return false;
         }
         List<LitOre> litOres = litOresOf(player);
         if (litOres.size() >= capacity(player) || !canLight(serverLevel, litOres, pos)) {
             return false;
         }
-        light(player, litOres, pos, level, showsThroughWalls);
+        light(player, litOres, pos, level, lifetimeTicks, source);
         return true;
     }
 
@@ -108,17 +144,24 @@ public final class GlintAbility extends PassiveAbility {
         List<LitOre> litOres = litOresOf(player);
         LitOre litOreBeingMined = litOreAt(litOres, serverLevel.dimension(), minedPos);
         countBreakTowardOtherLitOresOfSameKind(litOres, litOreBeingMined, minedState);
-        int litOresLeftAfterThisBreak = litOres.size() - (litOreBeingMined == null ? 0 : 1);
-        if (litOresLeftAfterThisBreak >= capacity(player)
-                || player.getRandom().nextDouble() >= chance(player, level)) {
+        if (litOreBeingMined == null) {
+            rollForGlintInVeinOf(player, level, litOres, minedPos, minedState);
+        }
+    }
+
+    private static void rollForGlintInVeinOf(ServerPlayer player, int level, List<LitOre> litOres,
+                                             BlockPos minedPos, BlockState minedState) {
+        if (litOres.size() >= capacity(player) || player.getRandom().nextDouble() >= chance(player, level)) {
             return;
         }
+        ServerLevel serverLevel = player.serverLevel();
         List<BlockPos> candidates = OreVeins.oresOfSameKindConnectedTo(serverLevel, minedPos, minedState,
                         ServerConfigs.GLINT_MAX_VEIN_SCAN_BLOCKS.get()).stream()
                 .filter(candidate -> canLight(serverLevel, litOres, candidate))
                 .toList();
         if (!candidates.isEmpty()) {
-            light(player, litOres, randomNearest(candidates, minedPos, player.getRandom()), level, false);
+            light(player, litOres, randomNearest(candidates, minedPos, player.getRandom()), level,
+                    lifetimeTicksOfRolledGlint(player, level), SOURCE_OF_ROLLED_GLINTS);
         }
     }
 
@@ -139,11 +182,12 @@ public final class GlintAbility extends PassiveAbility {
             return;
         }
         litOres.remove(struck);
+        boolean struckByHand = !PlayerBlockBreaker.isAbilityBreakInProgress();
         GlintStrikeEvent strike = new GlintStrikeEvent(player, pos, event.getState(),
                 AbilityAPI.getPassiveLevel(player, this),
-                !PlayerBlockBreaker.isAbilityBreakInProgress(),
+                struck.source,
+                struckByHand,
                 struck.sameKindOresBrokenWhileLit,
-                litOrePositions(player),
                 extraCopiesOfDrops(player));
         NeoForge.EVENT_BUS.post(strike);
         List<ItemEntity> dropsOtherThanTheOreBlockItself = event.getDrops().stream()
@@ -154,6 +198,10 @@ public final class GlintAbility extends PassiveAbility {
         }
         event.setDroppedExperience(Math.round(event.getDroppedExperience() * strike.getExperienceMultiplier()));
         sendEnded(player, pos, true);
+        int levelAfterStrikeListeners = AbilityAPI.getPassiveLevel(player, this);
+        if (struckByHand && levelAfterStrikeListeners > 0) {
+            rollForGlintInVeinOf(player, levelAfterStrikeListeners, litOresOf(player), pos, event.getState());
+        }
     }
 
     public void endGlintsThatExpiredOrLostTheirOre(ServerPlayer player) {
@@ -162,17 +210,23 @@ public final class GlintAbility extends PassiveAbility {
             return;
         }
         ServerLevel serverLevel = player.serverLevel();
-        litOres.removeIf(litOre -> {
-            boolean stillLit = player.isAlive()
-                    && litOre.dimension == serverLevel.dimension()
-                    && serverLevel.getGameTime() < litOre.endGameTime
-                    && serverLevel.isLoaded(litOre.pos)
-                    && OreVeins.areSameKind(serverLevel.getBlockState(litOre.pos), litOre.state);
-            if (!stillLit) {
-                sendEnded(player, litOre.pos, false);
-            }
-            return !stillLit;
-        });
+        List<LitOre> ended = litOres.stream().filter(litOre -> !isStillLit(player, serverLevel, litOre)).toList();
+        litOres.removeAll(ended);
+        ended.forEach(litOre -> endUnstruck(player, litOre));
+    }
+
+    private static boolean isStillLit(ServerPlayer player, ServerLevel serverLevel, LitOre litOre) {
+        return player.isAlive()
+                && litOre.dimension == serverLevel.dimension()
+                && serverLevel.getGameTime() < litOre.endGameTime
+                && serverLevel.isLoaded(litOre.pos)
+                && OreVeins.areSameKind(serverLevel.getBlockState(litOre.pos), litOre.state);
+    }
+
+    private static void endUnstruck(ServerPlayer player, LitOre litOre) {
+        sendEnded(player, litOre.pos, false);
+        NeoForge.EVENT_BUS.post(new GlintEndedEvent(player, litOre.pos, litOre.state, litOre.source,
+                litOre.sameKindOresBrokenWhileLit));
     }
 
     private List<LitOre> litOresOf(ServerPlayer player) {
@@ -210,20 +264,23 @@ public final class GlintAbility extends PassiveAbility {
                 && litOreAt(litOres, serverLevel.dimension(), pos) == null;
     }
 
-    private static void light(ServerPlayer player, List<LitOre> litOres, BlockPos pos, int level,
-                              boolean showsThroughWallsBelowMaxLevel) {
+    private static void light(ServerPlayer player, List<LitOre> litOres, BlockPos pos, int level, int lifetimeTicks,
+                              ResourceLocation source) {
         ServerLevel serverLevel = player.serverLevel();
+        BlockState state = serverLevel.getBlockState(pos);
+        litOres.add(new LitOre(serverLevel.dimension(), pos, state, serverLevel.getGameTime() + lifetimeTicks, source));
+        PacketDistributor.sendToPlayer(player, new GlintPackets.Lit(pos, lifetimeTicks, level, level >= MAX_LEVEL));
+        NeoForge.EVENT_BUS.post(new GlintLitEvent(player, pos, state, level, source, lifetimeTicks));
+    }
+
+    private static int lifetimeTicksOfRolledGlint(ServerPlayer player, int level) {
         int lifetimeSecondsAtLevel = switch (level) {
             case 1 -> ServerConfigs.GLINT_LIFETIME_SECONDS_LEVEL_1.get();
             case 2 -> ServerConfigs.GLINT_LIFETIME_SECONDS_LEVEL_2.get();
             default -> ServerConfigs.GLINT_LIFETIME_SECONDS_LEVEL_3.get();
         };
-        int lifetimeTicks = (int) Math.round(HarvestAbility.TICKS_PER_SECOND
+        return (int) Math.round(HarvestAbility.TICKS_PER_SECOND
                 * (lifetimeSecondsAtLevel + player.getAttributeValue(ReverieAttributes.GLINT_LIFETIME_SECONDS)));
-        litOres.add(new LitOre(serverLevel.dimension(), pos, serverLevel.getBlockState(pos),
-                serverLevel.getGameTime() + lifetimeTicks));
-        PacketDistributor.sendToPlayer(player, new GlintPackets.Lit(pos, lifetimeTicks, level,
-                showsThroughWallsBelowMaxLevel || level >= MAX_LEVEL));
     }
 
     private static void sendEnded(ServerPlayer player, BlockPos pos, boolean struck) {

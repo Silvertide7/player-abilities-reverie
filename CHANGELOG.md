@@ -1,15 +1,12 @@
-1.6.0
+1.7.0
 ---
-- Requires Player Abilities 1.11.0 or newer.
-- New ability Glint (`pa_reverie:glint`, 3 levels), a mining passive. Needs a pickaxe that can harvest the ore.
-  - Breaking an ore by hand has a 20%/30%/35% chance at levels 1/2/3 (config `glintChanceLevel1`–`3`) to light the nearest ore of the same kind in that vein. Stone and deepslate variants count as one kind. Only you see and hear it.
-  - Break the lit ore before it fades and its drops are copied once (config `glintExtraCopiesPerStrike`). Fortune counts. The ore block itself is never copied, so a Silk Touch strike gives nothing extra.
-  - A glint lasts 10/15/15 seconds (config `glintLifetimeSecondsLevel1`–`3`), blinks for its last 2 seconds, and ends early if the ore is gone or you die, change dimension or log out.
-  - The outline is soft white at level 1 and turns a soft gold by level 3. Only level 3 shows through walls.
-  - Which blocks count comes from the block tag `pa_reverie:glint_ores` (default `#c:ores`). The vein search stops at 32 ores (config `glintMaxVeinScanBlocks`).
-  - No default grant: grant it from a datapack or skill tree.
-- New attributes for Glint, all 0 by default: `pa_reverie:glint_chance` (added to the chance), `pa_reverie:glint_lifetime_seconds`, `pa_reverie:glint_capacity` (extra glints at once) and `pa_reverie:glint_yield` (extra copies per strike; a fraction is a chance).
-- For addon authors: `GlintAbility.tryCreate` lights an ore from another ability, and `GlintStrikeEvent` is posted on each strike before the drops are copied, so listeners can change the copies and the experience.
-- Fixed a log dupe: placing and re-chopping a log no longer feeds Feller's Momentum. A placed log gives no Momentum stack, never triggers Split the Grain and never rolls Bountiful Cut.
-- Fixed Woodsong counting a trunk built only from placed logs as a tree.
-- The pack now remembers where blocks in the new block tag `pa_reverie:tracks_placement` (glint ores and logs by default) were placed. The record follows piston pushes and is saved with the chunk. Blocks placed before this version are not recorded, and blocks moved by other mods' contraptions or by commands lose their record.
+- Addon API change: `GlintAbility.tryCreate` is now `tryCreate(player, pos, lifetimeTicks, source)`. The caller chooses how long the glint lasts and names the ability that made it. The `showsThroughWalls` argument is gone: every glint follows the player's Glint level (through walls at level 3 only).
+- `GlintStrikeEvent.getSource()` gives the id of the ability that made the struck glint. Glint's own roll uses `pa_reverie:glint` (`GlintAbility.SOURCE_OF_ROLLED_GLINTS`).
+- Glint's own roll keeps the same chances and lifetimes.
+- When you strike a glint, `GlintStrikeEvent` listeners now run before that break's own roll for the next glint, so a listener that lights an ore with `tryCreate` is never beaten to the free slot. A strike can still chain to the next ore of the vein when no listener takes the slot.
+- New `GlintLitEvent`, posted on the game bus each time a glint lights for a player, whatever lit it. It carries the player, position, block, Glint level, source and lifetime in ticks. It is read-only: it reports a glint that is already lit.
+- New `GlintEndedEvent`, posted when a glint ends without being struck: it ran out, its ore is gone, an ability ended it, the player died or changed dimension, or Glint was revoked, switched off or changed level. It carries the player, position, block, source and the same-kind ores broken while it was lit. A listener may light a new glint from inside it; that is refused while the player is dead or no longer has Glint.
+- New `GlintAbility.end(player, pos)` ends a player's glint early, so an ability can free a slot or replace a glint.
+- New `GlintAbility.litGlints(player)` reads each lit glint: position, block, source, ticks left and same-kind ores broken while lit.
+- New `GlintAbility.lifetimeTicksOfRolledGlint(player)` gives the lifetime Glint's own roll would use (level plus `pa_reverie:glint_lifetime_seconds`), for abilities that want their glints to follow it. It is 0 for a player without Glint.
+- Removed `GlintStrikeEvent.getOtherLitOres()`. It was read before listeners ran and could be out of date; use `GlintAbility.litOrePositions(player)`.

@@ -43,7 +43,7 @@ public final class RainDanceAura extends Aura {
 
     public static boolean hasFieldAround(Level level, BlockPos center, int radius) {
         boolean[] found = {false};
-        forEachFieldBlock(level, center, radius, (pos) -> {
+        forEachFieldBlock(center, radius, (pos) -> {
             BlockState state = level.getBlockState(pos);
             if (isDryFarmland(state) || isUnripeCrop(state)) {
                 found[0] = true;
@@ -85,7 +85,7 @@ public final class RainDanceAura extends Aura {
         ServerLevel level = owner.serverLevel();
         int radius = radiusForLevel(instance.getLevel());
         double growthChance = AbilityPower.scaled(owner, CROP_GROWTH_CHANCE_PER_PULSE);
-        forEachFieldBlock(level, owner.blockPosition(), radius, (pos) -> {
+        forEachFieldBlock(owner.blockPosition(), radius, (pos) -> {
             BlockState state = level.getBlockState(pos);
             if (isDryFarmland(state)) {
                 level.setBlock(pos, state.setValue(FarmBlock.MOISTURE, MOISTURE_FULL), Block.UPDATE_CLIENTS);
@@ -96,7 +96,7 @@ public final class RainDanceAura extends Aura {
         spawnRainEffects(level, owner, radius);
     }
 
-    private static void forEachFieldBlock(Level level, BlockPos center, int radius, Consumer<BlockPos> action) {
+    private static void forEachFieldBlock(BlockPos center, int radius, Consumer<BlockPos> action) {
         int radiusSquared = radius * radius;
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         for (int dy = -SCAN_LAYERS_BELOW_FEET; dy <= SCAN_LAYERS_ABOVE_FEET; dy++) {
