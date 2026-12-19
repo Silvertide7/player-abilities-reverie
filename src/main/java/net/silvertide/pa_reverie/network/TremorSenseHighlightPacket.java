@@ -15,8 +15,12 @@ public record TremorSenseHighlightPacket(
         BlockPos origin,
         List<BlockPos> positions,
         int durationTicks,
-        boolean useTierColors
+        boolean useTierColors,
+        int pulseCount,
+        float pulseLitSeconds
 ) implements CustomPacketPayload {
+
+    public static final int PULSE_FOR_THE_WHOLE_DURATION = 0;
 
     private static final int MAX_ENCODED_POSITIONS = 512;
 
@@ -36,6 +40,8 @@ public record TremorSenseHighlightPacket(
                             TremorSenseHighlightPacket::positions,
                     ByteBufCodecs.VAR_INT, TremorSenseHighlightPacket::durationTicks,
                     ByteBufCodecs.BOOL, TremorSenseHighlightPacket::useTierColors,
+                    ByteBufCodecs.VAR_INT, TremorSenseHighlightPacket::pulseCount,
+                    ByteBufCodecs.FLOAT, TremorSenseHighlightPacket::pulseLitSeconds,
                     TremorSenseHighlightPacket::new
             );
 

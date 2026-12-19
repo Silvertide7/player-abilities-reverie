@@ -19,6 +19,7 @@ public final class TremorSenseAbility extends HarvestAbility {
     private static final int COOLDOWN_SECONDS = 600;
     private static final int BASE_SPELL_POWER = 10;
     private static final int SPELL_POWER_PER_LEVEL = 5;
+    private static final float TREMOR_PULSE_LIT_SECONDS = 1.0f;
     private static final int MIN_RADIUS = 4;
     private static final int MAX_RADIUS_CAP = 40;
     private static final int[] MAX_HIGHLIGHTED_POSITIONS_BY_LEVEL = {60, 180, 256};
@@ -94,7 +95,8 @@ public final class TremorSenseAbility extends HarvestAbility {
         boolean useTierColors = level >= LEVEL_THAT_ENABLES_TIER_COLORS;
         PacketDistributor.sendToPlayer(player, new TremorSenseHighlightPacket(
                 castData.getCenter(), castData.getFoundPositions(),
-                HIGHLIGHT_DURATION_SECONDS * 20, useTierColors));
+                HIGHLIGHT_DURATION_SECONDS * 20, useTierColors,
+                TremorSenseHighlightPacket.PULSE_FOR_THE_WHOLE_DURATION, TREMOR_PULSE_LIT_SECONDS));
         player.serverLevel().sendParticles(ParticleTypes.SCULK_SOUL,
                 player.getX(), player.getY() + player.getBbHeight() * 0.5, player.getZ(),
                 40, 0.6, 0.6, 0.6, 0.1);

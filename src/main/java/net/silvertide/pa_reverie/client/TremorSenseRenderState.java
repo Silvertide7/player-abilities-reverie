@@ -19,10 +19,13 @@ public final class TremorSenseRenderState {
             List<HighlightedBlock> blocks,
             long startGameTick,
             long endGameTick,
-            float maxDistanceFromOrigin
+            float maxDistanceFromOrigin,
+            int pulseCount,
+            float pulseLitSeconds
     ) {}
 
     private static final int DEFAULT_HIGHLIGHT_COLOR = 0xFFD580;
+    private static final float TICKS_PER_SECOND = 20f;
 
     private static final Map<Block, Integer> ORE_TIER_COLORS = Map.ofEntries(
             Map.entry(Blocks.COAL_ORE, 0x4A4A4A),
@@ -72,7 +75,12 @@ public final class TremorSenseRenderState {
             int color = resolveColor(packet.useTierColors(), pos, minecraft);
             blocks.add(new HighlightedBlock(pos.immutable(), distance, color));
         }
-        active = new ActiveHighlight(origin, blocks, now, now + packet.durationTicks(), Math.max(1f, maxDistance));
+        long durationTicks = packet.pulseCount() == TremorSenseHighlightPacket.PULSE_FOR_THE_WHOLE_DURATION
+                ? packet.durationTicks()
+                : Math.round(TremorSenseRenderer.secondsForPulsesToReach(maxDistance, packet.pulseCount(),
+                        packet.pulseLitSeconds()) * TICKS_PER_SECOND);
+        active = new ActiveHighlight(origin, blocks, now, now + durationTicks, Math.max(1f, maxDistance),
+                packet.pulseCount(), packet.pulseLitSeconds());
     }
 
     public static ActiveHighlight current() {

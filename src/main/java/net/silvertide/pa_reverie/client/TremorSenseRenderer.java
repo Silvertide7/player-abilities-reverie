@@ -11,6 +11,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.silvertide.pa_reverie.PAReverie;
+import net.silvertide.pa_reverie.network.TremorSenseHighlightPacket;
 import org.joml.Matrix4f;
 
 @EventBusSubscriber(modid = PAReverie.MOD_ID, value = Dist.CLIENT)
@@ -18,10 +19,7 @@ public final class TremorSenseRenderer {
 
     private static final float RIPPLE_SPEED_BLOCKS_PER_SECOND = 24f;
     private static final float PULSE_FADE_IN_SECONDS = 0.25f;
-    private static final float PULSE_FADE_OUT_SECONDS = 0.75f;
     private static final float PULSE_DARK_SECONDS = 3.0f;
-    private static final float PULSE_VISIBLE_END_SECONDS = PULSE_FADE_IN_SECONDS + PULSE_FADE_OUT_SECONDS;
-    private static final float PULSE_PERIOD_SECONDS = PULSE_VISIBLE_END_SECONDS + PULSE_DARK_SECONDS;
     private static final float VISIBLE_ALPHA = 0.95f;
     private static final float ENDING_FADE_PORTION = 0.20f;
     private static final float OUTLINE_PADDING = 0.002f;
@@ -64,8 +62,11 @@ public final class TremorSenseRenderer {
         MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
         VertexConsumer consumer = buffers.getBuffer(ReverieHighlightRenderType.linesThroughWalls());
 
+        float pulsePeriodSeconds = active.pulseLitSeconds() + PULSE_DARK_SECONDS;
+        float pulseFadeOutSeconds = active.pulseLitSeconds() - PULSE_FADE_IN_SECONDS;
+        boolean pulsesAreCounted = active.pulseCount() != TremorSenseHighlightPacket.PULSE_FOR_THE_WHOLE_DURATION;
         float endingFade = 1f;
-        if (elapsedSeconds > endingFadeStartSeconds) {
+        if (!pulsesAreCounted && elapsedSeconds > endingFadeStartSeconds) {
             endingFade = Math.max(0f,
                     1f - (elapsedSeconds - endingFadeStartSeconds) / (totalSeconds - endingFadeStartSeconds));
         }
@@ -76,8 +77,11 @@ public final class TremorSenseRenderer {
             if (blockElapsedTime < 0f) {
                 continue;
             }
-            float pulseTime = blockElapsedTime % PULSE_PERIOD_SECONDS;
-            if (pulseTime >= PULSE_VISIBLE_END_SECONDS) {
+            if (pulsesAreCounted && blockElapsedTime >= active.pulseCount() * pulsePeriodSeconds) {
+                continue;
+            }
+            float pulseTime = blockElapsedTime % pulsePeriodSeconds;
+            if (pulseTime >= active.pulseLitSeconds()) {
                 continue;
             }
             float pulseAlpha;
@@ -85,7 +89,7 @@ public final class TremorSenseRenderer {
                 pulseAlpha = VISIBLE_ALPHA * (pulseTime / PULSE_FADE_IN_SECONDS);
             } else {
                 float fadeOutElapsed = pulseTime - PULSE_FADE_IN_SECONDS;
-                pulseAlpha = VISIBLE_ALPHA * (1f - fadeOutElapsed / PULSE_FADE_OUT_SECONDS);
+                pulseAlpha = VISIBLE_ALPHA * (1f - fadeOutElapsed / pulseFadeOutSeconds);
             }
             float alpha = pulseAlpha * endingFade;
             if (alpha <= 0f) {
@@ -97,6 +101,12 @@ public final class TremorSenseRenderer {
         buffers.endBatch(ReverieHighlightRenderType.linesThroughWalls());
 
         poseStack.popPose();
+    }
+
+    static float secondsForPulsesToReach(float farthestDistance, int pulseCount, float pulseLitSeconds) {
+        float pulsePeriodSeconds = pulseLitSeconds + PULSE_DARK_SECONDS;
+        return farthestDistance / RIPPLE_SPEED_BLOCKS_PER_SECOND + (pulseCount - 1) * pulsePeriodSeconds
+                + pulseLitSeconds;
     }
 
     private static void drawCubeOutline(VertexConsumer consumer, Matrix4f matrix, Vec3 camera,

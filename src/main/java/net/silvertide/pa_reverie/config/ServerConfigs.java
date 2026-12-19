@@ -106,7 +106,9 @@ public final class ServerConfigs {
     public static final ModConfigSpec.IntValue SOUNDING_OUTER_RANGE_LEVEL_1;
     public static final ModConfigSpec.IntValue SOUNDING_OUTER_RANGE_LEVEL_2;
     public static final ModConfigSpec.IntValue SOUNDING_OUTER_RANGE_LEVEL_3;
-    public static final ModConfigSpec.IntValue SOUNDING_OUTLINE_SECONDS;
+    public static final ModConfigSpec.IntValue SOUNDING_PULSES_LEVEL_1;
+    public static final ModConfigSpec.IntValue SOUNDING_PULSES_LEVEL_2;
+    public static final ModConfigSpec.IntValue SOUNDING_PULSES_LEVEL_3;
     public static final ModConfigSpec.IntValue HEART_OF_THE_VEIN_FEED_RADIUS_LEVEL_1;
     public static final ModConfigSpec.IntValue HEART_OF_THE_VEIN_FEED_RADIUS_LEVEL_2;
     public static final ModConfigSpec.IntValue HEART_OF_THE_VEIN_FEED_RADIUS_LEVEL_3;
@@ -378,12 +380,15 @@ public final class ServerConfigs {
 
         BUILDER.comment("Blocks from the rung glint out to which ore may be outlined, at each level, before",
                 "pa_reverie:sounding_outer_range. Past the certain range the chance falls to zero at this edge.");
-        SOUNDING_OUTER_RANGE_LEVEL_1 = BUILDER.defineInRange("soundingOuterRangeLevel1", 16, 1, 64);
-        SOUNDING_OUTER_RANGE_LEVEL_2 = BUILDER.defineInRange("soundingOuterRangeLevel2", 24, 1, 64);
-        SOUNDING_OUTER_RANGE_LEVEL_3 = BUILDER.defineInRange("soundingOuterRangeLevel3", 32, 1, 64);
+        SOUNDING_OUTER_RANGE_LEVEL_1 = BUILDER.defineInRange("soundingOuterRangeLevel1", 12, 1, 64);
+        SOUNDING_OUTER_RANGE_LEVEL_2 = BUILDER.defineInRange("soundingOuterRangeLevel2", 18, 1, 64);
+        SOUNDING_OUTER_RANGE_LEVEL_3 = BUILDER.defineInRange("soundingOuterRangeLevel3", 24, 1, 64);
 
-        BUILDER.comment("How long Sounding's outlines last, in seconds.");
-        SOUNDING_OUTLINE_SECONDS = BUILDER.defineInRange("soundingOutlineSeconds", 30, 1, 600);
+        BUILDER.comment("How many times Sounding's outlines pulse at each level. Each pulse ripples out from the glint",
+                "and stays lit for 2 seconds.");
+        SOUNDING_PULSES_LEVEL_1 = BUILDER.defineInRange("soundingPulsesLevel1", 1, 1, 20);
+        SOUNDING_PULSES_LEVEL_2 = BUILDER.defineInRange("soundingPulsesLevel2", 2, 1, 20);
+        SOUNDING_PULSES_LEVEL_3 = BUILDER.defineInRange("soundingPulsesLevel3", 3, 1, 20);
         BUILDER.pop();
 
         BUILDER.push("Player Abilities Reverie - Heart of the Vein");

@@ -31,6 +31,7 @@ import java.util.function.Predicate;
 public final class SoundingAbility extends HarvestAbility {
     private static final int MOST_OUTLINED_ORES = 512;
     private static final double FARTHEST_RING_REACH = 64;
+    private static final float PULSE_LIT_SECONDS = 2.0f;
 
     private record RungGlint(BlockPos pos, BlockState state) {
     }
@@ -97,8 +98,12 @@ public final class SoundingAbility extends HarvestAbility {
                 Math.max(certainRange, outerRange), player.getAttributeValue(ReverieAttributes.SOUNDING_OUTER_CHANCE),
                 player.getRandom());
         if (!revealed.isEmpty()) {
+            int pulses = byLevel(level,
+                    ServerConfigs.SOUNDING_PULSES_LEVEL_1.get(),
+                    ServerConfigs.SOUNDING_PULSES_LEVEL_2.get(),
+                    ServerConfigs.SOUNDING_PULSES_LEVEL_3.get());
             PacketDistributor.sendToPlayer(player, new TremorSenseHighlightPacket(glint.pos(), revealed,
-                    ServerConfigs.SOUNDING_OUTLINE_SECONDS.get() * TICKS_PER_SECOND, false));
+                    0, false, pulses, PULSE_LIT_SECONDS));
         }
     }
 
