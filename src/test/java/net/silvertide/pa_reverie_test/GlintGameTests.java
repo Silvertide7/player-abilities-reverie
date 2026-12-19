@@ -446,6 +446,24 @@ public final class GlintGameTests {
         }).thenSucceed();
     }
 
+    @GameTest(template = EMPTY_TEMPLATE)
+    public static void aTierFiveFlareChargedWhileItFlaresReachesTheFabledTier(GameTestHelper helper) {
+        ServerPlayer player = minerWithGlint(helper);
+        BlockPos litOrePos = helper.absolutePos(NEIGHBOR_ORE_POS);
+        helper.startSequence().thenIdle(1).thenExecute(() -> {
+            helper.setBlock(NEIGHBOR_ORE_POS, Blocks.IRON_ORE);
+            helper.assertTrue(glint().tryCreateAtTier(player, litOrePos, LONG_LIFETIME_TICKS, TEST_GLINT_SOURCE,
+                    GlintAbility.HIGHEST_TIER, true), "tier 5 flare was not lit");
+            helper.assertTrue(glint().litGlints(player).getFirst().tierIfStruckNow() == GlintAbility.HIGHEST_TIER,
+                    "an uncharged tier 5 flare went past tier 5");
+            helper.assertTrue(glint().raiseTier(player, litOrePos), "a tier 5 flare could not be charged");
+            helper.assertTrue(glint().litGlints(player).getFirst().tierIfStruckNow() == GlintAbility.FABLED_TIER,
+                    "a charged tier 5 flare did not reach the fabled tier");
+            helper.assertFalse(glint().raiseTier(player, litOrePos), "a fabled flare was charged again");
+            logOut(helper, player);
+        }).thenSucceed();
+    }
+
     @GameTest(template = EMPTY_TEMPLATE, timeoutTicks = 200)
     public static void flareSettlesIntoItsOwnTierAndPostsAFadedEvent(GameTestHelper helper) {
         ServerPlayer player = minerWithGlint(helper);

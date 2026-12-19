@@ -50,8 +50,8 @@ public final class GlintRenderer {
     private static final float FLASH_BEFORE_END_TICKS = 40f;
     private static final float FLASHES_PER_SECOND = 4f;
     private static final float OUTLINE_PADDING = 0.002f;
-    private static final float HALO_RING_SPACING = 0.025f;
-    private static final float HALO_ALPHA_LOST_PER_RING = 0.15f;
+    private static final float TIER_FRAME_SPACING = 0.005f;
+    private static final float TIER_FRAME_ALPHA_LOST_PER_FRAME = 0.15f;
     private static final long TICKS_KEPT_AFTER_END_IN_CASE_THE_SERVER_IS_BEHIND = 40;
     private static final float FLASH_TICKS = 12f;
     private static final float FLASH_PEAK_ALPHA = 0.6f;
@@ -106,6 +106,12 @@ public final class GlintRenderer {
     private static final Map<BlockPos, Glint> GLINT_BY_LIT_ORE = new HashMap<>();
 
     private GlintRenderer() {}
+
+    static boolean isLitGlint(BlockPos pos) {
+        ClientLevel level = Minecraft.getInstance().level;
+        Glint glint = GLINT_BY_LIT_ORE.get(pos);
+        return level != null && glint != null && level.getGameTime() < glint.endGameTick();
+    }
 
     static void light(BlockPos pos, int lifetimeTicks, int tier, boolean showsThroughWalls, int flareTicks,
                       int flareTierBonus) {
@@ -223,33 +229,34 @@ public final class GlintRenderer {
         poseStack.translate(-cameraPos.x, -cameraPos.y, -cameraPos.z);
         Matrix4f matrix = poseStack.last().pose();
         MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
-        drawGlints(buffers, matrix, gameTick, partialTick, false,
+        drawGlints(buffers, matrix, cameraPos, gameTick, partialTick, false,
                 ReverieHighlightRenderType.flash(), RenderType.lines());
-        drawGlints(buffers, matrix, gameTick, partialTick, true,
+        drawGlints(buffers, matrix, cameraPos, gameTick, partialTick, true,
                 ReverieHighlightRenderType.flashThroughWalls(), ReverieHighlightRenderType.linesThroughWalls());
         poseStack.popPose();
     }
 
-    private static void drawGlints(MultiBufferSource.BufferSource buffers, Matrix4f matrix, long gameTick,
-                                   float partialTick, boolean drawsThroughWalls, RenderType flashType,
-                                   RenderType outlineType) {
+    private static void drawGlints(MultiBufferSource.BufferSource buffers, Matrix4f matrix, Vec3 camera,
+                                   long gameTick, float partialTick, boolean drawsThroughWalls,
+                                   RenderType flashType, RenderType outlineType) {
         VertexConsumer flashConsumer = buffers.getBuffer(flashType);
         for (Map.Entry<BlockPos, Glint> litOre : GLINT_BY_LIT_ORE.entrySet()) {
             if (litOre.getValue().showsThroughWalls() == drawsThroughWalls) {
-                drawFlash(flashConsumer, matrix, litOre.getKey(), litOre.getValue(), gameTick, partialTick);
+                drawFlash(flashConsumer, matrix, camera, litOre.getKey(), litOre.getValue(), gameTick, partialTick);
             }
         }
         buffers.endBatch(flashType);
         VertexConsumer outlineConsumer = buffers.getBuffer(outlineType);
         for (Map.Entry<BlockPos, Glint> litOre : GLINT_BY_LIT_ORE.entrySet()) {
             if (litOre.getValue().showsThroughWalls() == drawsThroughWalls) {
-                drawOutline(outlineConsumer, matrix, litOre.getKey(), litOre.getValue(), gameTick, partialTick);
+                drawOutline(outlineConsumer, matrix, camera, litOre.getKey(), litOre.getValue(), gameTick,
+                        partialTick);
             }
         }
         buffers.endBatch(outlineType);
     }
 
-    private static void drawFlash(VertexConsumer consumer, Matrix4f matrix, BlockPos pos, Glint glint,
+    private static void drawFlash(VertexConsumer consumer, Matrix4f matrix, Vec3 camera, BlockPos pos, Glint glint,
                                   long gameTick, float partialTick) {
         float ticksSinceFlash = glint.ticksSinceFlash(gameTick, partialTick);
         float brightness;
@@ -265,15 +272,17 @@ public final class GlintRenderer {
         }
         int alpha = Math.round(brightness * 255f);
         int rgb = glint.rgbAt(gameTick, partialTick);
-        drawFilledCube(consumer, matrix,
+        drawFacesTheCubeDoesNotHide(consumer, matrix, camera,
                 pos.getX() - FLASH_PADDING, pos.getY() - FLASH_PADDING, pos.getZ() - FLASH_PADDING,
                 pos.getX() + 1f + FLASH_PADDING, pos.getY() + 1f + FLASH_PADDING, pos.getZ() + 1f + FLASH_PADDING,
                 (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, alpha);
     }
 
-    private static void drawFilledCube(VertexConsumer consumer, Matrix4f matrix,
-                                       float x0, float y0, float z0, float x1, float y1, float z1,
-                                       int r, int g, int b, int a) {
+    private static void drawFacesTheCubeDoesNotHide(VertexConsumer consumer, Matrix4f matrix, Vec3 camera,
+                                                    float x0, float y0, float z0, float x1, float y1, float z1,
+                                                    int r, int g, int b, int a) {
+        boolean[] faceIsSeen = {camera.y < y0, camera.y > y1, camera.z < z0, camera.z > z1, camera.x < x0,
+                camera.x > x1};
         float[][] faces = {
                 {x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1},
                 {x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0},
@@ -282,16 +291,19 @@ public final class GlintRenderer {
                 {x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0},
                 {x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1}
         };
-        for (float[] face : faces) {
+        for (int face = 0; face < faces.length; face++) {
+            if (!faceIsSeen[face]) {
+                continue;
+            }
             for (int corner = 0; corner < 4; corner++) {
-                consumer.addVertex(matrix, face[corner * 3], face[corner * 3 + 1], face[corner * 3 + 2])
-                        .setColor(r, g, b, a);
+                consumer.addVertex(matrix, faces[face][corner * 3], faces[face][corner * 3 + 1],
+                        faces[face][corner * 3 + 2]).setColor(r, g, b, a);
             }
         }
     }
 
-    private static void drawOutline(VertexConsumer consumer, Matrix4f matrix, BlockPos pos, Glint glint,
-                                    long gameTick, float partialTick) {
+    private static void drawOutline(VertexConsumer consumer, Matrix4f matrix, Vec3 camera, BlockPos pos,
+                                    Glint glint, long gameTick, float partialTick) {
         float ticksLeft = (glint.endGameTick() - gameTick) - partialTick;
         boolean flashing = ticksLeft <= FLASH_BEFORE_END_TICKS;
         float pulsesPerSecond = flashing ? FLASHES_PER_SECOND : SHIMMERS_PER_SECOND;
@@ -304,13 +316,16 @@ public final class GlintRenderer {
         }
         int rgb = glint.rgbAt(gameTick, partialTick);
         int shownTier = glint.shownTierAt(gameTick);
-        for (int haloRing = 0; haloRing < shownTier; haloRing++) {
-            float padding = OUTLINE_PADDING + haloRing * HALO_RING_SPACING;
-            int ringAlpha = Math.round(alpha * Math.max(0f, 1f - haloRing * HALO_ALPHA_LOST_PER_RING));
-            ReverieHighlightLines.drawBox(consumer, matrix,
-                    pos.getX() - padding, pos.getY() - padding, pos.getZ() - padding,
-                    pos.getX() + 1f + padding, pos.getY() + 1f + padding, pos.getZ() + 1f + padding,
-                    (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, ringAlpha);
+        float x0 = pos.getX() - OUTLINE_PADDING, y0 = pos.getY() - OUTLINE_PADDING, z0 = pos.getZ() - OUTLINE_PADDING;
+        float x1 = pos.getX() + 1f + OUTLINE_PADDING, y1 = pos.getY() + 1f + OUTLINE_PADDING;
+        float z1 = pos.getZ() + 1f + OUTLINE_PADDING;
+        int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
+        ReverieHighlightLines.drawBoxEdgesTheBoxDoesNotHide(consumer, matrix, camera, x0, y0, z0, x1, y1, z1,
+                r, g, b, alpha);
+        for (int tierFrame = 1; tierFrame < shownTier; tierFrame++) {
+            int frameAlpha = Math.round(alpha * Math.max(0f, 1f - tierFrame * TIER_FRAME_ALPHA_LOST_PER_FRAME));
+            ReverieHighlightLines.drawInsetFramesOnFacesTheBoxDoesNotHide(consumer, matrix, camera,
+                    x0, y0, z0, x1, y1, z1, tierFrame * TIER_FRAME_SPACING, r, g, b, frameAlpha);
         }
     }
 

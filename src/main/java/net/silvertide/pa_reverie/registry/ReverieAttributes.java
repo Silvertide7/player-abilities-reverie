@@ -35,6 +35,21 @@ public final class ReverieAttributes {
     public static final Holder<Attribute> GLINT_TIER_CHANCE = register("glint_tier_chance", 1.0);
     public static final Holder<Attribute> GLINT_FLARE_CHANCE = register("glint_flare_chance", 1.0);
     public static final Holder<Attribute> GLINT_PITY_PER_MISS = register("glint_pity_per_miss", 1.0);
+    public static final Holder<Attribute> BORE_EXTRA_BUDGET = register("bore_extra_budget", 1024.0);
+    public static final Holder<Attribute> BORE_RUBBLE_SACK = register("bore_rubble_sack", 1.0);
+    public static final Holder<Attribute> BORE_STRIKE_REFUND_SECONDS = register("bore_strike_refund_seconds", 600.0);
+    public static final Holder<Attribute> BORE_EXTRA_SECONDS = register("bore_extra_seconds", 60.0);
+    public static final Holder<Attribute> BORE_DEEPSLATE_SPECIALIZATION =
+            register("bore_deepslate_specialization", 1.0);
+    public static final Holder<Attribute> SHATTER_EXTRA_ORES = register("shatter_extra_ores", 64.0);
+    public static final Holder<Attribute> SHATTER_EXTRA_CHARGES = register("shatter_extra_charges", 8.0);
+    public static final Holder<Attribute> SHATTER_AFTERSHOCK = register("shatter_aftershock", 4.0);
+    public static final Holder<Attribute> SHATTER_SPLINTER_CHANCE = register("shatter_splinter_chance", 1.0);
+    public static final Holder<Attribute> SHATTER_FAULT_LINE = register("shatter_fault_line", 1.0);
+    public static final Holder<Attribute> SHATTER_TO_INVENTORY = register("shatter_to_inventory", 1.0);
+    public static final Holder<Attribute> SOUNDING_CERTAIN_RANGE = register("sounding_certain_range", 32.0);
+    public static final Holder<Attribute> SOUNDING_OUTER_RANGE = register("sounding_outer_range", 32.0);
+    public static final Holder<Attribute> SOUNDING_OUTER_CHANCE = register("sounding_outer_chance", 1.0);
 
     private ReverieAttributes() {
     }

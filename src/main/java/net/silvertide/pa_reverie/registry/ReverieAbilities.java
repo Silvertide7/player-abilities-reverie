@@ -10,6 +10,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.silvertide.pa_reverie.PAReverie;
+import net.silvertide.pa_reverie.ability.BoreAbility;
 import net.silvertide.pa_reverie.ability.CaissonAbility;
 import net.silvertide.pa_reverie.ability.CanopyLeapAbility;
 import net.silvertide.pa_reverie.ability.ConjureFoodAbility;
@@ -30,7 +31,9 @@ import net.silvertide.pa_reverie.ability.MomentumAbility;
 import net.silvertide.pa_reverie.ability.PeacefulReverieAbility;
 import net.silvertide.pa_reverie.ability.RainDanceAbility;
 import net.silvertide.pa_reverie.ability.RestfulMeditationAbility;
+import net.silvertide.pa_reverie.ability.ShatterAbility;
 import net.silvertide.pa_reverie.ability.ShepherdsAuraAbility;
+import net.silvertide.pa_reverie.ability.SoundingAbility;
 import net.silvertide.pa_reverie.ability.TimberAbility;
 import net.silvertide.pa_reverie.ability.TransmuteAbility;
 import net.silvertide.pa_reverie.ability.TremorSenseAbility;
@@ -76,7 +79,8 @@ public final class ReverieAbilities {
                     ReverieAttributes.KEEN_EDGE_CHANCE));
     public static final DeferredHolder<Ability, MomentumBountyAbility> BOUNTIFUL_CUT =
             ABILITIES.register("bountiful_cut", () -> new MomentumBountyAbility(
-                    ItemTags.AXES, BlockTags.LOGS, FELLERS_MOMENTUM, ReverieAbilities::isWoodcuttingAbilityBreakingBlocks));
+                    ItemTags.AXES, BlockTags.LOGS, FELLERS_MOMENTUM,
+                    ReverieAbilities::isWoodcuttingAbilityBreakingBlocks));
     public static final DeferredHolder<Ability, MomentumGatherAbility> WOODPILE =
             ABILITIES.register("woodpile", () -> new MomentumGatherAbility(
                     ItemTags.AXES, BlockTags.LOGS, WOODPILE_PICKUPS, FELLERS_MOMENTUM,
@@ -89,6 +93,12 @@ public final class ReverieAbilities {
             ABILITIES.register("feast_of_life", FeastOfLifeAbility::new);
     public static final DeferredHolder<Ability, GlintAbility> GLINT =
             ABILITIES.register("glint", GlintAbility::new);
+    public static final DeferredHolder<Ability, BoreAbility> BORE =
+            ABILITIES.register("bore", BoreAbility::new);
+    public static final DeferredHolder<Ability, ShatterAbility> SHATTER =
+            ABILITIES.register("shatter", ShatterAbility::new);
+    public static final DeferredHolder<Ability, SoundingAbility> SOUNDING =
+            ABILITIES.register("sounding", SoundingAbility::new);
     public static final DeferredHolder<Ability, MendAbility> MEND =
             ABILITIES.register("mend", MendAbility::new);
     public static final DeferredHolder<Ability, CaissonAbility> CAISSON =

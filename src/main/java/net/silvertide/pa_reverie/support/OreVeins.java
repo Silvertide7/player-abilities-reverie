@@ -12,6 +12,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Queue;
 import java.util.Set;
+import java.util.function.Predicate;
 
 public final class OreVeins {
     private static final String COMMON_TAG_NAMESPACE = "c";
@@ -20,12 +21,23 @@ public final class OreVeins {
     private OreVeins() {
     }
 
+    public static Predicate<BlockState> sameKindAs(BlockState kind) {
+        Block kindBlock = kind.getBlock();
+        List<TagKey<Block>> kindMaterialTags = oreMaterialTagsOf(kind);
+        return state -> isOfKind(state, kindBlock, kindMaterialTags);
+    }
+
     public static boolean areSameKind(BlockState first, BlockState second) {
         return first.is(second.getBlock()) || isOfKind(first, second.getBlock(), oreMaterialTagsOf(second));
     }
 
     public static List<BlockPos> oresOfSameKindConnectedTo(ServerLevel level, BlockPos origin, BlockState kind,
                                                            int maxOres) {
+        return oresOfSameKindWithin(level, origin, kind, maxOres, 1);
+    }
+
+    public static List<BlockPos> oresOfSameKindWithin(ServerLevel level, BlockPos origin, BlockState kind,
+                                                      int maxOres, int stepReach) {
         Block kindBlock = kind.getBlock();
         List<TagKey<Block>> kindMaterialTags = oreMaterialTagsOf(kind);
         List<BlockPos> connectedOres = new ArrayList<>();
@@ -35,13 +47,15 @@ public final class OreVeins {
         frontier.add(origin);
         while (!frontier.isEmpty() && connectedOres.size() < maxOres) {
             BlockPos current = frontier.remove();
-            for (BlockPos touching : BlockPos.betweenClosed(current.offset(-1, -1, -1), current.offset(1, 1, 1))) {
+            for (BlockPos touching : BlockPos.betweenClosed(current.offset(-stepReach, -stepReach, -stepReach),
+                    current.offset(stepReach, stepReach, stepReach))) {
                 if (connectedOres.size() >= maxOres) {
                     break;
                 }
                 BlockPos neighbor = touching.immutable();
                 if (visited.add(neighbor) && level.isLoaded(neighbor)
-                        && isOfKind(level.getBlockState(neighbor), kindBlock, kindMaterialTags)) {
+                        && isOfKind(level.getBlockState(neighbor), kindBlock, kindMaterialTags)
+                        && !PlacedBlocks.isPlaced(level, neighbor)) {
                     connectedOres.add(neighbor);
                     frontier.add(neighbor);
                 }

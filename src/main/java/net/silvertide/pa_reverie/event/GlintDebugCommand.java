@@ -52,16 +52,12 @@ public final class GlintDebugCommand {
         ServerPlayer player = source.getPlayerOrException();
         Optional<BlockPos> lookedAtPos = blockLookedAt(player);
         GlintAbility glint = ReverieAbilities.GLINT.get();
-        boolean lit = lookedAtPos.isPresent() && (asFlare
-                ? glint.tryCreateFlare(player, lookedAtPos.get(), DEBUG_GLINT_LIFETIME_TICKS, DEBUG_SOURCE)
-                : glint.tryCreate(player, lookedAtPos.get(), DEBUG_GLINT_LIFETIME_TICKS, DEBUG_SOURCE));
+        boolean lit = lookedAtPos.isPresent() && glint.tryCreateAtTier(player, lookedAtPos.get(),
+                DEBUG_GLINT_LIFETIME_TICKS, DEBUG_SOURCE, tier, asFlare);
         if (!lit) {
             source.sendFailure(Component.literal("Could not light that block. It needs to be a natural glint ore,"
                     + " you need Glint granted, and you need a free glint slot."));
             return 0;
-        }
-        for (int raisedTier = GlintAbility.FIRST_TIER; raisedTier < tier; raisedTier++) {
-            glint.raiseTier(player, lookedAtPos.get());
         }
         source.sendSuccess(() -> Component.literal("Lit a tier " + tier + (asFlare ? " flare" : " glint")), false);
         return 1;
@@ -71,7 +67,7 @@ public final class GlintDebugCommand {
         ServerPlayer player = source.getPlayerOrException();
         Optional<BlockPos> lookedAtPos = blockLookedAt(player);
         if (lookedAtPos.isEmpty() || !ReverieAbilities.GLINT.get().raiseTier(player, lookedAtPos.get())) {
-            source.sendFailure(Component.literal("Look at one of your glints below tier 5 to charge it."));
+            source.sendFailure(Component.literal("Look at one of your glints that can still be charged."));
             return 0;
         }
         source.sendSuccess(() -> Component.literal("Charged the glint one tier"), false);

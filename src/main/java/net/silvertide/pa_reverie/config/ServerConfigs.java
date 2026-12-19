@@ -71,6 +71,45 @@ public final class ServerConfigs {
     public static final ModConfigSpec.IntValue GLINT_STRIKE_EXTRA_EXPERIENCE_PER_TIER;
     public static final ModConfigSpec.DoubleValue GLINT_STRIKE_EXTRA_PMMO_XP_FRACTION_PER_TIER;
     public static final ModConfigSpec.IntValue GLINT_MAX_VEIN_SCAN_BLOCKS;
+    public static final ModConfigSpec.IntValue BORE_COOLDOWN_SECONDS_LEVEL_1;
+    public static final ModConfigSpec.IntValue BORE_COOLDOWN_SECONDS_LEVEL_2;
+    public static final ModConfigSpec.IntValue BORE_COOLDOWN_SECONDS_LEVEL_3;
+    public static final ModConfigSpec.IntValue BORE_CHARGES_LEVEL_1;
+    public static final ModConfigSpec.IntValue BORE_CHARGES_LEVEL_2;
+    public static final ModConfigSpec.IntValue BORE_CHARGES_LEVEL_3;
+    public static final ModConfigSpec.IntValue BORE_BUDGET_LEVEL_1;
+    public static final ModConfigSpec.IntValue BORE_BUDGET_LEVEL_2;
+    public static final ModConfigSpec.IntValue BORE_BUDGET_LEVEL_3;
+    public static final ModConfigSpec.IntValue BORE_RADIUS_LEVEL_1;
+    public static final ModConfigSpec.IntValue BORE_RADIUS_LEVEL_2;
+    public static final ModConfigSpec.IntValue BORE_RADIUS_LEVEL_3;
+    public static final ModConfigSpec.IntValue BORE_DURATION_SECONDS_LEVEL_1;
+    public static final ModConfigSpec.IntValue BORE_DURATION_SECONDS_LEVEL_2;
+    public static final ModConfigSpec.IntValue BORE_DURATION_SECONDS_LEVEL_3;
+    public static final ModConfigSpec.DoubleValue BORE_HARDEST_BLOCK;
+    public static final ModConfigSpec.IntValue SHATTER_COOLDOWN_SECONDS_LEVEL_1;
+    public static final ModConfigSpec.IntValue SHATTER_COOLDOWN_SECONDS_LEVEL_2;
+    public static final ModConfigSpec.IntValue SHATTER_COOLDOWN_SECONDS_LEVEL_3;
+    public static final ModConfigSpec.IntValue SHATTER_CHARGES_LEVEL_1;
+    public static final ModConfigSpec.IntValue SHATTER_CHARGES_LEVEL_2;
+    public static final ModConfigSpec.IntValue SHATTER_CHARGES_LEVEL_3;
+    public static final ModConfigSpec.IntValue SHATTER_MAX_ORES_LEVEL_1;
+    public static final ModConfigSpec.IntValue SHATTER_MAX_ORES_LEVEL_2;
+    public static final ModConfigSpec.IntValue SHATTER_MAX_ORES_LEVEL_3;
+    public static final ModConfigSpec.IntValue SHATTER_GLINT_MAX_ORES_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue SHATTER_GLINT_COOLDOWN_REFUND_FRACTION;
+    public static final ModConfigSpec.IntValue SHATTER_MOST_ORES_IN_ONE_SHATTER;
+    public static final ModConfigSpec.IntValue SOUNDING_COOLDOWN_SECONDS_LEVEL_1;
+    public static final ModConfigSpec.IntValue SOUNDING_COOLDOWN_SECONDS_LEVEL_2;
+    public static final ModConfigSpec.IntValue SOUNDING_COOLDOWN_SECONDS_LEVEL_3;
+    public static final ModConfigSpec.IntValue SOUNDING_CERTAIN_RANGE_LEVEL_1;
+    public static final ModConfigSpec.IntValue SOUNDING_CERTAIN_RANGE_LEVEL_2;
+    public static final ModConfigSpec.IntValue SOUNDING_CERTAIN_RANGE_LEVEL_3;
+    public static final ModConfigSpec.IntValue SOUNDING_OUTER_RANGE_LEVEL_1;
+    public static final ModConfigSpec.IntValue SOUNDING_OUTER_RANGE_LEVEL_2;
+    public static final ModConfigSpec.IntValue SOUNDING_OUTER_RANGE_LEVEL_3;
+    public static final ModConfigSpec.IntValue SOUNDING_OUTLINE_SECONDS;
+    public static final ModConfigSpec.IntValue SHATTER_CHARGE_TICKS;
 
     static {
         BUILDER.push("Player Abilities Reverie - Feast of Life");
@@ -249,6 +288,94 @@ public final class ServerConfigs {
 
         BUILDER.comment("Most connected ores of the same kind scanned around a mined ore when looking for one to glint.");
         GLINT_MAX_VEIN_SCAN_BLOCKS = BUILDER.defineInRange("glintMaxVeinScanBlocks", 32, 1, 256);
+        BUILDER.pop();
+
+        BUILDER.push("Player Abilities Reverie - Bore");
+
+        BUILDER.comment("Bore cooldown in seconds at each ability level.");
+        BORE_COOLDOWN_SECONDS_LEVEL_1 = BUILDER.defineInRange("boreCooldownSecondsLevel1", 180, 0, 86400);
+        BORE_COOLDOWN_SECONDS_LEVEL_2 = BUILDER.defineInRange("boreCooldownSecondsLevel2", 180, 0, 86400);
+        BORE_COOLDOWN_SECONDS_LEVEL_3 = BUILDER.defineInRange("boreCooldownSecondsLevel3", 180, 0, 86400);
+
+        BUILDER.comment("Bore charges at each ability level.");
+        BORE_CHARGES_LEVEL_1 = BUILDER.defineInRange("boreChargesLevel1", 1, 1, 10);
+        BORE_CHARGES_LEVEL_2 = BUILDER.defineInRange("boreChargesLevel2", 1, 1, 10);
+        BORE_CHARGES_LEVEL_3 = BUILDER.defineInRange("boreChargesLevel3", 2, 1, 10);
+
+        BUILDER.comment("Dig budget of one bore at each ability level, before pa_reverie:bore_extra_budget.",
+                "Each block costs its hardness over stone's: stone 1, deepslate 2, dirt about 0.3.");
+        BORE_BUDGET_LEVEL_1 = BUILDER.defineInRange("boreBudgetLevel1", 90, 1, 4096);
+        BORE_BUDGET_LEVEL_2 = BUILDER.defineInRange("boreBudgetLevel2", 179, 1, 4096);
+        BORE_BUDGET_LEVEL_3 = BUILDER.defineInRange("boreBudgetLevel3", 269, 1, 4096);
+
+        BUILDER.comment("Radius of the drill while standing, at each ability level. 1 cuts a 3 by 3 hole.",
+                "Crouching always cuts a 1 wide, 2 high hole.");
+        BORE_RADIUS_LEVEL_1 = BUILDER.defineInRange("boreRadiusLevel1", 1, 0, 4);
+        BORE_RADIUS_LEVEL_2 = BUILDER.defineInRange("boreRadiusLevel2", 2, 0, 4);
+        BORE_RADIUS_LEVEL_3 = BUILDER.defineInRange("boreRadiusLevel3", 3, 0, 4);
+
+        BUILDER.comment("How long one bore keeps drilling, in seconds, at each ability level.");
+        BORE_DURATION_SECONDS_LEVEL_1 = BUILDER.defineInRange("boreDurationSecondsLevel1", 6, 1, 120);
+        BORE_DURATION_SECONDS_LEVEL_2 = BUILDER.defineInRange("boreDurationSecondsLevel2", 8, 1, 120);
+        BORE_DURATION_SECONDS_LEVEL_3 = BUILDER.defineInRange("boreDurationSecondsLevel3", 10, 1, 120);
+
+        BUILDER.comment("Hardest block a bore breaks. Harder blocks are left standing. Obsidian is 50.");
+        BORE_HARDEST_BLOCK = BUILDER.defineInRange("boreHardestBlock", 10.0, 0.0, 100.0);
+
+        BUILDER.pop();
+
+        BUILDER.push("Player Abilities Reverie - Shatter");
+
+        BUILDER.comment("Shatter cooldown in seconds at each ability level.");
+        SHATTER_COOLDOWN_SECONDS_LEVEL_1 = BUILDER.defineInRange("shatterCooldownSecondsLevel1", 60, 0, 86400);
+        SHATTER_COOLDOWN_SECONDS_LEVEL_2 = BUILDER.defineInRange("shatterCooldownSecondsLevel2", 60, 0, 86400);
+        SHATTER_COOLDOWN_SECONDS_LEVEL_3 = BUILDER.defineInRange("shatterCooldownSecondsLevel3", 60, 0, 86400);
+
+        BUILDER.comment("Shatter charges at each ability level, before pa_reverie:shatter_extra_charges.");
+        SHATTER_CHARGES_LEVEL_1 = BUILDER.defineInRange("shatterChargesLevel1", 1, 1, 10);
+        SHATTER_CHARGES_LEVEL_2 = BUILDER.defineInRange("shatterChargesLevel2", 1, 1, 10);
+        SHATTER_CHARGES_LEVEL_3 = BUILDER.defineInRange("shatterChargesLevel3", 1, 1, 10);
+
+        BUILDER.comment("Most ores one shatter breaks at each ability level, the aimed ore included.");
+        SHATTER_MAX_ORES_LEVEL_1 = BUILDER.defineInRange("shatterMaxOresLevel1", 4, 1, 256);
+        SHATTER_MAX_ORES_LEVEL_2 = BUILDER.defineInRange("shatterMaxOresLevel2", 8, 1, 256);
+        SHATTER_MAX_ORES_LEVEL_3 = BUILDER.defineInRange("shatterMaxOresLevel3", 16, 1, 256);
+
+        BUILDER.comment("Shattering your own glint breaks this many times the level's most ores.");
+        SHATTER_GLINT_MAX_ORES_MULTIPLIER = BUILDER.defineInRange("shatterGlintMaxOresMultiplier", 2, 1, 16);
+
+        BUILDER.comment("Hard limit on ores in one shatter, whatever the level, glint and attributes add up to.");
+        SHATTER_MOST_ORES_IN_ONE_SHATTER = BUILDER.defineInRange("shatterMostOresInOneShatter", 64, 1, 512);
+
+        BUILDER.comment("Share of the cooldown given back after shattering your own glint. 0.5 halves it.");
+        SHATTER_GLINT_COOLDOWN_REFUND_FRACTION = BUILDER.defineInRange("shatterGlintCooldownRefundFraction",
+                0.5, 0.0, 1.0);
+
+        BUILDER.comment("Ticks Shatter charges before the vein breaks. Letting go early spends nothing.");
+        SHATTER_CHARGE_TICKS = BUILDER.defineInRange("shatterChargeTicks", 20, 1, 200);
+        BUILDER.pop();
+
+        BUILDER.push("Player Abilities Reverie - Sounding");
+
+        BUILDER.comment("Sounding cooldown in seconds at each ability level.");
+        SOUNDING_COOLDOWN_SECONDS_LEVEL_1 = BUILDER.defineInRange("soundingCooldownSecondsLevel1", 60, 0, 86400);
+        SOUNDING_COOLDOWN_SECONDS_LEVEL_2 = BUILDER.defineInRange("soundingCooldownSecondsLevel2", 60, 0, 86400);
+        SOUNDING_COOLDOWN_SECONDS_LEVEL_3 = BUILDER.defineInRange("soundingCooldownSecondsLevel3", 60, 0, 86400);
+
+        BUILDER.comment("Blocks from the rung glint within which every ore of its kind is outlined, at each level,",
+                "before pa_reverie:sounding_certain_range.");
+        SOUNDING_CERTAIN_RANGE_LEVEL_1 = BUILDER.defineInRange("soundingCertainRangeLevel1", 8, 0, 64);
+        SOUNDING_CERTAIN_RANGE_LEVEL_2 = BUILDER.defineInRange("soundingCertainRangeLevel2", 12, 0, 64);
+        SOUNDING_CERTAIN_RANGE_LEVEL_3 = BUILDER.defineInRange("soundingCertainRangeLevel3", 16, 0, 64);
+
+        BUILDER.comment("Blocks from the rung glint out to which ore may be outlined, at each level, before",
+                "pa_reverie:sounding_outer_range. Past the certain range the chance falls to zero at this edge.");
+        SOUNDING_OUTER_RANGE_LEVEL_1 = BUILDER.defineInRange("soundingOuterRangeLevel1", 16, 1, 64);
+        SOUNDING_OUTER_RANGE_LEVEL_2 = BUILDER.defineInRange("soundingOuterRangeLevel2", 24, 1, 64);
+        SOUNDING_OUTER_RANGE_LEVEL_3 = BUILDER.defineInRange("soundingOuterRangeLevel3", 32, 1, 64);
+
+        BUILDER.comment("How long Sounding's outlines last, in seconds.");
+        SOUNDING_OUTLINE_SECONDS = BUILDER.defineInRange("soundingOutlineSeconds", 30, 1, 600);
         BUILDER.pop();
     }
 

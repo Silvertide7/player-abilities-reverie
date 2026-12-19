@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
@@ -111,6 +112,7 @@ public final class GlintAbility extends PassiveAbility {
 
     @Override
     public void onDeactivated(ServerPlayer player, int level) {
+        pityByPlayerId.remove(player.getUUID());
         List<LitOre> litOres = litOresByPlayerId.remove(player.getUUID());
         if (litOres != null) {
             litOres.forEach(litOre -> endUnstruck(player, litOre, GlintEndedEvent.Reason.GLINT_DEACTIVATED));
@@ -159,7 +161,7 @@ public final class GlintAbility extends PassiveAbility {
     public boolean addTicks(ServerPlayer player, BlockPos pos, int ticks) {
         List<LitOre> litOres = litOresByPlayerId.get(player.getUUID());
         LitOre litOre = litOres == null ? null : litOreAt(litOres, player.serverLevel().dimension(), pos);
-        if (litOre == null || ticks <= 0) {
+        if (litOre == null || ticks <= 0 || litOre.endGameTime <= player.serverLevel().getGameTime()) {
             return false;
         }
         litOre.endGameTime += ticks;
@@ -171,11 +173,15 @@ public final class GlintAbility extends PassiveAbility {
     public boolean raiseTier(ServerPlayer player, BlockPos pos) {
         List<LitOre> litOres = litOresByPlayerId.get(player.getUUID());
         LitOre litOre = litOres == null ? null : litOreAt(litOres, player.serverLevel().dimension(), pos);
-        if (litOre == null || litOre.tier >= HIGHEST_TIER) {
+        if (litOre == null) {
             return false;
         }
-        litOre.tier++;
-        if (litOre.isFlaringAt(player.serverLevel().getGameTime())) {
+        boolean flaring = litOre.isFlaringAt(player.serverLevel().getGameTime());
+        if (litOre.tier >= HIGHEST_TIER && !(flaring && !litOre.chargedWhileFlaring)) {
+            return false;
+        }
+        litOre.tier = Math.min(litOre.tier + 1, HIGHEST_TIER);
+        if (flaring) {
             litOre.chargedWhileFlaring = true;
         }
         PacketDistributor.sendToPlayer(player, new GlintPackets.Charged(litOre.pos, litOre.tier,
@@ -186,11 +192,11 @@ public final class GlintAbility extends PassiveAbility {
     }
 
     public boolean tryCreate(ServerPlayer player, BlockPos pos, int lifetimeTicks, ResourceLocation source) {
-        return tryCreate(player, pos, lifetimeTicks, source, false);
+        return tryCreateAtTier(player, pos, lifetimeTicks, source, FIRST_TIER, false);
     }
 
     public boolean tryCreateFlare(ServerPlayer player, BlockPos pos, int lifetimeTicks, ResourceLocation source) {
-        return tryCreate(player, pos, lifetimeTicks, source, true);
+        return tryCreateAtTier(player, pos, lifetimeTicks, source, FIRST_TIER, true);
     }
 
     public Optional<BlockPos> tryLightNearestInVein(ServerPlayer player, BlockPos fromPos, BlockState oreKind,
@@ -214,8 +220,8 @@ public final class GlintAbility extends PassiveAbility {
         return Optional.of(litPos);
     }
 
-    private boolean tryCreate(ServerPlayer player, BlockPos pos, int lifetimeTicks, ResourceLocation source,
-                              boolean asFlare) {
+    public boolean tryCreateAtTier(ServerPlayer player, BlockPos pos, int lifetimeTicks, ResourceLocation source,
+                                   int tier, boolean asFlare) {
         Objects.requireNonNull(source, "source");
         pos = pos.immutable();
         int level = AbilityAPI.getPassiveLevel(player, this);
@@ -227,7 +233,7 @@ public final class GlintAbility extends PassiveAbility {
         if (litOres.size() >= capacity(player) || !canLight(serverLevel, litOres, pos)) {
             return false;
         }
-        light(player, litOres, pos, level, lifetimeTicks, source, FIRST_TIER, asFlare);
+        light(player, litOres, pos, level, lifetimeTicks, source, Mth.clamp(tier, FIRST_TIER, HIGHEST_TIER), asFlare);
         return true;
     }
 

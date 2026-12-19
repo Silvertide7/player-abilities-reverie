@@ -66,7 +66,8 @@ public final class TremorSenseRenderer {
 
         float endingFade = 1f;
         if (elapsedSeconds > endingFadeStartSeconds) {
-            endingFade = Math.max(0f, 1f - (elapsedSeconds - endingFadeStartSeconds) / (totalSeconds - endingFadeStartSeconds));
+            endingFade = Math.max(0f,
+                    1f - (elapsedSeconds - endingFadeStartSeconds) / (totalSeconds - endingFadeStartSeconds));
         }
 
         for (TremorSenseRenderState.HighlightedBlock block : active.blocks()) {
@@ -90,7 +91,7 @@ public final class TremorSenseRenderer {
             if (alpha <= 0f) {
                 continue;
             }
-            drawCubeOutline(consumer, matrix, block, alpha);
+            drawCubeOutline(consumer, matrix, cameraPos, block, alpha);
         }
 
         buffers.endBatch(ReverieHighlightRenderType.linesThroughWalls());
@@ -98,7 +99,8 @@ public final class TremorSenseRenderer {
         poseStack.popPose();
     }
 
-    private static void drawCubeOutline(VertexConsumer consumer, Matrix4f matrix, TremorSenseRenderState.HighlightedBlock block, float alpha) {
+    private static void drawCubeOutline(VertexConsumer consumer, Matrix4f matrix, Vec3 camera,
+                                        TremorSenseRenderState.HighlightedBlock block, float alpha) {
         float x0 = block.pos().getX() - OUTLINE_PADDING;
         float y0 = block.pos().getY() - OUTLINE_PADDING;
         float z0 = block.pos().getZ() - OUTLINE_PADDING;
@@ -107,7 +109,7 @@ public final class TremorSenseRenderer {
         float z1 = block.pos().getZ() + 1f + OUTLINE_PADDING;
         int color = block.color();
         int a = Math.round(alpha * 255f) & 0xFF;
-        ReverieHighlightLines.drawBox(consumer, matrix, x0, y0, z0, x1, y1, z1,
+        ReverieHighlightLines.drawBoxEdgesTheBoxDoesNotHide(consumer, matrix, camera, x0, y0, z0, x1, y1, z1,
                 (color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF, a);
     }
 }
