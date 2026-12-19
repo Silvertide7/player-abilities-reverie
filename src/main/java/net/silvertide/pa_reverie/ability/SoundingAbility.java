@@ -30,6 +30,7 @@ import java.util.function.Predicate;
 
 public final class SoundingAbility extends HarvestAbility {
     private static final int MOST_OUTLINED_ORES = 512;
+    private static final double FARTHEST_RING_REACH = 64;
 
     private record RungGlint(BlockPos pos, BlockState state) {
     }
@@ -82,16 +83,16 @@ public final class SoundingAbility extends HarvestAbility {
         player.swing(InteractionHand.MAIN_HAND, true);
         serverLevel.playSound(null, glint.pos(), SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 0.8f, 1.6f);
         serverLevel.playSound(null, glint.pos(), SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.6f, 1.4f);
-        double certainRange = byLevel(level,
+        double certainRange = Math.min(FARTHEST_RING_REACH, byLevel(level,
                 ServerConfigs.SOUNDING_CERTAIN_RANGE_LEVEL_1.get(),
                 ServerConfigs.SOUNDING_CERTAIN_RANGE_LEVEL_2.get(),
                 ServerConfigs.SOUNDING_CERTAIN_RANGE_LEVEL_3.get())
-                + player.getAttributeValue(ReverieAttributes.SOUNDING_CERTAIN_RANGE);
-        double outerRange = byLevel(level,
+                + player.getAttributeValue(ReverieAttributes.SOUNDING_CERTAIN_RANGE));
+        double outerRange = Math.min(FARTHEST_RING_REACH, byLevel(level,
                 ServerConfigs.SOUNDING_OUTER_RANGE_LEVEL_1.get(),
                 ServerConfigs.SOUNDING_OUTER_RANGE_LEVEL_2.get(),
                 ServerConfigs.SOUNDING_OUTER_RANGE_LEVEL_3.get())
-                + player.getAttributeValue(ReverieAttributes.SOUNDING_OUTER_RANGE);
+                + player.getAttributeValue(ReverieAttributes.SOUNDING_OUTER_RANGE));
         List<BlockPos> revealed = oresTheRingReveals(serverLevel, glint.pos(), glint.state(), certainRange,
                 Math.max(certainRange, outerRange), player.getAttributeValue(ReverieAttributes.SOUNDING_OUTER_CHANCE),
                 player.getRandom());

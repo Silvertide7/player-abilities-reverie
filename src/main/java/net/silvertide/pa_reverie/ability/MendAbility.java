@@ -8,6 +8,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.silvertide.player_abilities.api.AbilityAPI;
 import net.silvertide.player_abilities.api.AbilityUseType;
 
 public final class MendAbility extends HarvestAbility {
@@ -20,7 +21,8 @@ public final class MendAbility extends HarvestAbility {
     private static final float REPAIR_PERCENT_AT_MIN_LEVEL = 0.40f;
     private static final float REPAIR_PERCENT_AT_MAX_LEVEL = 0.80f;
     private static final float REPAIR_PERCENT_PER_SPELL_POWER =
-            (REPAIR_PERCENT_AT_MAX_LEVEL - REPAIR_PERCENT_AT_MIN_LEVEL) / (MAX_LEVEL_SPELL_POWER - MIN_LEVEL_SPELL_POWER);
+            (REPAIR_PERCENT_AT_MAX_LEVEL - REPAIR_PERCENT_AT_MIN_LEVEL)
+                    / (MAX_LEVEL_SPELL_POWER - MIN_LEVEL_SPELL_POWER);
     private static final int PARTICLE_TICK_INTERVAL = 4;
     private static final int ANVIL_SOUND_TICK_INTERVAL = 12;
     private static final float ANVIL_TICK_VOLUME = 0.35f;
@@ -79,9 +81,9 @@ public final class MendAbility extends HarvestAbility {
     @Override
     public void onUseComplete(ServerPlayer player, int level, boolean cancelled) {
         if (cancelled && !player.isCreative()
-                && net.silvertide.player_abilities.api.AbilityAPI.getActiveUse(player)
+                && AbilityAPI.getActiveUse(player)
                         .map(use -> use.getElapsedTicks() > 0).orElse(false)) {
-            net.silvertide.player_abilities.api.AbilityAPI.setCooldown(player, this, getCooldownTicks(level));
+            AbilityAPI.setCooldown(player, this, getCooldownTicks(level));
         }
     }
 

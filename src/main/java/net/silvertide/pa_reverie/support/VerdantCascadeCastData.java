@@ -2,7 +2,7 @@ package net.silvertide.pa_reverie.support;
 
 import net.minecraft.core.BlockPos;
 
-public class VerdantCascadeCastData {
+public final class VerdantCascadeCastData {
 
     private BlockPos lockedTarget;
 
@@ -16,9 +16,5 @@ public class VerdantCascadeCastData {
 
     public boolean hasLockedTarget() {
         return lockedTarget != null;
-    }
-
-    public void reset() {
-        lockedTarget = null;
     }
 }

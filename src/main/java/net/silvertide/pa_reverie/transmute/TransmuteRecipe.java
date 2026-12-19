@@ -24,7 +24,8 @@ public class TransmuteRecipe implements Recipe<SingleRecipeInput> {
     private final int level;
     private final int cooldown;
 
-    public TransmuteRecipe(Ingredient input, int inputCount, ItemStack result, int maxConversions, int level, int cooldown) {
+    public TransmuteRecipe(Ingredient input, int inputCount, ItemStack result, int maxConversions, int level,
+            int cooldown) {
         this.input = input;
         this.inputCount = inputCount;
         this.result = result;
@@ -33,9 +34,6 @@ public class TransmuteRecipe implements Recipe<SingleRecipeInput> {
         this.cooldown = cooldown;
     }
 
-    public Ingredient input() {
-        return input;
-    }
 
     public int inputCount() {
         return inputCount;
@@ -68,6 +66,11 @@ public class TransmuteRecipe implements Recipe<SingleRecipeInput> {
     }
 
     @Override
+    public boolean isSpecial() {
+        return true;
+    }
+
+    @Override
     public boolean canCraftInDimensions(int width, int height) {
         return true;
     }
@@ -91,9 +94,11 @@ public class TransmuteRecipe implements Recipe<SingleRecipeInput> {
 
         private final MapCodec<TransmuteRecipe> codec = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 Ingredient.CODEC_NONEMPTY.fieldOf("ingredient").forGetter(recipe -> recipe.input),
-                Codec.intRange(1, Integer.MAX_VALUE).optionalFieldOf("input_count", 1).forGetter(recipe -> recipe.inputCount),
+                Codec.intRange(1, Integer.MAX_VALUE).optionalFieldOf("input_count", 1)
+                        .forGetter(recipe -> recipe.inputCount),
                 ItemStack.STRICT_CODEC.fieldOf("result").forGetter(recipe -> recipe.result),
-                Codec.intRange(1, Integer.MAX_VALUE).optionalFieldOf("max_conversions", 1).forGetter(recipe -> recipe.maxConversions),
+                Codec.intRange(1, Integer.MAX_VALUE).optionalFieldOf("max_conversions", 1)
+                        .forGetter(recipe -> recipe.maxConversions),
                 Codec.intRange(1, Integer.MAX_VALUE).optionalFieldOf("level", 1).forGetter(recipe -> recipe.level),
                 Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("cooldown", 0).forGetter(recipe -> recipe.cooldown)
         ).apply(instance, TransmuteRecipe::new));

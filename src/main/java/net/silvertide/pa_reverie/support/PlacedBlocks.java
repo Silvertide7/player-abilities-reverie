@@ -26,8 +26,8 @@ public final class PlacedBlocks {
             TagKey.create(Registries.BLOCK, PAReverie.id("tracks_placement"));
 
     private static final Set<GlobalPos> positionsToForgetAtEndOfTickIfBlockIsGone = new HashSet<>();
-    private static final int MOST_BLOCKS_AWAY_A_PISTON_CAN_MOVE_A_BLOCK = 14;
-    private static final int CHUNKS_AROUND_A_PISTON_HOLDING_BLOCKS_IT_CAN_MOVE = 1;
+    private static final int MOST_BLOCKS_AWAY_A_STICKY_PISTON_CAN_PULL_A_BLOCK = 14;
+    private static final int CHUNKS_AROUND_A_PISTON_HOLDING_BLOCKS_IT_CAN_PULL = 1;
     private static List<BlockPos> placedBlocksThePistonMayMove = List.of();
 
     private PlacedBlocks() {
@@ -74,17 +74,27 @@ public final class PlacedBlocks {
         positionsToForgetAtEndOfTickIfBlockIsGone.clear();
     }
 
-    public static void notePlacedBlocksAPistonMayMove(ServerLevel level, BlockPos pistonPos) {
-        placedBlocksThePistonMayMove = new ArrayList<>();
-        ChunkPos.rangeClosed(new ChunkPos(pistonPos), CHUNKS_AROUND_A_PISTON_HOLDING_BLOCKS_IT_CAN_MOVE)
+    public static void notePlacedBlocksAStickyPistonMayPull(ServerLevel level, BlockPos pistonPos) {
+        List<BlockPos> placedBlocksNearby = new ArrayList<>();
+        ChunkPos.rangeClosed(new ChunkPos(pistonPos), CHUNKS_AROUND_A_PISTON_HOLDING_BLOCKS_IT_CAN_PULL)
                 .filter(chunkPos -> level.hasChunk(chunkPos.x, chunkPos.z))
                 .forEach(chunkPos -> level.getChunk(chunkPos.x, chunkPos.z)
                         .getExistingData(ReverieAttachments.PLACED_BLOCK_POSITIONS.get())
-                        .ifPresent(positions -> positions.longStream()
-                                .mapToObj(BlockPos::of)
-                                .filter(pos -> pos.distManhattan(pistonPos) <= MOST_BLOCKS_AWAY_A_PISTON_CAN_MOVE_A_BLOCK
-                                        && level.getBlockState(pos).is(TRACKS_PLACEMENT))
-                                .forEach(placedBlocksThePistonMayMove::add)));
+                        .ifPresent(positions -> positions.forEach(packedPos -> {
+                            BlockPos pos = BlockPos.of(packedPos);
+                            if (pos.distManhattan(pistonPos) <= MOST_BLOCKS_AWAY_A_STICKY_PISTON_CAN_PULL_A_BLOCK
+                                    && level.getBlockState(pos).is(TRACKS_PLACEMENT)) {
+                                placedBlocksNearby.add(pos);
+                            }
+                        })));
+        placedBlocksThePistonMayMove = placedBlocksNearby;
+    }
+
+    public static void notePlacedBlocksAPistonWillMove(ServerLevel level, List<BlockPos> blocksThePistonWillMove) {
+        placedBlocksThePistonMayMove = blocksThePistonWillMove.stream()
+                .filter(pos -> level.getBlockState(pos).is(TRACKS_PLACEMENT) && isPlaced(level, pos))
+                .map(BlockPos::immutable)
+                .toList();
     }
 
     public static void followPlacedBlocksThePistonMoved(ServerLevel level, Direction directionOfMovement) {

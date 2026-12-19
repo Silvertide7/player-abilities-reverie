@@ -26,7 +26,8 @@ public final class ExcavateVolume {
     private ExcavateVolume() {}
 
     public static int bonusForSpellPower(float spellPower) {
-        return Math.clamp(Math.round((spellPower - SPELL_POWER_BASELINE) * SPELL_POWER_BONUS_SLOPE), 0, MAX_SPELL_POWER_BONUS);
+        return Math.clamp(Math.round((spellPower - SPELL_POWER_BASELINE) * SPELL_POWER_BONUS_SLOPE), 0,
+                MAX_SPELL_POWER_BONUS);
     }
 
     public static int depthFor(int levelIndex, int spellPowerBonus) {

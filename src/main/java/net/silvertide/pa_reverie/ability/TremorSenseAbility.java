@@ -1,6 +1,5 @@
 package net.silvertide.pa_reverie.ability;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -63,20 +62,18 @@ public final class TremorSenseAbility extends HarvestAbility {
             castData = existing;
             isFirstCastTick = false;
         } else {
-            castData = new TremorSenseCastData(maxHighlightedPositionsForLevel(player, level));
+            castData = new TremorSenseCastData(maxHighlightedPositionsForLevel(player, level), player.blockPosition());
             AbilityAPI.setUseData(player, castData);
             isFirstCastTick = true;
         }
         float chargeFraction = Math.min(1.0f, elapsedTicks / (float) totalTicks);
-        int maxRadius = Math.max(MIN_RADIUS, Math.min(MAX_RADIUS_CAP,
-                Math.round(spellPower(player, BASE_SPELL_POWER, SPELL_POWER_PER_LEVEL, level))));
+        int maxRadius = Math.clamp(Math.round(spellPower(player, BASE_SPELL_POWER, SPELL_POWER_PER_LEVEL, level)),
+                MIN_RADIUS, MAX_RADIUS_CAP);
         int targetRadius = MIN_RADIUS + Math.round(chargeFraction * (maxRadius - MIN_RADIUS));
         int lastScanned = castData.getLastScannedRadius();
         if (!castData.isFull() && targetRadius > lastScanned) {
-            BlockPos center = player.blockPosition();
-            int startRadius = Math.max(lastScanned + 1, MIN_RADIUS);
-            for (int radius = startRadius; radius <= targetRadius; radius++) {
-                TremorScanner.scanShell(serverLevel, center, radius, castData);
+            for (int radius = lastScanned + 1; radius <= targetRadius; radius++) {
+                TremorScanner.scanShell(serverLevel, castData.getCenter(), radius, castData);
                 if (castData.isFull()) {
                     break;
                 }
@@ -96,7 +93,7 @@ public final class TremorSenseAbility extends HarvestAbility {
         }
         boolean useTierColors = level >= LEVEL_THAT_ENABLES_TIER_COLORS;
         PacketDistributor.sendToPlayer(player, new TremorSenseHighlightPacket(
-                player.blockPosition(), castData.getFoundPositions(),
+                castData.getCenter(), castData.getFoundPositions(),
                 HIGHLIGHT_DURATION_SECONDS * 20, useTierColors));
         player.serverLevel().sendParticles(ParticleTypes.SCULK_SOUL,
                 player.getX(), player.getY() + player.getBbHeight() * 0.5, player.getZ(),

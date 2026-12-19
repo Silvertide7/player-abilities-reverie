@@ -9,11 +9,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.silvertide.pa_reverie.registry.ReverieBlocks;
-import net.silvertide.pa_reverie.support.CaissonCastData;
 import net.silvertide.pa_reverie.support.AbilityPower;
+import net.silvertide.pa_reverie.support.CaissonCastData;
 import net.silvertide.pa_reverie.support.SphereOffsets;
 import net.silvertide.player_abilities.api.AbilityAPI;
 import net.silvertide.player_abilities.api.AbilityUseType;
+import net.silvertide.player_abilities.config.AbilityConfigs;
 
 import java.util.List;
 
@@ -44,7 +45,7 @@ public final class CaissonAbility extends HarvestAbility {
 
     @Override
     public boolean canUse(ServerPlayer player, int level) {
-        return player.isInWater();
+        return player.isInWater() || AbilityAPI.getUseData(player) instanceof CaissonCastData;
     }
 
     @Override
@@ -56,29 +57,19 @@ public final class CaissonAbility extends HarvestAbility {
     public void onUseTick(ServerPlayer player, int level, int elapsedTicks, int totalTicks) {
         player.setAirSupply(player.getMaxAirSupply());
         List<Vec3i> offsets = SphereOffsets.sortedOffsetsForRadius(bubbleRadius(player, level));
-        CaissonCastData data;
-        if (AbilityAPI.getUseData(player) instanceof CaissonCastData existing) {
-            data = existing;
-        } else {
-            data = new CaissonCastData();
-            AbilityAPI.setUseData(player, data);
-        }
-        if (!data.isInitialized()) {
-            data.initialize(player.blockPosition());
-        }
-        int elapsed = data.incrementElapsedTicks();
-        int targetIndex = (int) ((long) offsets.size() * elapsed / CAST_TIME_TICKS);
+        CaissonCastData data = AbilityAPI.getUseData(player) instanceof CaissonCastData existing
+                ? existing : new CaissonCastData(player.blockPosition());
+        AbilityAPI.setUseData(player, data);
+        int targetIndex = (int) ((long) offsets.size() * elapsedTicks / Math.max(1, totalTicks));
         convertUpTo(player.serverLevel(), data, offsets, targetIndex,
-                bubbleLifetimeTicks(player, level), CAST_TIME_TICKS - elapsed);
+                bubbleLifetimeTicks(player, level), Math.max(0, totalTicks - elapsedTicks));
     }
 
     @Override
     public void onUseReleased(ServerPlayer player, int level) {
-        if (AbilityAPI.getUseData(player) instanceof CaissonCastData data && data.isInitialized()) {
+        if (AbilityAPI.getUseData(player) instanceof CaissonCastData data) {
             List<Vec3i> offsets = SphereOffsets.sortedOffsetsForRadius(bubbleRadius(player, level));
-            int ticksRemaining = Math.max(0, CAST_TIME_TICKS - data.getElapsedTicks());
-            convertUpTo(player.serverLevel(), data, offsets, offsets.size(),
-                    bubbleLifetimeTicks(player, level), ticksRemaining);
+            convertUpTo(player.serverLevel(), data, offsets, offsets.size(), bubbleLifetimeTicks(player, level), 0);
         }
     }
 
@@ -87,7 +78,7 @@ public final class CaissonAbility extends HarvestAbility {
         if (cancelled && !player.isCreative()
                 && AbilityAPI.getUseData(player) instanceof CaissonCastData data
                 && data.getNextOffsetIndex() > 0) {
-            AbilityAPI.setCooldown(player, this, getCooldownTicks(level));
+            AbilityAPI.setCooldown(player, this, AbilityConfigs.cooldownTicks(player, this, level));
         }
     }
 
@@ -103,7 +94,8 @@ public final class CaissonAbility extends HarvestAbility {
         for (; index < end; index++) {
             Vec3i offset = offsets.get(index);
             cursor.set(center.getX() + offset.getX(), center.getY() + offset.getY(), center.getZ() + offset.getZ());
-            if (level.getBlockState(cursor).is(Blocks.WATER)) {
+            BlockState stateThere = level.getBlockState(cursor);
+            if (stateThere.is(Blocks.WATER) && stateThere.getFluidState().isSource()) {
                 BlockPos pos = cursor.immutable();
                 level.setBlock(pos, dryAir, Block.UPDATE_CLIENTS);
                 int collapseStagger = (outermostIndex - index) / COLLAPSE_BLOCKS_PER_TICK;

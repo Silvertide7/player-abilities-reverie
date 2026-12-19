@@ -28,7 +28,8 @@ public final class RainDanceAbility extends HarvestAbility {
 
     @Override
     public boolean canUse(ServerPlayer player, int level) {
-        return RainDanceAura.hasFieldAround(player.level(), player.blockPosition(), RainDanceAura.radiusForLevel(level));
+        return isAlreadyBeingUsedBy(player) || RainDanceAura.hasFieldAround(player.level(), player.blockPosition(),
+                RainDanceAura.radiusForLevel(level));
     }
 
     @Override

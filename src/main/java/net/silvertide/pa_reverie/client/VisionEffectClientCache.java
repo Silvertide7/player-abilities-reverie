@@ -1,13 +1,13 @@
 package net.silvertide.pa_reverie.client;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForgeMod;
 import net.silvertide.pa_reverie.PAReverie;
 import net.silvertide.pa_reverie.effect.DeepSightEffect;
 import net.silvertide.pa_reverie.effect.FathomsEyeEffect;
@@ -63,7 +63,7 @@ public final class VisionEffectClientCache {
 
     private static void recomputeFathomsEyeGate(Player player) {
         MobEffectInstance effect = player.getEffect(ReverieEffects.FATHOMS_EYE);
-        if (effect == null || !player.isEyeInFluid(FluidTags.WATER)) {
+        if (effect == null || !player.isEyeInFluidType(NeoForgeMod.WATER_TYPE.value())) {
             fathomsEyeGateOpen = false;
             fathomsEyeTickEndIntensity = 0.0f;
             return;

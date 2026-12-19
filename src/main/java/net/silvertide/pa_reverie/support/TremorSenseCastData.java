@@ -5,14 +5,20 @@ import net.minecraft.core.BlockPos;
 import java.util.ArrayList;
 import java.util.List;
 
-public class TremorSenseCastData {
+public final class TremorSenseCastData {
 
     private final int maxFoundPositions;
+    private final BlockPos center;
     private int lastScannedRadius = 0;
     private final List<BlockPos> foundPositions = new ArrayList<>();
 
-    public TremorSenseCastData(int maxFoundPositions) {
+    public TremorSenseCastData(int maxFoundPositions, BlockPos center) {
         this.maxFoundPositions = maxFoundPositions;
+        this.center = center;
+    }
+
+    public BlockPos getCenter() {
+        return center;
     }
 
     public int getLastScannedRadius() {

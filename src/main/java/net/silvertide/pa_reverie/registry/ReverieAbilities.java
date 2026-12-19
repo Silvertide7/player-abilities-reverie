@@ -15,19 +15,20 @@ import net.silvertide.pa_reverie.ability.CaissonAbility;
 import net.silvertide.pa_reverie.ability.CanopyLeapAbility;
 import net.silvertide.pa_reverie.ability.ConjureFoodAbility;
 import net.silvertide.pa_reverie.ability.DeepsightAbility;
-import net.silvertide.pa_reverie.ability.MomentumBountyAbility;
-import net.silvertide.pa_reverie.ability.MomentumEchoAbility;
-import net.silvertide.pa_reverie.ability.MomentumGatherAbility;
-import net.silvertide.pa_reverie.ability.MomentumToolSparingAbility;
 import net.silvertide.pa_reverie.ability.EscapeShaftAbility;
 import net.silvertide.pa_reverie.ability.ExcavateAbility;
 import net.silvertide.pa_reverie.ability.FathomsEyeAbility;
 import net.silvertide.pa_reverie.ability.FeastOfLifeAbility;
 import net.silvertide.pa_reverie.ability.GlintAbility;
+import net.silvertide.pa_reverie.ability.HeartOfTheVeinAbility;
 import net.silvertide.pa_reverie.ability.HuntersMarkAbility;
 import net.silvertide.pa_reverie.ability.LongReachAbility;
 import net.silvertide.pa_reverie.ability.MendAbility;
 import net.silvertide.pa_reverie.ability.MomentumAbility;
+import net.silvertide.pa_reverie.ability.MomentumBountyAbility;
+import net.silvertide.pa_reverie.ability.MomentumEchoAbility;
+import net.silvertide.pa_reverie.ability.MomentumGatherAbility;
+import net.silvertide.pa_reverie.ability.MomentumToolSparingAbility;
 import net.silvertide.pa_reverie.ability.PeacefulReverieAbility;
 import net.silvertide.pa_reverie.ability.RainDanceAbility;
 import net.silvertide.pa_reverie.ability.RestfulMeditationAbility;
@@ -41,7 +42,6 @@ import net.silvertide.pa_reverie.ability.VerdantCascadeAbility;
 import net.silvertide.pa_reverie.ability.WoodsmansStrideAbility;
 import net.silvertide.pa_reverie.ability.WoodsongAbility;
 import net.silvertide.pa_reverie.config.ServerConfigs;
-import net.silvertide.pa_reverie.support.TimberJob;
 import net.silvertide.player_abilities.api.Ability;
 import net.silvertide.player_abilities.api.AbilityRegistry;
 import net.silvertide.player_abilities.api.AbilityResourceColors;
@@ -67,24 +67,19 @@ public final class ReverieAbilities {
                     ResourceLocation.fromNamespaceAndPath("realmsofreverie", "axe_speed"),
                     new AbilityResourceColors(WOOD_BROWN_FRAME_ARGB, WOOD_BROWN_FILL_ARGB, GOLD_FILL_AT_MAX_ARGB),
                     ServerConfigs.FELLERS_MOMENTUM_AXE_SPEED_PER_STACK::get,
-                    TimberJob::isFellingWaveInProgress,
                     ReverieAttributes.MOMENTUM_HOLD_SECONDS, ReverieAttributes.MOMENTUM_SURGE_CHANCE));
     public static final DeferredHolder<Ability, MomentumEchoAbility> SPLIT_THE_GRAIN =
             ABILITIES.register("split_the_grain", () -> new MomentumEchoAbility(
-                    ItemTags.AXES, BlockTags.LOGS, FELLERS_MOMENTUM, TimberJob::isFellingWaveInProgress,
-                    ReverieAttributes.SPLIT_THE_GRAIN_CHANCE));
+                    ItemTags.AXES, BlockTags.LOGS, FELLERS_MOMENTUM, ReverieAttributes.SPLIT_THE_GRAIN_CHANCE));
     public static final DeferredHolder<Ability, MomentumToolSparingAbility> KEEN_EDGE =
             ABILITIES.register("keen_edge", () -> new MomentumToolSparingAbility(
-                    ItemTags.AXES, BlockTags.LOGS, FELLERS_MOMENTUM, TimberJob::isFellingWaveInProgress,
-                    ReverieAttributes.KEEN_EDGE_CHANCE));
+                    ItemTags.AXES, BlockTags.LOGS, FELLERS_MOMENTUM, ReverieAttributes.KEEN_EDGE_CHANCE));
     public static final DeferredHolder<Ability, MomentumBountyAbility> BOUNTIFUL_CUT =
             ABILITIES.register("bountiful_cut", () -> new MomentumBountyAbility(
-                    ItemTags.AXES, BlockTags.LOGS, FELLERS_MOMENTUM,
-                    ReverieAbilities::isWoodcuttingAbilityBreakingBlocks));
+                    ItemTags.AXES, BlockTags.LOGS, FELLERS_MOMENTUM));
     public static final DeferredHolder<Ability, MomentumGatherAbility> WOODPILE =
             ABILITIES.register("woodpile", () -> new MomentumGatherAbility(
-                    ItemTags.AXES, BlockTags.LOGS, WOODPILE_PICKUPS, FELLERS_MOMENTUM,
-                    ReverieAbilities::isWoodcuttingAbilityBreakingBlocks));
+                    ItemTags.AXES, BlockTags.LOGS, WOODPILE_PICKUPS, FELLERS_MOMENTUM));
     public static final DeferredHolder<Ability, WoodsmansStrideAbility> WOODSMANS_STRIDE =
             ABILITIES.register("woodsmans_stride", () -> new WoodsmansStrideAbility(FELLERS_MOMENTUM));
     public static final DeferredHolder<Ability, LongReachAbility> LONG_REACH =
@@ -99,6 +94,8 @@ public final class ReverieAbilities {
             ABILITIES.register("shatter", ShatterAbility::new);
     public static final DeferredHolder<Ability, SoundingAbility> SOUNDING =
             ABILITIES.register("sounding", SoundingAbility::new);
+    public static final DeferredHolder<Ability, HeartOfTheVeinAbility> HEART_OF_THE_VEIN =
+            ABILITIES.register("heart_of_the_vein", HeartOfTheVeinAbility::new);
     public static final DeferredHolder<Ability, MendAbility> MEND =
             ABILITIES.register("mend", MendAbility::new);
     public static final DeferredHolder<Ability, CaissonAbility> CAISSON =
@@ -131,10 +128,6 @@ public final class ReverieAbilities {
             ABILITIES.register("woodsong", WoodsongAbility::new);
 
     private ReverieAbilities() {
-    }
-
-    private static boolean isWoodcuttingAbilityBreakingBlocks() {
-        return TimberJob.isFellingWaveInProgress() || SPLIT_THE_GRAIN.get().isEchoing();
     }
 
     public static void register(IEventBus modEventBus) {

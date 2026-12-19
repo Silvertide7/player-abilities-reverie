@@ -1,5 +1,8 @@
 package net.silvertide.pa_reverie.client;
 
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
+import it.unimi.dsi.fastutil.ints.IntSets;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -7,16 +10,13 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.silvertide.pa_reverie.network.HunterHighlightPacket;
 
-import java.util.HashSet;
-import java.util.Set;
-
 public final class HunterRenderState {
 
     private static final int ANIMAL_COLOR = 0xF7E7CE;
     private static final int HOSTILE_COLOR = 0xFF5555;
     private static final int PLAYER_COLOR = 0xFFD24D;
 
-    private static Set<Integer> highlightedEntityIds = Set.of();
+    private static IntSet highlightedEntityIds = IntSets.EMPTY_SET;
     private static long endGameTick;
 
     private HunterRenderState() {}
@@ -26,7 +26,7 @@ public final class HunterRenderState {
         if (now < 0) {
             return;
         }
-        highlightedEntityIds = new HashSet<>(packet.entityIds());
+        highlightedEntityIds = new IntOpenHashSet(packet.entityIds());
         endGameTick = now + packet.durationTicks();
     }
 
@@ -35,7 +35,7 @@ public final class HunterRenderState {
             return false;
         }
         if (currentGameTick() >= endGameTick) {
-            highlightedEntityIds = Set.of();
+            highlightedEntityIds = IntSets.EMPTY_SET;
             return false;
         }
         return highlightedEntityIds.contains(entity.getId());
@@ -46,7 +46,7 @@ public final class HunterRenderState {
     }
 
     public static void clear() {
-        highlightedEntityIds = Set.of();
+        highlightedEntityIds = IntSets.EMPTY_SET;
         endGameTick = 0;
     }
 

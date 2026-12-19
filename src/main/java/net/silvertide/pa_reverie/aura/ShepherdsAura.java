@@ -65,9 +65,11 @@ public final class ShepherdsAura extends Aura {
 
     private static void applyBoons(Animal animal, int tier) {
         int resistanceLevel = tier >= TOP_TIER ? RESISTANCE_II : RESISTANCE_I;
-        animal.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, BOON_DURATION_TICKS, resistanceLevel, true, true, false));
+        animal.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, BOON_DURATION_TICKS, resistanceLevel,
+                true, true, false));
         if (tier >= TOP_TIER) {
-            animal.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, BOON_DURATION_TICKS, SPEED_I, true, true, false));
+            animal.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, BOON_DURATION_TICKS, SPEED_I, true,
+                    true, false));
         }
     }
 

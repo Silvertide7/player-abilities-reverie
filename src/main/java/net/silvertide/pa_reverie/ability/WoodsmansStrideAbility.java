@@ -39,7 +39,8 @@ public final class WoodsmansStrideAbility extends PassiveAbility {
         double speedBonusPerStack = level >= MAX_LEVEL ? SPEED_BONUS_PER_STACK_LEVEL_2 : SPEED_BONUS_PER_STACK_LEVEL_1;
         return List.of(
                 new ResourceAttributeGrant(Attributes.MOVEMENT_SPEED, AttributeModifier.Operation.ADD_MULTIPLIED_BASE,
-                        AbilityResourceAmount.flat(1), speedBonusPerStack, speedBonusPerStack * MomentumAbility.MAX_STACKS,
+                        AbilityResourceAmount.flat(1), speedBonusPerStack, speedBonusPerStack
+                                * MomentumAbility.MAX_STACKS,
                         Optional.of(meterHolder.get())),
                 ResourceAttributeGrant.atThreshold(Attributes.STEP_HEIGHT, AttributeModifier.Operation.ADD_VALUE,
                         AbilityResourceAmount.FULL, STEP_HEIGHT_BONUS_AT_FULL_MOMENTUM, meterHolder.get()));

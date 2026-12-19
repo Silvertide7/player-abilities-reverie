@@ -90,18 +90,17 @@ public final class WoodsongAbility extends HarvestAbility {
             AbilityAPI.setUseData(player, castData);
         }
         float chargeFraction = Math.min(1.0f, elapsedTicks / (float) totalTicks);
-        int maxRadius = Math.max(MIN_RADIUS, Math.min(MAX_RADIUS_CAP,
-                AbilityPower.scaled(player, byLevel(level,
+        int maxRadius = Math.clamp(AbilityPower.scaled(player, byLevel(level,
                         ServerConfigs.WOODSONG_BASE_RADIUS_LEVEL_1.get(),
                         ServerConfigs.WOODSONG_BASE_RADIUS_LEVEL_2.get(),
                         ServerConfigs.WOODSONG_BASE_RADIUS_LEVEL_3.get()))
-                        + (int) player.getAttributeValue(ReverieAttributes.WOODSONG_RADIUS)));
+                        + (int) player.getAttributeValue(ReverieAttributes.WOODSONG_RADIUS),
+                MIN_RADIUS, MAX_RADIUS_CAP);
         int targetRadius = MIN_RADIUS + Math.round(chargeFraction * (maxRadius - MIN_RADIUS));
         int lastScanned = castData.getLastScannedRadius();
         if (targetRadius > lastScanned && !castData.hasFoundMaxTrees()) {
             BlockPos center = player.blockPosition();
-            int startRadius = Math.max(lastScanned + 1, MIN_RADIUS);
-            for (int radius = startRadius; radius <= targetRadius; radius++) {
+            for (int radius = lastScanned + 1; radius <= targetRadius; radius++) {
                 TreeScanner.scanShell(serverLevel, center, radius, castData);
             }
             castData.setLastScannedRadius(targetRadius);

@@ -5,6 +5,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -49,6 +51,9 @@ public final class PeacefulReverieAbility extends HarvestAbility {
 
     @Override
     public boolean canUse(ServerPlayer player, int level) {
+        if (isAlreadyBeingUsedBy(player)) {
+            return true;
+        }
         PeacefulReverieEffect.clearLockFor(player);
         Direction forward = player.getDirection();
         Direction right = forward.getClockWise();
@@ -81,15 +86,18 @@ public final class PeacefulReverieAbility extends HarvestAbility {
     @Override
     public void onUseStart(ServerPlayer player, int level) {
         player.level().playSound(null, player.blockPosition(),
-                net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_RESONATE, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
+                SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0f, 1.0f);
     }
 
     @Override
     public void onUseTick(ServerPlayer player, int level, int elapsedTicks, int totalTicks) {
         if (player.tickCount % CHANNEL_PARTICLE_TICK_INTERVAL == 0) {
             player.serverLevel().sendParticles(ParticleTypes.CHERRY_LEAVES,
-                    player.getX(), player.getY() + player.getBbHeight() + CHANNEL_PARTICLE_VERTICAL_OFFSET_ABOVE_HEAD, player.getZ(),
-                    CHANNEL_PARTICLE_COUNT, CHANNEL_PARTICLE_HORIZONTAL_SPREAD, 0.0, CHANNEL_PARTICLE_HORIZONTAL_SPREAD, 0.0);
+                    player.getX(),
+                    player.getY() + player.getBbHeight() + CHANNEL_PARTICLE_VERTICAL_OFFSET_ABOVE_HEAD,
+                    player.getZ(),
+                    CHANNEL_PARTICLE_COUNT,
+                    CHANNEL_PARTICLE_HORIZONTAL_SPREAD, 0.0, CHANNEL_PARTICLE_HORIZONTAL_SPREAD, 0.0);
         }
     }
 

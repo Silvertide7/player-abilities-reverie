@@ -60,7 +60,8 @@ public final class EscapeShaftAbility extends HarvestAbility {
             AbilityAPI.setUseData(player, "message.pa_reverie.escape_shaft_sky_visible");
             return false;
         }
-        int surfaceY = player.serverLevel().getHeight(Heightmap.Types.OCEAN_FLOOR, player.getBlockX(), player.getBlockZ());
+        int surfaceY = player.serverLevel().getHeight(Heightmap.Types.OCEAN_FLOOR, player.getBlockX(),
+                player.getBlockZ());
         int riseTargetY = surfaceY + RISE_TARGET_OFFSET_ABOVE_SURFACE;
         if (riseTargetY - player.getY() < 2) {
             AbilityAPI.setUseData(player, "message.pa_reverie.escape_shaft_no_sky");
@@ -90,11 +91,12 @@ public final class EscapeShaftAbility extends HarvestAbility {
         if (level >= getMaxLevel()) {
             participants.addAll(EscapeShaftRiseEntity.findCapturablePlayers(player.serverLevel(), player));
         }
-        EscapeShaftRiseEntity.startRise(player.serverLevel(), participants, blocksPerTick, RISE_TARGET_OFFSET_ABOVE_SURFACE);
+        EscapeShaftRiseEntity.startRise(player.serverLevel(), participants, blocksPerTick,
+                RISE_TARGET_OFFSET_ABOVE_SURFACE);
     }
 
     private double riseSpeedBlocksPerSecond(ServerPlayer player, int level) {
-        return Math.clamp((double) spellPower(player, BASE_SPELL_POWER, SPELL_POWER_PER_LEVEL, level),
+        return Math.clamp(spellPower(player, BASE_SPELL_POWER, SPELL_POWER_PER_LEVEL, level),
                 MIN_RISE_SPEED, MAX_RISE_SPEED);
     }
 }

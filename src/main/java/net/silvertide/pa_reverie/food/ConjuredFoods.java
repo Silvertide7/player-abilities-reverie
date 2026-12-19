@@ -10,8 +10,8 @@ import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.silvertide.pa_reverie.PAReverie;
-import net.silvertide.pa_reverie.item.EphemeralFoodItem;
 import net.silvertide.pa_reverie.compat.FarmersDelightCompat;
+import net.silvertide.pa_reverie.item.EphemeralFoodItem;
 
 import java.util.List;
 import java.util.function.Supplier;
@@ -35,7 +35,7 @@ public final class ConjuredFoods {
             () -> FarmersDelightCompat.withNourishment(new FoodProperties.Builder()
                     .nutrition(12)
                     .saturationModifier(1.5f), 3 * TICKS_PER_MINUTE)
-                    .effect(new MobEffectInstance(MobEffects.REGENERATION, TICKS_PER_MINUTE), 1.0f)
+                    .effect(() -> new MobEffectInstance(MobEffects.REGENERATION, TICKS_PER_MINUTE), 1.0f)
                     .build());
 
     public static final DeferredItem<EphemeralFoodItem> EPHEMERAL_FEAST = register(
@@ -44,15 +44,17 @@ public final class ConjuredFoods {
                     .nutrition(16)
                     .saturationModifier(2.0f)
                     .alwaysEdible(), 4 * TICKS_PER_MINUTE)
-                    .effect(new MobEffectInstance(MobEffects.REGENERATION, TICKS_PER_MINUTE), 1.0f)
-                    .effect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, TICKS_PER_MINUTE), 1.0f)
+                    .effect(() -> new MobEffectInstance(MobEffects.REGENERATION, TICKS_PER_MINUTE), 1.0f)
+                    .effect(() -> new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, TICKS_PER_MINUTE), 1.0f)
                     .build());
 
     public static final List<DeferredItem<EphemeralFoodItem>> BY_TIER =
             List.of(EPHEMERAL_BISCUIT, EPHEMERAL_NECTAR, EPHEMERAL_FEAST);
 
-    private static DeferredItem<EphemeralFoodItem> register(String name, UseAnim useAnimation, int lifetimeTicks, Supplier<FoodProperties> food) {
-        return ITEMS.registerItem(name, props -> new EphemeralFoodItem(props.stacksTo(1).food(food.get()), useAnimation, lifetimeTicks));
+    private static DeferredItem<EphemeralFoodItem> register(String name, UseAnim useAnimation, int lifetimeTicks,
+            Supplier<FoodProperties> food) {
+        return ITEMS.registerItem(name, props -> new EphemeralFoodItem(props.stacksTo(1).food(food.get()),
+                useAnimation, lifetimeTicks));
     }
 
     private ConjuredFoods() {}

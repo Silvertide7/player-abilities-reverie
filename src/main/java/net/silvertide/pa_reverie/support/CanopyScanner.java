@@ -1,8 +1,8 @@
 package net.silvertide.pa_reverie.support;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
@@ -25,7 +25,7 @@ public final class CanopyScanner {
 
     private CanopyScanner() {}
 
-    public static CanopyTop findCanopyTop(Level level, BlockPos hit, int climbCap) {
+    public static CanopyTop findCanopyTop(ServerLevel level, BlockPos hit, int climbCap) {
         int maxY = Math.min(hit.getY() + climbCap, level.getMaxBuildHeight() - 1);
         BlockPos highestLog = highestLogOfTreeOrHit(level, hit);
         CanopyTop topAboveHighestLog = climbColumn(level, highestLog, maxY);
@@ -35,7 +35,7 @@ public final class CanopyScanner {
         return climbColumn(level, hit, maxY);
     }
 
-    private static CanopyTop climbColumn(Level level, BlockPos climbStart, int maxY) {
+    private static CanopyTop climbColumn(ServerLevel level, BlockPos climbStart, int maxY) {
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         boolean sawNaturalLeaf = false;
         boolean canopyEnded = false;
@@ -70,7 +70,7 @@ public final class CanopyScanner {
         return new CanopyTop(Result.SUCCESS, highest);
     }
 
-    private static BlockPos highestLogOfTreeOrHit(Level level, BlockPos hit) {
+    private static BlockPos highestLogOfTreeOrHit(ServerLevel level, BlockPos hit) {
         if (!level.getBlockState(hit).is(BlockTags.LOGS)) {
             return hit;
         }

@@ -22,7 +22,7 @@ public final class TransmuteRecipes {
             DeferredRegister.create(BuiltInRegistries.RECIPE_SERIALIZER, PAReverie.MOD_ID);
 
     public static final Supplier<RecipeType<TransmuteRecipe>> TRANSMUTE_TYPE =
-            RECIPE_TYPES.register("transmute", () -> new RecipeType<TransmuteRecipe>() {
+            RECIPE_TYPES.register("transmute", () -> new RecipeType<>() {
                 @Override
                 public String toString() {
                     return PAReverie.MOD_ID + ":transmute";

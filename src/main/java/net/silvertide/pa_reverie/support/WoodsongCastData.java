@@ -53,9 +53,10 @@ public class WoodsongCastData {
     }
 
     private boolean isNearAFoundRoot(BlockPos root) {
+        int blocksAroundAFoundRoot = HORIZONTAL_BLOCKS_AROUND_A_TREE_ROOT_WHERE_NO_OTHER_ROOT_COUNTS;
         return foundTreeRoots.stream().anyMatch(foundRoot ->
-                Math.abs(foundRoot.getX() - root.getX()) <= HORIZONTAL_BLOCKS_AROUND_A_TREE_ROOT_WHERE_NO_OTHER_ROOT_COUNTS
-                        && Math.abs(foundRoot.getZ() - root.getZ()) <= HORIZONTAL_BLOCKS_AROUND_A_TREE_ROOT_WHERE_NO_OTHER_ROOT_COUNTS);
+                Math.abs(foundRoot.getX() - root.getX()) <= blocksAroundAFoundRoot
+                        && Math.abs(foundRoot.getZ() - root.getZ()) <= blocksAroundAFoundRoot);
     }
 
     public int totalTreesFound() {

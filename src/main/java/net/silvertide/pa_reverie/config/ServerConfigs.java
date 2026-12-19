@@ -80,9 +80,7 @@ public final class ServerConfigs {
     public static final ModConfigSpec.IntValue BORE_BUDGET_LEVEL_1;
     public static final ModConfigSpec.IntValue BORE_BUDGET_LEVEL_2;
     public static final ModConfigSpec.IntValue BORE_BUDGET_LEVEL_3;
-    public static final ModConfigSpec.IntValue BORE_RADIUS_LEVEL_1;
-    public static final ModConfigSpec.IntValue BORE_RADIUS_LEVEL_2;
-    public static final ModConfigSpec.IntValue BORE_RADIUS_LEVEL_3;
+    public static final ModConfigSpec.IntValue BORE_RADIUS;
     public static final ModConfigSpec.IntValue BORE_DURATION_SECONDS_LEVEL_1;
     public static final ModConfigSpec.IntValue BORE_DURATION_SECONDS_LEVEL_2;
     public static final ModConfigSpec.IntValue BORE_DURATION_SECONDS_LEVEL_3;
@@ -109,6 +107,18 @@ public final class ServerConfigs {
     public static final ModConfigSpec.IntValue SOUNDING_OUTER_RANGE_LEVEL_2;
     public static final ModConfigSpec.IntValue SOUNDING_OUTER_RANGE_LEVEL_3;
     public static final ModConfigSpec.IntValue SOUNDING_OUTLINE_SECONDS;
+    public static final ModConfigSpec.IntValue HEART_OF_THE_VEIN_FEED_RADIUS_LEVEL_1;
+    public static final ModConfigSpec.IntValue HEART_OF_THE_VEIN_FEED_RADIUS_LEVEL_2;
+    public static final ModConfigSpec.IntValue HEART_OF_THE_VEIN_FEED_RADIUS_LEVEL_3;
+    public static final ModConfigSpec.IntValue HEART_OF_THE_VEIN_FED_ORES_PER_TIER_LEVEL_1;
+    public static final ModConfigSpec.IntValue HEART_OF_THE_VEIN_FED_ORES_PER_TIER_LEVEL_2;
+    public static final ModConfigSpec.IntValue HEART_OF_THE_VEIN_FED_ORES_PER_TIER_LEVEL_3;
+    public static final ModConfigSpec.IntValue HEART_OF_THE_VEIN_HIGHEST_TIER_LEVEL_1;
+    public static final ModConfigSpec.IntValue HEART_OF_THE_VEIN_HIGHEST_TIER_LEVEL_2;
+    public static final ModConfigSpec.IntValue HEART_OF_THE_VEIN_HIGHEST_TIER_LEVEL_3;
+    public static final ModConfigSpec.IntValue HEART_OF_THE_VEIN_SECONDS_PER_FED_ORE_LEVEL_1;
+    public static final ModConfigSpec.IntValue HEART_OF_THE_VEIN_SECONDS_PER_FED_ORE_LEVEL_2;
+    public static final ModConfigSpec.IntValue HEART_OF_THE_VEIN_SECONDS_PER_FED_ORE_LEVEL_3;
     public static final ModConfigSpec.IntValue SHATTER_CHARGE_TICKS;
 
     static {
@@ -183,7 +193,7 @@ public final class ServerConfigs {
         BUILDER.comment("Level 1: chance, from 0 to 1, that a log chopped by hand at full Feller's Momentum drops one extra copy of its drops.");
         BOUNTIFUL_CUT_CHANCE_AT_FULL_LEVEL_1 = BUILDER.defineInRange("bountifulCutChanceAtFullLevel1", 0.2, 0.0, 1.0);
 
-        BUILDER.comment("Level 2: extra-drop chance per Feller's Momentum stack, capped at 1. Also rolls for logs split by Split the Grain. Felling Blow empties the meter, so its logs never roll.");
+        BUILDER.comment("Level 2: extra-drop chance per Feller's Momentum stack, capped at 1. Also rolls for logs split by Split the Grain, never for logs Felling Blow fells.");
         BOUNTIFUL_CUT_CHANCE_PER_STACK_LEVEL_2 = BUILDER.defineInRange("bountifulCutChancePerStackLevel2", 0.03, 0.0, 1.0);
         BUILDER.pop();
 
@@ -282,9 +292,9 @@ public final class ServerConfigs {
                 3, 0, 1000);
 
         BUILDER.comment("Extra Project MMO XP a strike gives for each tier of the struck glint, as a fraction",
-                "of the ore's own block-break XP. 1 doubles it at tier 1. Ignored without Project MMO.");
+                "of the ore's own block-break XP. 0.5 makes it one and a half times at tier 1. Ignored without Project MMO.");
         GLINT_STRIKE_EXTRA_PMMO_XP_FRACTION_PER_TIER = BUILDER.defineInRange("glintStrikeExtraPmmoXpFractionPerTier",
-                1.0, 0.0, 16.0);
+                0.5, 0.0, 16.0);
 
         BUILDER.comment("Most connected ores of the same kind scanned around a mined ore when looking for one to glint.");
         GLINT_MAX_VEIN_SCAN_BLOCKS = BUILDER.defineInRange("glintMaxVeinScanBlocks", 32, 1, 256);
@@ -304,15 +314,13 @@ public final class ServerConfigs {
 
         BUILDER.comment("Dig budget of one bore at each ability level, before pa_reverie:bore_extra_budget.",
                 "Each block costs its hardness over stone's: stone 1, deepslate 2, dirt about 0.3.");
-        BORE_BUDGET_LEVEL_1 = BUILDER.defineInRange("boreBudgetLevel1", 90, 1, 4096);
-        BORE_BUDGET_LEVEL_2 = BUILDER.defineInRange("boreBudgetLevel2", 179, 1, 4096);
-        BORE_BUDGET_LEVEL_3 = BUILDER.defineInRange("boreBudgetLevel3", 269, 1, 4096);
+        BORE_BUDGET_LEVEL_1 = BUILDER.defineInRange("boreBudgetLevel1", 120, 1, 4096);
+        BORE_BUDGET_LEVEL_2 = BUILDER.defineInRange("boreBudgetLevel2", 200, 1, 4096);
+        BORE_BUDGET_LEVEL_3 = BUILDER.defineInRange("boreBudgetLevel3", 300, 1, 4096);
 
-        BUILDER.comment("Radius of the drill while standing, at each ability level. 1 cuts a 3 by 3 hole.",
-                "Crouching always cuts a 1 wide, 2 high hole.");
-        BORE_RADIUS_LEVEL_1 = BUILDER.defineInRange("boreRadiusLevel1", 1, 0, 4);
-        BORE_RADIUS_LEVEL_2 = BUILDER.defineInRange("boreRadiusLevel2", 2, 0, 4);
-        BORE_RADIUS_LEVEL_3 = BUILDER.defineInRange("boreRadiusLevel3", 3, 0, 4);
+        BUILDER.comment("Radius of the drill while standing, at every ability level. 1 cuts a 3 by 3 hole;",
+                "pa_reverie:bore_extra_radius widens it. Crouching always cuts a 1 wide, 2 high hole.");
+        BORE_RADIUS = BUILDER.defineInRange("boreRadius", 1, 0, 4);
 
         BUILDER.comment("How long one bore keeps drilling, in seconds, at each ability level.");
         BORE_DURATION_SECONDS_LEVEL_1 = BUILDER.defineInRange("boreDurationSecondsLevel1", 6, 1, 120);
@@ -358,9 +366,9 @@ public final class ServerConfigs {
         BUILDER.push("Player Abilities Reverie - Sounding");
 
         BUILDER.comment("Sounding cooldown in seconds at each ability level.");
-        SOUNDING_COOLDOWN_SECONDS_LEVEL_1 = BUILDER.defineInRange("soundingCooldownSecondsLevel1", 60, 0, 86400);
-        SOUNDING_COOLDOWN_SECONDS_LEVEL_2 = BUILDER.defineInRange("soundingCooldownSecondsLevel2", 60, 0, 86400);
-        SOUNDING_COOLDOWN_SECONDS_LEVEL_3 = BUILDER.defineInRange("soundingCooldownSecondsLevel3", 60, 0, 86400);
+        SOUNDING_COOLDOWN_SECONDS_LEVEL_1 = BUILDER.defineInRange("soundingCooldownSecondsLevel1", 120, 0, 86400);
+        SOUNDING_COOLDOWN_SECONDS_LEVEL_2 = BUILDER.defineInRange("soundingCooldownSecondsLevel2", 120, 0, 86400);
+        SOUNDING_COOLDOWN_SECONDS_LEVEL_3 = BUILDER.defineInRange("soundingCooldownSecondsLevel3", 120, 0, 86400);
 
         BUILDER.comment("Blocks from the rung glint within which every ore of its kind is outlined, at each level,",
                 "before pa_reverie:sounding_certain_range.");
@@ -376,6 +384,29 @@ public final class ServerConfigs {
 
         BUILDER.comment("How long Sounding's outlines last, in seconds.");
         SOUNDING_OUTLINE_SECONDS = BUILDER.defineInRange("soundingOutlineSeconds", 30, 1, 600);
+        BUILDER.pop();
+
+        BUILDER.push("Player Abilities Reverie - Heart of the Vein");
+        BUILDER.comment("How close, in blocks, an ore you mine must be to your glint to feed it, at each level.");
+        HEART_OF_THE_VEIN_FEED_RADIUS_LEVEL_1 = BUILDER.defineInRange("heartOfTheVeinFeedRadiusLevel1", 4, 1, 32);
+        HEART_OF_THE_VEIN_FEED_RADIUS_LEVEL_2 = BUILDER.defineInRange("heartOfTheVeinFeedRadiusLevel2", 5, 1, 32);
+        HEART_OF_THE_VEIN_FEED_RADIUS_LEVEL_3 = BUILDER.defineInRange("heartOfTheVeinFeedRadiusLevel3", 6, 1, 32);
+        BUILDER.comment("Ores fed to a glint to charge it one tier, at each level.");
+        HEART_OF_THE_VEIN_FED_ORES_PER_TIER_LEVEL_1 = BUILDER.defineInRange("heartOfTheVeinFedOresPerTierLevel1", 3, 1, 64);
+        HEART_OF_THE_VEIN_FED_ORES_PER_TIER_LEVEL_2 = BUILDER.defineInRange("heartOfTheVeinFedOresPerTierLevel2", 2, 1, 64);
+        HEART_OF_THE_VEIN_FED_ORES_PER_TIER_LEVEL_3 = BUILDER.defineInRange("heartOfTheVeinFedOresPerTierLevel3", 2, 1, 64);
+        BUILDER.comment("The highest tier feeding can charge a glint to, at each level. At 5, feeding a flare",
+                "can also reach the Fabled tier.");
+        HEART_OF_THE_VEIN_HIGHEST_TIER_LEVEL_1 = BUILDER.defineInRange("heartOfTheVeinHighestTierLevel1", 3, 1, 5);
+        HEART_OF_THE_VEIN_HIGHEST_TIER_LEVEL_2 = BUILDER.defineInRange("heartOfTheVeinHighestTierLevel2", 4, 1, 5);
+        HEART_OF_THE_VEIN_HIGHEST_TIER_LEVEL_3 = BUILDER.defineInRange("heartOfTheVeinHighestTierLevel3", 5, 1, 5);
+        BUILDER.comment("Seconds each fed ore adds to the glint's life, at each level.");
+        HEART_OF_THE_VEIN_SECONDS_PER_FED_ORE_LEVEL_1 =
+                BUILDER.defineInRange("heartOfTheVeinSecondsPerFedOreLevel1", 0, 0, 60);
+        HEART_OF_THE_VEIN_SECONDS_PER_FED_ORE_LEVEL_2 =
+                BUILDER.defineInRange("heartOfTheVeinSecondsPerFedOreLevel2", 0, 0, 60);
+        HEART_OF_THE_VEIN_SECONDS_PER_FED_ORE_LEVEL_3 =
+                BUILDER.defineInRange("heartOfTheVeinSecondsPerFedOreLevel3", 1, 0, 60);
         BUILDER.pop();
     }
 

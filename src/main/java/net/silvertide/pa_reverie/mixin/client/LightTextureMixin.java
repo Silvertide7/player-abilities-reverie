@@ -20,11 +20,13 @@ public class LightTextureMixin {
         float boosted = brightness;
 
         if (VisionEffectClientCache.isDeepSightGateOpen()) {
-            boosted = Math.max(boosted, DEEP_SIGHT_DARK_FLOOR_BRIGHTNESS * VisionEffectClientCache.getDeepSightTickEndIntensity());
+            boosted = Math.max(boosted, DEEP_SIGHT_DARK_FLOOR_BRIGHTNESS
+                    * VisionEffectClientCache.getDeepSightTickEndIntensity());
         }
 
         if (VisionEffectClientCache.isFathomsEyeGateOpen()) {
-            boosted = Math.max(boosted, FATHOMS_EYE_DARK_FLOOR_BRIGHTNESS * VisionEffectClientCache.getFathomsEyeTickEndIntensity());
+            boosted = Math.max(boosted, FATHOMS_EYE_DARK_FLOOR_BRIGHTNESS
+                    * VisionEffectClientCache.getFathomsEyeTickEndIntensity());
         }
 
         return boosted;

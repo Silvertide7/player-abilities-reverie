@@ -8,8 +8,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.RandomSource;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
@@ -112,6 +112,9 @@ public final class GlintAbility extends PassiveAbility {
 
     @Override
     public void onDeactivated(ServerPlayer player, int level) {
+        if (AbilityAPI.getPassiveLevel(player, this) > 0) {
+            return;
+        }
         pityByPlayerId.remove(player.getUUID());
         List<LitOre> litOres = litOresByPlayerId.remove(player.getUUID());
         if (litOres != null) {
@@ -148,19 +151,17 @@ public final class GlintAbility extends PassiveAbility {
     }
 
     public boolean end(ServerPlayer player, BlockPos pos) {
-        List<LitOre> litOres = litOresByPlayerId.get(player.getUUID());
-        LitOre litOre = litOres == null ? null : litOreAt(litOres, player.serverLevel().dimension(), pos);
+        LitOre litOre = litOreOf(player, pos);
         if (litOre == null) {
             return false;
         }
-        litOres.remove(litOre);
+        litOresByPlayerId.get(player.getUUID()).remove(litOre);
         endUnstruck(player, litOre, GlintEndedEvent.Reason.ENDED_BY_ABILITY);
         return true;
     }
 
     public boolean addTicks(ServerPlayer player, BlockPos pos, int ticks) {
-        List<LitOre> litOres = litOresByPlayerId.get(player.getUUID());
-        LitOre litOre = litOres == null ? null : litOreAt(litOres, player.serverLevel().dimension(), pos);
+        LitOre litOre = litOreOf(player, pos);
         if (litOre == null || ticks <= 0 || litOre.endGameTime <= player.serverLevel().getGameTime()) {
             return false;
         }
@@ -171,13 +172,13 @@ public final class GlintAbility extends PassiveAbility {
     }
 
     public boolean raiseTier(ServerPlayer player, BlockPos pos) {
-        List<LitOre> litOres = litOresByPlayerId.get(player.getUUID());
-        LitOre litOre = litOres == null ? null : litOreAt(litOres, player.serverLevel().dimension(), pos);
-        if (litOre == null) {
+        LitOre litOre = litOreOf(player, pos);
+        if (litOre == null || litOre.endGameTime <= player.serverLevel().getGameTime()) {
             return false;
         }
         boolean flaring = litOre.isFlaringAt(player.serverLevel().getGameTime());
-        if (litOre.tier >= HIGHEST_TIER && !(flaring && !litOre.chargedWhileFlaring)) {
+        boolean canStillClimbIntoTheFabledTier = flaring && !litOre.chargedWhileFlaring;
+        if (litOre.tier >= HIGHEST_TIER && !canStillClimbIntoTheFabledTier) {
             return false;
         }
         litOre.tier = Math.min(litOre.tier + 1, HIGHEST_TIER);
@@ -463,6 +464,11 @@ public final class GlintAbility extends PassiveAbility {
     private static void postEnded(ServerPlayer player, LitOre litOre, GlintEndedEvent.Reason reason) {
         NeoForge.EVENT_BUS.post(new GlintEndedEvent(player, litOre.pos, litOre.state, litOre.source, litOre.tier,
                 litOre.sameKindOresBrokenWhileLit, reason));
+    }
+
+    private LitOre litOreOf(ServerPlayer player, BlockPos pos) {
+        List<LitOre> litOres = litOresByPlayerId.get(player.getUUID());
+        return litOres == null ? null : litOreAt(litOres, player.serverLevel().dimension(), pos);
     }
 
     private List<LitOre> litOresOf(ServerPlayer player) {

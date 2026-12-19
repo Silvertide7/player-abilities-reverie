@@ -5,6 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.silvertide.pa_reverie.transmute.TransmuteRecipe;
 import net.silvertide.pa_reverie.transmute.TransmuteRecipes;
@@ -34,7 +35,7 @@ public final class TransmuteAbility extends HarvestAbility {
     @Override
     public void onUseStart(ServerPlayer player, int level) {
         player.level().playSound(null, player.blockPosition(),
-                SoundEvents.AMETHYST_BLOCK_RESONATE, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
+                SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0f, 1.0f);
     }
 
     @Override
@@ -95,7 +96,7 @@ public final class TransmuteAbility extends HarvestAbility {
                 player.getX(), player.getY() + 1.0, player.getZ(),
                 COMPLETE_PARTICLE_COUNT, 0.4, 0.6, 0.4, 0.1);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
-                SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
+                SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0f, 1.0f);
         applyRecipeCooldown(player, recipe);
     }
 

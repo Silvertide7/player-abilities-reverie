@@ -19,8 +19,8 @@ public final class ReverieAttachments {
             ATTACHMENT_TYPES.register("placed_block_positions",
                     () -> AttachmentType.builder(() -> new LongOpenHashSet())
                             .serialize(Codec.LONG.listOf().xmap(
-                                    positions -> new LongOpenHashSet(positions),
-                                    positions -> List.copyOf(positions)))
+                                    LongOpenHashSet::new,
+                                    List::copyOf))
                             .build());
 
     private ReverieAttachments() {

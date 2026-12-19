@@ -35,8 +35,11 @@ public final class LongReachAbility extends PassiveAbility {
 
     @Override
     public List<ResourceAttributeGrant> getResourceAttributeGrants(int level) {
-        double reachBonusPerStack = level >= MAX_LEVEL ? BLOCK_REACH_BONUS_PER_STACK_LEVEL_2 : BLOCK_REACH_BONUS_PER_STACK_LEVEL_1;
-        return List.of(new ResourceAttributeGrant(Attributes.BLOCK_INTERACTION_RANGE, AttributeModifier.Operation.ADD_VALUE,
+        double reachBonusPerStack = level >= MAX_LEVEL
+                ? BLOCK_REACH_BONUS_PER_STACK_LEVEL_2
+                : BLOCK_REACH_BONUS_PER_STACK_LEVEL_1;
+        return List.of(new ResourceAttributeGrant(Attributes.BLOCK_INTERACTION_RANGE,
+                AttributeModifier.Operation.ADD_VALUE,
                 AbilityResourceAmount.flat(1), reachBonusPerStack, reachBonusPerStack * MomentumAbility.MAX_STACKS,
                 Optional.of(meterHolder.get())));
     }

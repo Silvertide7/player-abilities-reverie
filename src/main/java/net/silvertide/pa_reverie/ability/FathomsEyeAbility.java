@@ -2,8 +2,8 @@ package net.silvertide.pa_reverie.ability;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.neoforged.neoforge.common.NeoForgeMod;
 import net.silvertide.pa_reverie.registry.ReverieEffects;
 import net.silvertide.player_abilities.api.AbilityUseType;
 
@@ -27,7 +27,7 @@ public final class FathomsEyeAbility extends HarvestAbility {
 
     @Override
     public boolean canUse(ServerPlayer player, int level) {
-        return player.isEyeInFluid(FluidTags.WATER);
+        return player.isEyeInFluidType(NeoForgeMod.WATER_TYPE.value());
     }
 
     @Override
@@ -37,7 +37,7 @@ public final class FathomsEyeAbility extends HarvestAbility {
 
     @Override
     public void onUseReleased(ServerPlayer player, int level) {
-        if (player.isEyeInFluid(FluidTags.WATER)) {
+        if (player.isEyeInFluidType(NeoForgeMod.WATER_TYPE.value())) {
             player.addEffect(new MobEffectInstance(ReverieEffects.FATHOMS_EYE,
                     byLevel(level, 6000, 9600, 18000), level - 1, false, false, true));
         }

@@ -12,8 +12,8 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.network.PacketDistributor;
-import net.silvertide.pa_reverie.support.AbilityPower;
 import net.silvertide.pa_reverie.network.HunterHighlightPacket;
+import net.silvertide.pa_reverie.support.AbilityPower;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -49,7 +49,8 @@ public class HunterEffect extends MobEffect {
         if (livingEntity instanceof ServerPlayer caster) {
             AABB scanBox = caster.getBoundingBox().inflate(scaledScanRadius(caster, amplifier));
             List<Integer> targetIds = caster.serverLevel()
-                    .getEntitiesOfClass(LivingEntity.class, scanBox, candidate -> isHighlightable(candidate, caster, amplifier))
+                    .getEntitiesOfClass(LivingEntity.class, scanBox,
+                            candidate -> isHighlightable(candidate, caster, amplifier))
                     .stream()
                     .limit(MAX_HIGHLIGHTED_ENTITIES)
                     .map(Entity::getId)
@@ -67,7 +68,8 @@ public class HunterEffect extends MobEffect {
     }
 
     private static boolean isHighlightable(LivingEntity candidate, ServerPlayer caster, int amplifier) {
-        if (candidate == caster || !candidate.isAlive() || candidate instanceof WaterAnimal) {
+        if (candidate == caster || !candidate.isAlive() || candidate.isSpectator()
+                || candidate instanceof WaterAnimal) {
             return false;
         }
         return switch (amplifier) {

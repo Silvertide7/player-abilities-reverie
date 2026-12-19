@@ -46,6 +46,14 @@ public final class PeacefulReverieEventHandlers {
     }
 
     @SubscribeEvent
+    public static void onReverieEffectRemoved(MobEffectEvent.Remove event) {
+        if (event.getEffectInstance() != null
+                && event.getEffect().value() == ReverieEffects.PEACEFUL_REVERIE_EFFECT.value()) {
+            PeacefulReverieEffect.onReverieEnded(event.getEntity());
+        }
+    }
+
+    @SubscribeEvent
     public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         PeacefulReverieEffect.cleanupOnLogout(event.getEntity().getUUID());
     }

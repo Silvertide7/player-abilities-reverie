@@ -16,6 +16,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.silvertide.pa_reverie.support.PlacedBlocks;
+import net.silvertide.pa_reverie.support.PlayerBlockBreaker;
 import net.silvertide.player_abilities.api.AbilityAPI;
 import net.silvertide.player_abilities.api.AbilityResource;
 import net.silvertide.player_abilities.api.AbilityResourceAmount;
@@ -26,7 +27,6 @@ import net.silvertide.player_abilities.api.PassiveAbility;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
-import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 
 public final class MomentumAbility extends PassiveAbility {
@@ -47,7 +47,6 @@ public final class MomentumAbility extends PassiveAbility {
     private final ResourceLocation boostedAttributeId;
     private final AbilityResourceColors colors;
     private final DoubleSupplier attributeBonusPerStack;
-    private final BooleanSupplier isAnotherAbilityBreakingBlocks;
     private final Holder<Attribute> extraHoldSecondsAttribute;
     private final Holder<Attribute> surgeChanceAttribute;
     private final AbilityResourceCost fullMeter;
@@ -55,14 +54,13 @@ public final class MomentumAbility extends PassiveAbility {
 
     public MomentumAbility(TagKey<Item> toolTag, TagKey<Block> stackGrantingBlockTag,
                            ResourceLocation boostedAttributeId, AbilityResourceColors colors,
-                           DoubleSupplier attributeBonusPerStack, BooleanSupplier isAnotherAbilityBreakingBlocks,
+                           DoubleSupplier attributeBonusPerStack,
                            Holder<Attribute> extraHoldSecondsAttribute, Holder<Attribute> surgeChanceAttribute) {
         this.toolTag = toolTag;
         this.stackGrantingBlockTag = stackGrantingBlockTag;
         this.boostedAttributeId = boostedAttributeId;
         this.colors = colors;
         this.attributeBonusPerStack = attributeBonusPerStack;
-        this.isAnotherAbilityBreakingBlocks = isAnotherAbilityBreakingBlocks;
         this.extraHoldSecondsAttribute = extraHoldSecondsAttribute;
         this.surgeChanceAttribute = surgeChanceAttribute;
         this.fullMeter = new AbilityResourceCost(this, AbilityResourceAmount.FULL, AbilityResourceAmount.NONE);
@@ -109,7 +107,7 @@ public final class MomentumAbility extends PassiveAbility {
         if (!player.getMainHandItem().is(toolTag)
                 || !brokenBlock.is(stackGrantingBlockTag)
                 || PlacedBlocks.isPlaced(player.serverLevel(), brokenPos)
-                || isAnotherAbilityBreakingBlocks.getAsBoolean()
+                || PlayerBlockBreaker.isAbilityBreakInProgress()
                 || !AbilityAPI.canHoldResource(player, this)) {
             return;
         }

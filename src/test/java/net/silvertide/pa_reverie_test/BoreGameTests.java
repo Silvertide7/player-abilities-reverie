@@ -189,7 +189,8 @@ public final class BoreGameTests {
     public static void wideDrillKeepsTheFloorUnlessYouLookDown(GameTestHelper helper) {
         ServerPlayer player = borerStandingInStone(helper);
         helper.startSequence().thenIdle(1).thenExecute(() -> {
-            AbilityAPI.grant(player, TEST_GRANT_SOURCE, bore(), 3);
+            AbilityAPI.grant(player, TEST_GRANT_SOURCE, bore(), 1);
+            player.getAttribute(ReverieAttributes.BORE_EXTRA_RADIUS).setBaseValue(2);
             startBoreAndTick(player, TICKS_TO_CLEAR_THE_CUT);
             helper.assertBlockPresent(Blocks.AIR, STANDING_POS.south());
             helper.assertBlockPresent(Blocks.STONE, STANDING_POS.south().below());

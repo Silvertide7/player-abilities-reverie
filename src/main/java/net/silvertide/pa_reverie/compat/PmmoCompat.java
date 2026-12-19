@@ -66,11 +66,13 @@ public final class PmmoCompat {
             }
         }
 
-        private static void awardBlockBreakXp(ServerPlayer player, Map<Block, Integer> countsByBlock, double xpFraction) {
+        private static void awardBlockBreakXp(ServerPlayer player, Map<Block, Integer> countsByBlock,
+                double xpFraction) {
             Map<String, Double> rawXpBySkill = new HashMap<>();
             countsByBlock.forEach((block, count) -> APIUtils.getXpAwardMap(ObjectType.BLOCK, EventType.BLOCK_BREAK,
                             BuiltInRegistries.BLOCK.getKey(block), LogicalSide.SERVER, player)
-                    .forEach((skill, xpPerBlock) -> rawXpBySkill.merge(skill, (double) xpPerBlock * count * xpFraction, Double::sum)));
+                    .forEach((skill, xpPerBlock) -> rawXpBySkill.merge(skill,
+                            (double) xpPerBlock * count * xpFraction, Double::sum)));
             Map<String, Long> xpBySkill = new HashMap<>();
             rawXpBySkill.forEach((skill, xp) -> {
                 long roundedXp = roundRandomly(xp);

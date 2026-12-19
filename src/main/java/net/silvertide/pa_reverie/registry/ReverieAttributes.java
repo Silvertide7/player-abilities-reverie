@@ -39,6 +39,7 @@ public final class ReverieAttributes {
     public static final Holder<Attribute> BORE_RUBBLE_SACK = register("bore_rubble_sack", 1.0);
     public static final Holder<Attribute> BORE_STRIKE_REFUND_SECONDS = register("bore_strike_refund_seconds", 600.0);
     public static final Holder<Attribute> BORE_EXTRA_SECONDS = register("bore_extra_seconds", 60.0);
+    public static final Holder<Attribute> BORE_EXTRA_RADIUS = register("bore_extra_radius", 3.0);
     public static final Holder<Attribute> BORE_DEEPSLATE_SPECIALIZATION =
             register("bore_deepslate_specialization", 1.0);
     public static final Holder<Attribute> SHATTER_EXTRA_ORES = register("shatter_extra_ores", 64.0);
@@ -50,6 +51,10 @@ public final class ReverieAttributes {
     public static final Holder<Attribute> SOUNDING_CERTAIN_RANGE = register("sounding_certain_range", 32.0);
     public static final Holder<Attribute> SOUNDING_OUTER_RANGE = register("sounding_outer_range", 32.0);
     public static final Holder<Attribute> SOUNDING_OUTER_CHANCE = register("sounding_outer_chance", 1.0);
+    public static final Holder<Attribute> HEART_OF_THE_VEIN_FEED_RADIUS =
+            register("heart_of_the_vein_feed_radius", 16.0);
+    public static final Holder<Attribute> HEART_OF_THE_VEIN_SECONDS_PER_FED_ORE =
+            register("heart_of_the_vein_seconds_per_fed_ore", 30.0);
 
     private ReverieAttributes() {
     }

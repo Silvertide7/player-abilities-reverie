@@ -30,6 +30,7 @@ public final class HuntersMarkAbility extends HarvestAbility {
         int amplifier = Math.clamp(level - 1, 0, getMaxLevel() - 1);
         int durationTicks = AbilityPower.scaled(player,
                 byLevel(level, DURATION_TICKS_BY_LEVEL));
-        player.addEffect(new MobEffectInstance(ReverieEffects.HUNTER_EFFECT, durationTicks, amplifier, false, false, true));
+        player.addEffect(new MobEffectInstance(ReverieEffects.HUNTER_EFFECT, durationTicks, amplifier, false, false,
+                true));
     }
 }

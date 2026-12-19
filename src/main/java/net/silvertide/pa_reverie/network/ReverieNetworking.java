@@ -17,7 +17,7 @@ import net.silvertide.pa_reverie.client.ClientTremorSenseHandler;
 import net.silvertide.pa_reverie.client.EscapeShaftClientGhostShaft;
 import org.jetbrains.annotations.NotNull;
 
-@EventBusSubscriber(modid = PAReverie.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = PAReverie.MOD_ID)
 public final class ReverieNetworking {
 
     private static final String NETWORK_VERSION = "2";

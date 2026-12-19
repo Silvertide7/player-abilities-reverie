@@ -67,8 +67,7 @@ public final class BoreAbility extends HarvestAbility {
 
     @Override
     public void onEffectStart(ServerPlayer player, int level) {
-        AbilityEffect effect = AbilityAPI.getActiveEffects(player).get(this);
-        if (effect != null && effect.getRemainingTicks() < effect.getTotalTicks()) {
+        if (isResumingAfterRelogOrRespawn(player)) {
             AbilityAPI.removeEffect(player, this);
             return;
         }
@@ -77,10 +76,8 @@ public final class BoreAbility extends HarvestAbility {
                 ServerConfigs.BORE_BUDGET_LEVEL_2.get(),
                 ServerConfigs.BORE_BUDGET_LEVEL_3.get())
                 + player.getAttributeValue(ReverieAttributes.BORE_EXTRA_BUDGET);
-        int radius = byLevel(level,
-                ServerConfigs.BORE_RADIUS_LEVEL_1.get(),
-                ServerConfigs.BORE_RADIUS_LEVEL_2.get(),
-                ServerConfigs.BORE_RADIUS_LEVEL_3.get());
+        int radius = ServerConfigs.BORE_RADIUS.get()
+                + (int) player.getAttributeValue(ReverieAttributes.BORE_EXTRA_RADIUS);
         boolean deliversToInventory = player.getAttributeValue(ReverieAttributes.BORE_RUBBLE_SACK) > 0;
         boolean deepslateCostsLikeStone = player.getAttributeValue(ReverieAttributes.BORE_DEEPSLATE_SPECIALIZATION) > 0;
         digsByPlayer.put(player.getUUID(), new BoreDig(player, radius, budget,
@@ -101,10 +98,19 @@ public final class BoreAbility extends HarvestAbility {
 
     @Override
     public void onEffectEnd(ServerPlayer player, int level, boolean expired) {
+        stopDiggingFor(player);
+    }
+
+    public void stopDiggingFor(ServerPlayer player) {
         BoreDig dig = digsByPlayer.remove(player.getUUID());
         if (dig != null) {
             dig.finish();
         }
+    }
+
+    private boolean isResumingAfterRelogOrRespawn(ServerPlayer player) {
+        AbilityEffect effect = AbilityAPI.getActiveEffects(player).get(this);
+        return effect != null && effect.getRemainingTicks() < effect.getTotalTicks();
     }
 
     public void refundCooldownOnStrike(GlintStrikeEvent strike) {

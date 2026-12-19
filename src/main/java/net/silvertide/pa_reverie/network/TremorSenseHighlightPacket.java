@@ -32,7 +32,8 @@ public record TremorSenseHighlightPacket(
     public static final StreamCodec<RegistryFriendlyByteBuf, TremorSenseHighlightPacket> STREAM_CODEC =
             StreamCodec.composite(
                     BlockPos.STREAM_CODEC, TremorSenseHighlightPacket::origin,
-                    BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ENCODED_POSITIONS)), TremorSenseHighlightPacket::positions,
+                    BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ENCODED_POSITIONS)),
+                            TremorSenseHighlightPacket::positions,
                     ByteBufCodecs.VAR_INT, TremorSenseHighlightPacket::durationTicks,
                     ByteBufCodecs.BOOL, TremorSenseHighlightPacket::useTierColors,
                     TremorSenseHighlightPacket::new

@@ -14,7 +14,6 @@ import net.silvertide.player_abilities.api.Ability;
 import net.silvertide.player_abilities.api.AbilityAPI;
 import net.silvertide.player_abilities.api.PassiveAbility;
 
-import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 public final class MomentumGatherAbility extends PassiveAbility {
@@ -24,15 +23,13 @@ public final class MomentumGatherAbility extends PassiveAbility {
     private final TagKey<Block> gatheredBlockTag;
     private final TagKey<Item> pulledItemTag;
     private final Supplier<? extends Ability> meterHolder;
-    private final BooleanSupplier isAnotherAbilityBreakingBlocks;
 
     public MomentumGatherAbility(TagKey<Item> toolTag, TagKey<Block> gatheredBlockTag, TagKey<Item> pulledItemTag,
-                                 Supplier<? extends Ability> meterHolder, BooleanSupplier isAnotherAbilityBreakingBlocks) {
+                                 Supplier<? extends Ability> meterHolder) {
         this.toolTag = toolTag;
         this.gatheredBlockTag = gatheredBlockTag;
         this.pulledItemTag = pulledItemTag;
         this.meterHolder = meterHolder;
-        this.isAnotherAbilityBreakingBlocks = isAnotherAbilityBreakingBlocks;
     }
 
     @Override
@@ -50,7 +47,7 @@ public final class MomentumGatherAbility extends PassiveAbility {
                 && !(player instanceof FakePlayer)
                 && event.getTool().is(toolTag)
                 && event.getState().is(gatheredBlockTag)
-                && !isAnotherAbilityBreakingBlocks.getAsBoolean()
+                && !PlayerBlockBreaker.isAbilityBreakInProgress()
                 && AbilityAPI.getPassiveLevel(player, this) > 0
                 && isMeterAtThreshold(player)) {
             PlayerBlockBreaker.deliverDropsToPlayer(event.getDrops(), player);

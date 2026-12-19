@@ -17,7 +17,7 @@ public final class FarmersDelightCompat {
 
     private static final class Bridge {
         private static FoodProperties.Builder withNourishment(FoodProperties.Builder builder, int durationTicks) {
-            return builder.effect(new MobEffectInstance(ModEffects.NOURISHMENT, durationTicks), 1.0f);
+            return builder.effect(() -> new MobEffectInstance(ModEffects.NOURISHMENT, durationTicks), 1.0f);
         }
     }
 }

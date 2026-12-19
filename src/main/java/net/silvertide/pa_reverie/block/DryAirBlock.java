@@ -46,7 +46,8 @@ public class DryAirBlock extends Block implements LiquidBlockContainer {
     }
 
     @Override
-    public boolean canPlaceLiquid(@Nullable Player player, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
+    public boolean canPlaceLiquid(@Nullable Player player, BlockGetter level, BlockPos pos, BlockState state,
+            Fluid fluid) {
         return player != null;
     }
 

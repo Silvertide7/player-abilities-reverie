@@ -46,8 +46,8 @@ public final class TimberAbility extends HarvestAbility {
         if (!(AbilityAPI.getUseData(player) instanceof TargetedTree tree)) {
             return resolvedTicks;
         }
-        double cooldownFraction = Math.max(ServerConfigs.TIMBER_MIN_COOLDOWN_FRACTION.get(),
-                Math.min(1.0, tree.logs().size() / (double) levelMaxLogs(level)));
+        double cooldownFraction = Math.clamp(tree.logs().size() / (double) levelMaxLogs(level),
+                ServerConfigs.TIMBER_MIN_COOLDOWN_FRACTION.get(), 1.0);
         return (int) (resolvedTicks * cooldownFraction);
     }
 

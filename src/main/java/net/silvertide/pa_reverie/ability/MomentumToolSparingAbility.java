@@ -11,29 +11,27 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.silvertide.pa_reverie.config.ServerConfigs;
+import net.silvertide.pa_reverie.support.PlayerBlockBreaker;
 import net.silvertide.player_abilities.api.Ability;
 import net.silvertide.player_abilities.api.AbilityAPI;
 import net.silvertide.player_abilities.api.AbilityResourceAmount;
 import net.silvertide.player_abilities.api.AbilityResourceCost;
 import net.silvertide.player_abilities.api.PassiveAbility;
 
-import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 public final class MomentumToolSparingAbility extends PassiveAbility {
     private final TagKey<Item> toolTag;
     private final TagKey<Block> sparingBlockTag;
     private final Supplier<? extends Ability> meterHolder;
-    private final BooleanSupplier isAnotherAbilityBreakingBlocks;
     private final Holder<Attribute> bonusSpareChanceAttribute;
 
     public MomentumToolSparingAbility(TagKey<Item> toolTag, TagKey<Block> sparingBlockTag,
-                                      Supplier<? extends Ability> meterHolder, BooleanSupplier isAnotherAbilityBreakingBlocks,
+                                      Supplier<? extends Ability> meterHolder,
                                       Holder<Attribute> bonusSpareChanceAttribute) {
         this.toolTag = toolTag;
         this.sparingBlockTag = sparingBlockTag;
         this.meterHolder = meterHolder;
-        this.isAnotherAbilityBreakingBlocks = isAnotherAbilityBreakingBlocks;
         this.bonusSpareChanceAttribute = bonusSpareChanceAttribute;
     }
 
@@ -53,7 +51,7 @@ public final class MomentumToolSparingAbility extends PassiveAbility {
                 && !(player instanceof FakePlayer)
                 && tool.is(toolTag)
                 && minedState.is(sparingBlockTag)
-                && !isAnotherAbilityBreakingBlocks.getAsBoolean()
+                && !PlayerBlockBreaker.isAbilityBreakInProgress()
                 && AbilityAPI.meetsResourceCost(player, requiredMeter())
                 && player.getRandom().nextDouble() < spareChance(player, level);
     }

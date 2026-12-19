@@ -76,11 +76,13 @@ public abstract class RiderControlEntity extends Entity {
 
     @Override
     public void onRemovedFromLevel() {
-        finished = true;
-        if (level() instanceof ServerLevel serverLevel) {
-            onControlEnded(serverLevel);
+        if (!finished) {
+            finished = true;
+            if (level() instanceof ServerLevel serverLevel) {
+                onControlEnded(serverLevel);
+            }
+            ejectPassengers();
         }
-        ejectPassengers();
         super.onRemovedFromLevel();
     }
 
@@ -116,7 +118,8 @@ public abstract class RiderControlEntity extends Entity {
     }
 
     @Override
-    protected @NotNull Vec3 getPassengerAttachmentPoint(@NotNull Entity passenger, @NotNull EntityDimensions dimensions, float scale) {
+    protected @NotNull Vec3 getPassengerAttachmentPoint(@NotNull Entity passenger,
+            @NotNull EntityDimensions dimensions, float scale) {
         return Vec3.ZERO;
     }
 

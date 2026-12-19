@@ -25,6 +25,14 @@ public final class RestfulMeditationEventHandlers {
     }
 
     @SubscribeEvent
+    public static void onMeditationEffectRemoved(MobEffectEvent.Remove event) {
+        if (event.getEffectInstance() != null
+                && event.getEffect().value() == ReverieEffects.RESTFUL_MEDITATION_EFFECT.value()) {
+            RestfulMeditationEffect.onMeditationEnded(event.getEntity());
+        }
+    }
+
+    @SubscribeEvent
     public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         RestfulMeditationEffect.cleanupOnLogout(event.getEntity().getUUID());
     }

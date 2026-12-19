@@ -41,29 +41,15 @@ public final class TreeScanner {
     private static final float CHIME_PITCH_STEP = 0.08f;
     private static final float CHIME_PITCH_CEILING = 1.6f;
     private static final float CHIME_VOLUME = 0.5f;
+    private static final int MOST_BLOCKS_UP_OR_DOWN_WOODSONG_SCANS = 16;
 
     private TreeScanner() {}
 
     public static void scanShell(ServerLevel level, BlockPos center, int radius, WoodsongCastData castData) {
-        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dz = -radius; dz <= radius; dz++) {
-                checkPos(level, cursor.set(center.getX() + dx, center.getY() + radius, center.getZ() + dz), castData);
-                checkPos(level, cursor.set(center.getX() + dx, center.getY() - radius, center.getZ() + dz), castData);
-            }
-        }
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dy = -radius + 1; dy <= radius - 1; dy++) {
-                checkPos(level, cursor.set(center.getX() + dx, center.getY() + dy, center.getZ() + radius), castData);
-                checkPos(level, cursor.set(center.getX() + dx, center.getY() + dy, center.getZ() - radius), castData);
-            }
-        }
-        for (int dy = -radius + 1; dy <= radius - 1; dy++) {
-            for (int dz = -radius + 1; dz <= radius - 1; dz++) {
-                checkPos(level, cursor.set(center.getX() + radius, center.getY() + dy, center.getZ() + dz), castData);
-                checkPos(level, cursor.set(center.getX() - radius, center.getY() + dy, center.getZ() + dz), castData);
-            }
-        }
+        CubeShell.visitUntilDone(center, radius, MOST_BLOCKS_UP_OR_DOWN_WOODSONG_SCANS, cursor -> {
+            checkPos(level, cursor, castData);
+            return !castData.hasFoundMaxTrees();
+        });
     }
 
     private static void checkPos(ServerLevel level, BlockPos.MutableBlockPos cursor, WoodsongCastData castData) {
@@ -101,15 +87,17 @@ public final class TreeScanner {
         }
     }
 
-    public static Set<BlockPos> collectConnectedLogs(Level level, BlockPos start,
+    public static Set<BlockPos> collectConnectedLogs(ServerLevel level, BlockPos start,
                                                      int clusterSizeAtWhichScanStops, List<Vec3i> neighborOffsets) {
         Block matchType = level.getBlockState(start).getBlock();
         return collectConnectedBlocks(level, start, clusterSizeAtWhichScanStops, neighborOffsets,
-                neighbor -> level.getBlockState(neighbor).getBlock() == matchType);
+                neighbor -> level.getBlockState(neighbor).getBlock() == matchType
+                        && !PlacedBlocks.isPlaced(level, neighbor));
     }
 
     private static Set<BlockPos> collectConnectedBlocks(Level level, BlockPos start, int clusterSizeAtWhichScanStops,
-                                                        List<Vec3i> neighborOffsets, Predicate<BlockPos> belongsToCluster) {
+                                                        List<Vec3i> neighborOffsets,
+                                                                Predicate<BlockPos> belongsToCluster) {
         Set<BlockPos> cluster = new HashSet<>();
         Deque<BlockPos> queue = new ArrayDeque<>();
         queue.add(start);

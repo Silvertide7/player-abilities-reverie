@@ -38,7 +38,8 @@ public class EscapeShaftRiseEntity extends RiderControlEntity {
         super(type, level);
     }
 
-    public static void startRise(ServerLevel level, List<ServerPlayer> participants, double blocksPerTick, int riseTargetOffsetAboveSurface) {
+    public static void startRise(ServerLevel level, List<ServerPlayer> participants, double blocksPerTick,
+            int riseTargetOffsetAboveSurface) {
         ShaftBounds shaftBounds = computeUnifiedShaftBounds(level, participants, riseTargetOffsetAboveSurface);
         for (ServerPlayer participant : participants) {
             if (participant.getVehicle() instanceof EscapeShaftRiseEntity) {
@@ -68,7 +69,8 @@ public class EscapeShaftRiseEntity extends RiderControlEntity {
         }
     }
 
-    private static ShaftBounds computeUnifiedShaftBounds(ServerLevel level, List<ServerPlayer> participants, int riseTargetOffsetAboveSurface) {
+    private static ShaftBounds computeUnifiedShaftBounds(ServerLevel level, List<ServerPlayer> participants,
+            int riseTargetOffsetAboveSurface) {
         int minX = Integer.MAX_VALUE;
         int maxX = Integer.MIN_VALUE;
         int minZ = Integer.MAX_VALUE;

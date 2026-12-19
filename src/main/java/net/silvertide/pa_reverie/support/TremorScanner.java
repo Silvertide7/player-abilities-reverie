@@ -19,25 +19,10 @@ public final class TremorScanner {
     private TremorScanner() {}
 
     public static void scanShell(ServerLevel level, BlockPos center, int radius, TremorSenseCastData castData) {
-        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dz = -radius; dz <= radius; dz++) {
-                checkPos(level, cursor.set(center.getX() + dx, center.getY() + radius, center.getZ() + dz), castData);
-                checkPos(level, cursor.set(center.getX() + dx, center.getY() - radius, center.getZ() + dz), castData);
-            }
-        }
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dy = -radius + 1; dy <= radius - 1; dy++) {
-                checkPos(level, cursor.set(center.getX() + dx, center.getY() + dy, center.getZ() + radius), castData);
-                checkPos(level, cursor.set(center.getX() + dx, center.getY() + dy, center.getZ() - radius), castData);
-            }
-        }
-        for (int dy = -radius + 1; dy <= radius - 1; dy++) {
-            for (int dz = -radius + 1; dz <= radius - 1; dz++) {
-                checkPos(level, cursor.set(center.getX() + radius, center.getY() + dy, center.getZ() + dz), castData);
-                checkPos(level, cursor.set(center.getX() - radius, center.getY() + dy, center.getZ() + dz), castData);
-            }
-        }
+        CubeShell.visitUntilDone(center, radius, radius, cursor -> {
+            checkPos(level, cursor, castData);
+            return !castData.isFull();
+        });
     }
 
     private static void checkPos(ServerLevel level, BlockPos.MutableBlockPos cursor, TremorSenseCastData castData) {

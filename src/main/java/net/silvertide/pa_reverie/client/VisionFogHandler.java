@@ -13,7 +13,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.silvertide.pa_reverie.PAReverie;
-import net.silvertide.pa_reverie.effect.DeepSightEffect;
 import net.silvertide.pa_reverie.registry.ReverieEffects;
 
 @EventBusSubscriber(modid = PAReverie.MOD_ID, value = Dist.CLIENT)
@@ -69,7 +68,8 @@ public final class VisionFogHandler {
         if (event.getCamera().getFluidInCamera() != FogType.WATER) {
             return false;
         }
-        int amplifier = activeAmplifier(localPlayer, ReverieEffects.FATHOMS_EYE, FATHOMS_EYE_FOG_FAR_BY_AMPLIFIER.length);
+        int amplifier = activeAmplifier(localPlayer, ReverieEffects.FATHOMS_EYE,
+                FATHOMS_EYE_FOG_FAR_BY_AMPLIFIER.length);
         if (amplifier == NOT_ACTIVE) {
             return false;
         }
@@ -79,7 +79,7 @@ public final class VisionFogHandler {
 
     private static int activeDeepSightAmplifier(Player localPlayer) {
         MobEffectInstance effect = localPlayer.getEffect(ReverieEffects.DEEP_SIGHT);
-        if (effect == null || !DeepSightEffect.isSufficientlyUnderground(localPlayer.level(), localPlayer)) {
+        if (effect == null || !VisionEffectClientCache.isDeepSightGateOpen()) {
             return NOT_ACTIVE;
         }
         return Math.max(0, effect.getAmplifier());

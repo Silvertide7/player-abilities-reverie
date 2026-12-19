@@ -42,7 +42,8 @@ public final class DeepsightAbility extends HarvestAbility {
     public void onUseReleased(ServerPlayer player, int level) {
         if (DeepSightEffect.isSufficientlyUnderground(player.level(), player)) {
             player.addEffect(new MobEffectInstance(ReverieEffects.DEEP_SIGHT,
-                    byLevel(level, LEVEL_1_DURATION_SECONDS, LEVEL_2_DURATION_SECONDS, LEVEL_3_DURATION_SECONDS) * TICKS_PER_SECOND,
+                    byLevel(level, LEVEL_1_DURATION_SECONDS, LEVEL_2_DURATION_SECONDS, LEVEL_3_DURATION_SECONDS)
+                            * TICKS_PER_SECOND,
                     level - 1, false, false, true));
         }
     }

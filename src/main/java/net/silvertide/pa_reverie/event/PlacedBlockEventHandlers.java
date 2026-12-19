@@ -2,6 +2,8 @@ package net.silvertide.pa_reverie.event;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.piston.PistonStructureResolver;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -60,8 +62,18 @@ public final class PlacedBlockEventHandlers {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void notePlacedBlocksAPistonMayMove(PistonEvent.Pre event) {
-        if (event.getLevel() instanceof ServerLevel level) {
-            PlacedBlocks.notePlacedBlocksAPistonMayMove(level, event.getPos());
+        if (!(event.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+        if (!event.getPistonMoveType().isExtend) {
+            if (level.getBlockState(event.getPos()).is(Blocks.STICKY_PISTON)) {
+                PlacedBlocks.notePlacedBlocksAStickyPistonMayPull(level, event.getPos());
+            }
+            return;
+        }
+        PistonStructureResolver structure = event.getStructureHelper();
+        if (structure != null && structure.resolve()) {
+            PlacedBlocks.notePlacedBlocksAPistonWillMove(level, structure.getToPush());
         }
     }
 

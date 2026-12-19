@@ -28,7 +28,8 @@ public record HunterHighlightPacket(
 
     public static final StreamCodec<RegistryFriendlyByteBuf, HunterHighlightPacket> STREAM_CODEC =
             StreamCodec.composite(
-                    ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(MAX_ENCODED_ENTITIES)), HunterHighlightPacket::entityIds,
+                    ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(MAX_ENCODED_ENTITIES)),
+                            HunterHighlightPacket::entityIds,
                     ByteBufCodecs.VAR_INT, HunterHighlightPacket::durationTicks,
                     HunterHighlightPacket::new
             );

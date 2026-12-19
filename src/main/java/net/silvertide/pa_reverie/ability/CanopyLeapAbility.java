@@ -20,6 +20,7 @@ import net.silvertide.player_abilities.api.AbilityUseType;
 public final class CanopyLeapAbility extends HarvestAbility {
     private static final int[] COOLDOWN_SECONDS_BY_LEVEL = {240, 180, 120};
     private static final int LANDING_CLEARANCE_BLOCKS = 4;
+    private static final int LANDING_HEIGHT_ABOVE_CANOPY = 3;
     private static final int COOLDOWN_TICKS_SHAVED_PER_HAND_BROKEN_LOG = TICKS_PER_SECOND;
 
     @Override
@@ -51,6 +52,9 @@ public final class CanopyLeapAbility extends HarvestAbility {
 
     @Override
     public boolean canUse(ServerPlayer player, int level) {
+        if (isAlreadyBeingUsedBy(player) && AbilityAPI.getUseData(player) instanceof Vec3 destination) {
+            return hasClearLandingAbove(player, BlockPos.containing(destination).below(LANDING_HEIGHT_ABOVE_CANOPY));
+        }
         BlockPos treeHit = raycastTree(player, level);
         if (treeHit == null) {
             AbilityAPI.setUseData(player, "message.pa_reverie.canopy_leap_no_tree");
@@ -64,13 +68,24 @@ public final class CanopyLeapAbility extends HarvestAbility {
             return false;
         }
         BlockPos top = canopyTop.top();
+        if (!hasClearLandingAbove(player, top)) {
+            AbilityAPI.setUseData(player, "message.pa_reverie.canopy_leap_no_landing");
+            return false;
+        }
+        AbilityAPI.setUseData(player,
+                new Vec3(top.getX() + 0.5, top.getY() + LANDING_HEIGHT_ABOVE_CANOPY, top.getZ() + 0.5));
+        return true;
+    }
+
+    private static boolean hasClearLandingAbove(ServerPlayer player, BlockPos canopyTop) {
+        if (player.serverLevel().getBlockState(canopyTop).isAir()) {
+            return false;
+        }
         for (int clearance = 1; clearance <= LANDING_CLEARANCE_BLOCKS; clearance++) {
-            if (!player.serverLevel().getBlockState(top.above(clearance)).isAir()) {
-                AbilityAPI.setUseData(player, "message.pa_reverie.canopy_leap_no_landing");
+            if (!player.serverLevel().getBlockState(canopyTop.above(clearance)).isAir()) {
                 return false;
             }
         }
-        AbilityAPI.setUseData(player, new Vec3(top.getX() + 0.5, top.getY() + 3, top.getZ() + 0.5));
         return true;
     }
 

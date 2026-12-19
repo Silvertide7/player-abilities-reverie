@@ -10,6 +10,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.silvertide.pa_reverie.PAReverie;
 import net.silvertide.pa_reverie.support.AbilityPower;
+import net.silvertide.player_abilities.api.AbilityAPI;
 import net.silvertide.player_abilities.api.ActiveAbility;
 
 public abstract class HarvestAbility extends ActiveAbility {
@@ -28,6 +29,10 @@ public abstract class HarvestAbility extends ActiveAbility {
         BlockHitResult hit = player.level().clip(new ClipContext(eyePosition, reachEnd,
                 ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
         return hit.getType() == HitResult.Type.BLOCK ? hit.getBlockPos() : null;
+    }
+
+    protected boolean isAlreadyBeingUsedBy(ServerPlayer player) {
+        return AbilityAPI.getActiveUse(player).filter(use -> use.getAbility() == this).isPresent();
     }
 
     @Override

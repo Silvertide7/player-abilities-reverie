@@ -64,7 +64,8 @@ public class CascadeJob {
         if (spellLevel >= 3) {
             int[][] combined = new int[HORIZONTAL_DIAGONAL_OFFSETS.length + VERTICAL_EDGE_DIAGONAL_OFFSETS.length][];
             System.arraycopy(HORIZONTAL_DIAGONAL_OFFSETS, 0, combined, 0, HORIZONTAL_DIAGONAL_OFFSETS.length);
-            System.arraycopy(VERTICAL_EDGE_DIAGONAL_OFFSETS, 0, combined, HORIZONTAL_DIAGONAL_OFFSETS.length, VERTICAL_EDGE_DIAGONAL_OFFSETS.length);
+            System.arraycopy(VERTICAL_EDGE_DIAGONAL_OFFSETS, 0, combined, HORIZONTAL_DIAGONAL_OFFSETS.length,
+                    VERTICAL_EDGE_DIAGONAL_OFFSETS.length);
             return combined;
         }
         if (spellLevel >= 2) {

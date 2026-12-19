@@ -10,6 +10,8 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.silvertide.pa_reverie.config.ServerConfigs;
 import net.silvertide.pa_reverie.support.PlacedBlocks;
+import net.silvertide.pa_reverie.support.PlayerBlockBreaker;
+import net.silvertide.pa_reverie.support.TimberJob;
 import net.silvertide.player_abilities.api.Ability;
 import net.silvertide.player_abilities.api.AbilityAPI;
 import net.silvertide.player_abilities.api.AbilityResourceAmount;
@@ -17,7 +19,6 @@ import net.silvertide.player_abilities.api.AbilityResourceCost;
 import net.silvertide.player_abilities.api.PassiveAbility;
 
 import java.util.List;
-import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 public final class MomentumBountyAbility extends PassiveAbility {
@@ -26,14 +27,12 @@ public final class MomentumBountyAbility extends PassiveAbility {
     private final TagKey<Item> toolTag;
     private final TagKey<Block> bountifulBlockTag;
     private final Supplier<? extends Ability> meterHolder;
-    private final BooleanSupplier isAnotherAbilityBreakingBlocks;
 
     public MomentumBountyAbility(TagKey<Item> toolTag, TagKey<Block> bountifulBlockTag,
-                                 Supplier<? extends Ability> meterHolder, BooleanSupplier isAnotherAbilityBreakingBlocks) {
+                                 Supplier<? extends Ability> meterHolder) {
         this.toolTag = toolTag;
         this.bountifulBlockTag = bountifulBlockTag;
         this.meterHolder = meterHolder;
-        this.isAnotherAbilityBreakingBlocks = isAnotherAbilityBreakingBlocks;
     }
 
     @Override
@@ -64,10 +63,13 @@ public final class MomentumBountyAbility extends PassiveAbility {
 
     private double extraDropChance(ServerPlayer player, int level) {
         if (level >= MAX_LEVEL) {
+            if (TimberJob.isFellingWaveInProgress()) {
+                return 0.0;
+            }
             return Math.min(1.0, ServerConfigs.BOUNTIFUL_CUT_CHANCE_PER_STACK_LEVEL_2.get()
                     * AbilityAPI.getResourceValue(player, meterHolder.get()));
         }
-        boolean choppedByHandAtFullMeter = !isAnotherAbilityBreakingBlocks.getAsBoolean()
+        boolean choppedByHandAtFullMeter = !PlayerBlockBreaker.isAbilityBreakInProgress()
                 && AbilityAPI.meetsResourceCost(player,
                 new AbilityResourceCost(meterHolder.get(), AbilityResourceAmount.FULL, AbilityResourceAmount.NONE));
         return choppedByHandAtFullMeter ? ServerConfigs.BOUNTIFUL_CUT_CHANCE_AT_FULL_LEVEL_1.get() : 0.0;

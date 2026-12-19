@@ -31,7 +31,6 @@ public final class BoreDig {
     private static final double DISC_SAMPLE_SPACING = 0.5;
     private static final int CROUCHING_BLOCKS_PER_TICK = 2;
     private static final int DIGGING_TICKS_PER_DURABILITY = 5;
-    private static final float FOOD_EXHAUSTION_PER_BLOCK = 0.005f;
     private static final float DRILL_SOUND_VOLUME = 0.6f;
     private static final double LOOK_DOWN_STEEPNESS_THAT_CUTS_BELOW_THE_FEET = 0.5;
 
@@ -82,13 +81,13 @@ public final class BoreDig {
                 finish();
                 return;
             }
-            if (PlayerBlockBreaker.breakAndDeliverDrops(player, level, pos, state, deliversToInventory)) {
+            if (PlayerBlockBreaker.destroyAsPlayerSparingTheTool(player, pos, deliversToInventory)) {
                 budgetLeft -= cost;
                 blocksBroken++;
             }
         }
         if (blocksBroken > 0) {
-            wearPickaxeTirePlayerAndSound(blocksBroken);
+            wearPickaxeAndSound();
         }
         crackTheNextBlocks(cut);
     }
@@ -188,8 +187,7 @@ public final class BoreDig {
         return !above.equals(pos.above()) && !level.getFluidState(above).isEmpty();
     }
 
-    private void wearPickaxeTirePlayerAndSound(int blocksBroken) {
-        player.causeFoodExhaustion(FOOD_EXHAUSTION_PER_BLOCK * blocksBroken);
+    private void wearPickaxeAndSound() {
         if (ticksSpentDigging++ % DIGGING_TICKS_PER_DURABILITY != 0) {
             return;
         }

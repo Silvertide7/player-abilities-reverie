@@ -4,14 +4,13 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.CocoaBlock;
 import net.minecraft.world.level.block.CropBlock;
-import net.minecraft.world.level.block.NetherWartBlock;
-import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.silvertide.pa_reverie.PAReverie;
+
+import java.util.Collections;
 
 public final class CropTargeting {
 
@@ -55,19 +54,9 @@ public final class CropTargeting {
         if (block instanceof CropBlock crop) {
             return crop.isMaxAge(state);
         }
-        if (block instanceof SweetBerryBushBlock) {
-            return state.getValue(SweetBerryBushBlock.AGE) >= 3;
-        }
-        if (block instanceof CocoaBlock) {
-            return state.getValue(CocoaBlock.AGE) >= 2;
-        }
-        if (block instanceof NetherWartBlock) {
-            return state.getValue(NetherWartBlock.AGE) >= 3;
-        }
         for (IntegerProperty ageProperty : KNOWN_AGE_PROPERTIES) {
             if (state.hasProperty(ageProperty)) {
-                int maxAge = ageProperty.getPossibleValues().stream().max(Integer::compareTo).orElse(0);
-                return state.getValue(ageProperty) >= maxAge;
+                return state.getValue(ageProperty) >= Collections.max(ageProperty.getPossibleValues());
             }
         }
         return false;

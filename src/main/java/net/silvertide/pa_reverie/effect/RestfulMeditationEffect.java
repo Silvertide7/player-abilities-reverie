@@ -6,19 +6,12 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.Vec3;
 
-import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
-public class RestfulMeditationEffect extends MobEffect {
+public final class RestfulMeditationEffect extends MobEffect {
 
-    private static final Map<UUID, Vec3> LOCKED_POSITIONS = new ConcurrentHashMap<>();
-
-    public static final double MOVEMENT_THRESHOLD_SQR = 0.5 * 0.5;
-
-    private static final int POSITION_CHECK_INTERVAL_TICKS = 10;
+    private static final MovementLock MOVEMENT_LOCK = new MovementLock();
 
     private static final int[] HEAL_INTERVAL_TICKS_BY_AMPLIFIER = { 40, 30, 20 };
     private static final int[] FOOD_INTERVAL_TICKS_BY_AMPLIFIER = { 60, 45, 30 };
@@ -36,15 +29,15 @@ public class RestfulMeditationEffect extends MobEffect {
     }
 
     public static void lockPositionFor(LivingEntity entity) {
-        LOCKED_POSITIONS.put(entity.getUUID(), entity.position());
+        MOVEMENT_LOCK.lockWhereItStands(entity);
     }
 
     public static void cleanupOnLogout(UUID playerId) {
-        LOCKED_POSITIONS.remove(playerId);
+        MOVEMENT_LOCK.release(playerId);
     }
 
     public static void clearLockFor(LivingEntity entity) {
-        LOCKED_POSITIONS.remove(entity.getUUID());
+        MOVEMENT_LOCK.release(entity.getUUID());
     }
 
     @Override
@@ -57,14 +50,8 @@ public class RestfulMeditationEffect extends MobEffect {
         if (entity.level().isClientSide) {
             return true;
         }
-        if (entity.tickCount % POSITION_CHECK_INTERVAL_TICKS == 0) {
-            Vec3 lockedPosition = LOCKED_POSITIONS.get(entity.getUUID());
-            if (lockedPosition == null) {
-                return false;
-            }
-            if (lockedPosition.distanceToSqr(entity.position()) > MOVEMENT_THRESHOLD_SQR) {
-                return false;
-            }
+        if (MOVEMENT_LOCK.hasMovedAway(entity)) {
+            return false;
         }
 
         int healInterval = intervalForAmplifier(HEAL_INTERVAL_TICKS_BY_AMPLIFIER, amplifier);
@@ -85,7 +72,7 @@ public class RestfulMeditationEffect extends MobEffect {
     }
 
     public static void onMeditationEnded(LivingEntity entity) {
-        LOCKED_POSITIONS.remove(entity.getUUID());
+        MOVEMENT_LOCK.release(entity.getUUID());
         entity.level().playSound(
                 null,
                 entity.getX(), entity.getY(), entity.getZ(),

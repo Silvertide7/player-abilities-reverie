@@ -29,7 +29,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 public final class MomentumEchoAbility extends PassiveAbility {
@@ -45,17 +44,14 @@ public final class MomentumEchoAbility extends PassiveAbility {
     private final TagKey<Item> toolTag;
     private final TagKey<Block> echoingBlockTag;
     private final Supplier<? extends Ability> meterHolder;
-    private final BooleanSupplier isAnotherAbilityBreakingBlocks;
     private final Holder<Attribute> extraBonusLogChanceAttribute;
-    private boolean echoInProgress = false;
 
     public MomentumEchoAbility(TagKey<Item> toolTag, TagKey<Block> echoingBlockTag,
-                                Supplier<? extends Ability> meterHolder, BooleanSupplier isAnotherAbilityBreakingBlocks,
+                                Supplier<? extends Ability> meterHolder,
                                 Holder<Attribute> extraBonusLogChanceAttribute) {
         this.toolTag = toolTag;
         this.echoingBlockTag = echoingBlockTag;
         this.meterHolder = meterHolder;
-        this.isAnotherAbilityBreakingBlocks = isAnotherAbilityBreakingBlocks;
         this.extraBonusLogChanceAttribute = extraBonusLogChanceAttribute;
     }
 
@@ -69,19 +65,14 @@ public final class MomentumEchoAbility extends PassiveAbility {
         return 3;
     }
 
-    public boolean isEchoing() {
-        return echoInProgress;
-    }
-
     public void echoIfMeterFull(ServerPlayer player, BlockPos brokenPos, BlockState brokenState) {
         int level = AbilityAPI.getPassiveLevel(player, this);
-        if (echoInProgress
-                || level <= 0
+        if (level <= 0
                 || player.isCreative()
                 || !player.getMainHandItem().is(toolTag)
                 || !brokenState.is(echoingBlockTag)
                 || PlacedBlocks.isPlaced(player.serverLevel(), brokenPos)
-                || isAnotherAbilityBreakingBlocks.getAsBoolean()
+                || PlayerBlockBreaker.isAbilityBreakInProgress()
                 || !AbilityAPI.meetsResourceCost(player, requiredMeter())) {
             return;
         }
@@ -89,13 +80,8 @@ public final class MomentumEchoAbility extends PassiveAbility {
         if (echoCount <= 0) {
             return;
         }
-        echoInProgress = true;
-        try {
-            boolean deliverLogsToPlayer = level >= ServerConfigs.SPLIT_THE_GRAIN_DELIVER_LOGS_MIN_LEVEL.get();
-            echoUpward(player, brokenPos, brokenState.getBlock(), echoCount, deliverLogsToPlayer);
-        } finally {
-            echoInProgress = false;
-        }
+        boolean deliverLogsToPlayer = level >= ServerConfigs.SPLIT_THE_GRAIN_DELIVER_LOGS_MIN_LEVEL.get();
+        echoUpward(player, brokenPos, brokenState.getBlock(), echoCount, deliverLogsToPlayer);
     }
 
     private AbilityResourceCost requiredMeter() {
@@ -138,12 +124,14 @@ public final class MomentumEchoAbility extends PassiveAbility {
     private static Optional<BlockPos> nextLog(ServerLevel level, BlockPos from, Block logBlock, Set<BlockPos> visited) {
         return NEIGHBORS_HIGHEST_FIRST_STRAIGHT_UP_LEADING.stream()
                 .map(from::offset)
-                .filter(candidate -> !visited.contains(candidate) && level.getBlockState(candidate).is(logBlock))
+                .filter(candidate -> !visited.contains(candidate) && level.getBlockState(candidate).is(logBlock)
+                        && !PlacedBlocks.isPlaced(level, candidate))
                 .findFirst();
     }
 
     private static boolean isAxeTooWornToEcho(ItemStack axe) {
         return axe.isDamageableItem()
-                && axe.getMaxDamage() - axe.getDamageValue() <= DURABILITY_KEPT_FOR_THE_CHOP_IN_PROGRESS_AND_TO_SPARE_THE_AXE;
+                && axe.getMaxDamage() - axe.getDamageValue()
+                <= DURABILITY_KEPT_FOR_THE_CHOP_IN_PROGRESS_AND_TO_SPARE_THE_AXE;
     }
 }
