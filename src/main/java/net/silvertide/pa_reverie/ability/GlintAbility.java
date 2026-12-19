@@ -9,7 +9,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -18,8 +23,11 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.silvertide.pa_reverie.PAReverie;
+import net.silvertide.pa_reverie.compat.PmmoCompat;
 import net.silvertide.pa_reverie.config.ServerConfigs;
+import net.silvertide.pa_reverie.event.GlintChargedEvent;
 import net.silvertide.pa_reverie.event.GlintEndedEvent;
+import net.silvertide.pa_reverie.event.GlintFlareFadedEvent;
 import net.silvertide.pa_reverie.event.GlintLitEvent;
 import net.silvertide.pa_reverie.event.GlintStrikeEvent;
 import net.silvertide.pa_reverie.network.GlintPackets;
@@ -32,40 +40,64 @@ import net.silvertide.player_abilities.api.PassiveAbility;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 public final class GlintAbility extends PassiveAbility {
     public static final TagKey<Block> GLINT_ORES = TagKey.create(Registries.BLOCK, PAReverie.id("glint_ores"));
     public static final ResourceLocation SOURCE_OF_ROLLED_GLINTS = PAReverie.id("glint");
+    public static final int FIRST_TIER = 1;
+    public static final int HIGHEST_TIER_A_GLINT_SPAWNS_AT = 3;
+    public static final int HIGHEST_TIER = 5;
+    public static final int FABLED_TIER = 6;
     private static final int MAX_LEVEL = 3;
     private static final int GLINTS_WITHOUT_EXTRA_CAPACITY = 1;
+    private static final int TICKS_A_FLARE_STAYS_PAID_AFTER_IT_LOOKS_SETTLED = 4;
 
-    public record LitGlint(BlockPos pos, BlockState state, ResourceLocation source, int ticksLeft,
-                           int sameKindOresBrokenWhileLit) {
+    public record LitGlint(BlockPos pos, BlockState state, ResourceLocation source, int tier, int tierIfStruckNow,
+                           int ticksLeft, int flareTicksLeft, int sameKindOresBrokenWhileLit) {
     }
 
     private static final class LitOre {
         private final ResourceKey<Level> dimension;
         private final BlockPos pos;
         private final BlockState state;
-        private final long endGameTime;
+        private long endGameTime;
         private final ResourceLocation source;
+        private int tier;
+        private long flareEndGameTime;
+        private boolean chargedWhileFlaring;
         private int sameKindOresBrokenWhileLit;
 
         private LitOre(ResourceKey<Level> dimension, BlockPos pos, BlockState state, long endGameTime,
-                       ResourceLocation source) {
+                       ResourceLocation source, int tier) {
             this.dimension = dimension;
             this.pos = pos;
             this.state = state;
             this.endGameTime = endGameTime;
             this.source = source;
+            this.tier = tier;
+        }
+
+        private boolean isFlaringAt(long gameTime) {
+            return gameTime < flareEndGameTime;
+        }
+
+        private int tierPaidAt(long gameTime) {
+            if (!isFlaringAt(gameTime)) {
+                return tier;
+            }
+            int highestTierThisFlareCanReach = chargedWhileFlaring ? FABLED_TIER : HIGHEST_TIER;
+            return Math.min(highestTierThisFlareCanReach, tier + ServerConfigs.GLINT_FLARE_TIER_BONUS.get());
         }
     }
 
     private final Map<UUID, List<LitOre>> litOresByPlayerId = new HashMap<>();
+    private final Map<UUID, Double> pityByPlayerId = new HashMap<>();
 
     @Override
     public ResourceLocation getCategory() {
@@ -81,12 +113,16 @@ public final class GlintAbility extends PassiveAbility {
     public void onDeactivated(ServerPlayer player, int level) {
         List<LitOre> litOres = litOresByPlayerId.remove(player.getUUID());
         if (litOres != null) {
-            litOres.forEach(litOre -> endUnstruck(player, litOre));
+            litOres.forEach(litOre -> endUnstruck(player, litOre, GlintEndedEvent.Reason.GLINT_DEACTIVATED));
         }
     }
 
     public void forgetGlintsOfPlayerWhoLeftOrRespawned(ServerPlayer player) {
-        litOresByPlayerId.remove(player.getUUID());
+        pityByPlayerId.remove(player.getUUID());
+        List<LitOre> litOres = litOresByPlayerId.remove(player.getUUID());
+        if (litOres != null) {
+            litOres.forEach(litOre -> postEnded(player, litOre, GlintEndedEvent.Reason.PLAYER_LEFT));
+        }
     }
 
     public List<BlockPos> litOrePositions(ServerPlayer player) {
@@ -96,8 +132,11 @@ public final class GlintAbility extends PassiveAbility {
     public List<LitGlint> litGlints(ServerPlayer player) {
         long gameTime = player.serverLevel().getGameTime();
         return litOresByPlayerId.getOrDefault(player.getUUID(), List.of()).stream()
-                .map(litOre -> new LitGlint(litOre.pos, litOre.state, litOre.source,
-                        (int) Math.max(0, litOre.endGameTime - gameTime), litOre.sameKindOresBrokenWhileLit))
+                .map(litOre -> new LitGlint(litOre.pos, litOre.state, litOre.source, litOre.tier,
+                        litOre.tierPaidAt(gameTime),
+                        (int) Math.max(0, litOre.endGameTime - gameTime),
+                        (int) Math.max(0, litOre.flareEndGameTime - gameTime),
+                        litOre.sameKindOresBrokenWhileLit))
                 .toList();
     }
 
@@ -113,12 +152,72 @@ public final class GlintAbility extends PassiveAbility {
             return false;
         }
         litOres.remove(litOre);
-        endUnstruck(player, litOre);
+        endUnstruck(player, litOre, GlintEndedEvent.Reason.ENDED_BY_ABILITY);
+        return true;
+    }
+
+    public boolean addTicks(ServerPlayer player, BlockPos pos, int ticks) {
+        List<LitOre> litOres = litOresByPlayerId.get(player.getUUID());
+        LitOre litOre = litOres == null ? null : litOreAt(litOres, player.serverLevel().dimension(), pos);
+        if (litOre == null || ticks <= 0) {
+            return false;
+        }
+        litOre.endGameTime += ticks;
+        int ticksLeft = (int) (litOre.endGameTime - player.serverLevel().getGameTime());
+        PacketDistributor.sendToPlayer(player, new GlintPackets.Extended(litOre.pos, ticksLeft));
+        return true;
+    }
+
+    public boolean raiseTier(ServerPlayer player, BlockPos pos) {
+        List<LitOre> litOres = litOresByPlayerId.get(player.getUUID());
+        LitOre litOre = litOres == null ? null : litOreAt(litOres, player.serverLevel().dimension(), pos);
+        if (litOre == null || litOre.tier >= HIGHEST_TIER) {
+            return false;
+        }
+        litOre.tier++;
+        if (litOre.isFlaringAt(player.serverLevel().getGameTime())) {
+            litOre.chargedWhileFlaring = true;
+        }
+        PacketDistributor.sendToPlayer(player, new GlintPackets.Charged(litOre.pos, litOre.tier,
+                litOre.chargedWhileFlaring));
+        NeoForge.EVENT_BUS.post(new GlintChargedEvent(player, litOre.pos, litOre.state, litOre.source, litOre.tier,
+                litOre.tierPaidAt(player.serverLevel().getGameTime())));
         return true;
     }
 
     public boolean tryCreate(ServerPlayer player, BlockPos pos, int lifetimeTicks, ResourceLocation source) {
+        return tryCreate(player, pos, lifetimeTicks, source, false);
+    }
+
+    public boolean tryCreateFlare(ServerPlayer player, BlockPos pos, int lifetimeTicks, ResourceLocation source) {
+        return tryCreate(player, pos, lifetimeTicks, source, true);
+    }
+
+    public Optional<BlockPos> tryLightNearestInVein(ServerPlayer player, BlockPos fromPos, BlockState oreKind,
+                                                    int lifetimeTicks, ResourceLocation source) {
         Objects.requireNonNull(source, "source");
+        int level = AbilityAPI.getPassiveLevel(player, this);
+        ServerLevel serverLevel = player.serverLevel();
+        if (level <= 0 || lifetimeTicks <= 0 || !player.isAlive() || !serverLevel.isLoaded(fromPos)) {
+            return Optional.empty();
+        }
+        List<LitOre> litOres = litOresOf(player);
+        if (litOres.size() >= capacity(player)) {
+            return Optional.empty();
+        }
+        List<BlockPos> candidates = lightableOresInVein(serverLevel, litOres, fromPos, oreKind);
+        if (candidates.isEmpty()) {
+            return Optional.empty();
+        }
+        BlockPos litPos = randomNearest(candidates, fromPos, player.getRandom());
+        light(player, litOres, litPos, level, lifetimeTicks, source, FIRST_TIER, false);
+        return Optional.of(litPos);
+    }
+
+    private boolean tryCreate(ServerPlayer player, BlockPos pos, int lifetimeTicks, ResourceLocation source,
+                              boolean asFlare) {
+        Objects.requireNonNull(source, "source");
+        pos = pos.immutable();
         int level = AbilityAPI.getPassiveLevel(player, this);
         ServerLevel serverLevel = player.serverLevel();
         if (level <= 0 || lifetimeTicks <= 0 || !player.isAlive() || !serverLevel.isLoaded(pos)) {
@@ -128,80 +227,170 @@ public final class GlintAbility extends PassiveAbility {
         if (litOres.size() >= capacity(player) || !canLight(serverLevel, litOres, pos)) {
             return false;
         }
-        light(player, litOres, pos, level, lifetimeTicks, source);
+        light(player, litOres, pos, level, lifetimeTicks, source, FIRST_TIER, asFlare);
         return true;
     }
 
-    public void rollForGlintIfOreMinedByHand(ServerPlayer player, BlockPos minedPos, BlockState minedState) {
-        if (!isMiningGlintOreForItsDrops(player, minedState) || PlayerBlockBreaker.isAbilityBreakInProgress()) {
+    public void resolveGlintOreHarvest(BlockDropsEvent event) {
+        if (!(event.getBreaker() instanceof ServerPlayer player)
+                || player instanceof FakePlayer
+                || !event.getTool().is(ItemTags.PICKAXES)
+                || !event.getState().is(GLINT_ORES)
+                || PlacedBlocks.isPlaced(event.getLevel(), event.getPos())) {
             return;
         }
-        int level = AbilityAPI.getPassiveLevel(player, this);
-        ServerLevel serverLevel = player.serverLevel();
-        if (level <= 0 || PlacedBlocks.isPlaced(serverLevel, minedPos)) {
-            return;
+        boolean minedByHand = !PlayerBlockBreaker.isAbilityBreakInProgress();
+        List<LitOre> litOres = litOresByPlayerId.get(player.getUUID());
+        LitOre litOreMined = litOres == null ? null : litOreAt(litOres, event.getLevel().dimension(), event.getPos());
+        if (minedByHand && litOres != null) {
+            countBreakTowardOtherLitOresOfSameKind(litOres, litOreMined, event.getState());
         }
-        List<LitOre> litOres = litOresOf(player);
-        LitOre litOreBeingMined = litOreAt(litOres, serverLevel.dimension(), minedPos);
-        countBreakTowardOtherLitOresOfSameKind(litOres, litOreBeingMined, minedState);
-        if (litOreBeingMined == null) {
-            rollForGlintInVeinOf(player, level, litOres, minedPos, minedState);
+        if (litOreMined != null && isStillStrikeable(event, litOreMined)) {
+            strike(event, player, litOres, litOreMined, minedByHand);
+        } else if (litOreMined == null && minedByHand) {
+            int level = AbilityAPI.getPassiveLevel(player, this);
+            if (level > 0) {
+                rollForGlintInVeinOf(player, level, litOresOf(player), event.getPos(), event.getState());
+            }
         }
     }
 
-    private static void rollForGlintInVeinOf(ServerPlayer player, int level, List<LitOre> litOres,
-                                             BlockPos minedPos, BlockState minedState) {
-        if (litOres.size() >= capacity(player) || player.getRandom().nextDouble() >= chance(player, level)) {
+    private static boolean isStillStrikeable(BlockDropsEvent event, LitOre litOre) {
+        return event.getLevel().getGameTime() < litOre.endGameTime
+                && OreVeins.areSameKind(event.getState(), litOre.state);
+    }
+
+    private void rollForGlintInVeinOf(ServerPlayer player, int level, List<LitOre> litOres,
+                                      BlockPos minedPos, BlockState minedState) {
+        if (litOres.size() >= capacity(player)) {
             return;
         }
         ServerLevel serverLevel = player.serverLevel();
-        List<BlockPos> candidates = OreVeins.oresOfSameKindConnectedTo(serverLevel, minedPos, minedState,
+        double pity = pityByPlayerId.getOrDefault(player.getUUID(), 0.0);
+        if (player.getRandom().nextDouble() >= chance(player, level) + pity) {
+            addPityIfTheVeinHadAnOreToLight(player, serverLevel, litOres, minedPos, minedState);
+            return;
+        }
+        List<BlockPos> candidates = lightableOresInVein(serverLevel, litOres, minedPos, minedState);
+        if (!candidates.isEmpty()) {
+            pityByPlayerId.remove(player.getUUID());
+            light(player, litOres, randomNearest(candidates, minedPos, player.getRandom()), level,
+                    lifetimeTicksOfRolledGlint(player, level), SOURCE_OF_ROLLED_GLINTS, rolledSpawnTier(player, level),
+                    false);
+        }
+    }
+
+    private void addPityIfTheVeinHadAnOreToLight(ServerPlayer player, ServerLevel serverLevel, List<LitOre> litOres,
+                                                 BlockPos minedPos, BlockState minedState) {
+        double pityPerMiss = player.getAttributeValue(ReverieAttributes.GLINT_PITY_PER_MISS);
+        if (pityPerMiss > 0 && !lightableOresInVein(serverLevel, litOres, minedPos, minedState).isEmpty()) {
+            pityByPlayerId.merge(player.getUUID(), pityPerMiss, Double::sum);
+        }
+    }
+
+    private static List<BlockPos> lightableOresInVein(ServerLevel serverLevel, List<LitOre> litOres,
+                                                      BlockPos fromPos, BlockState oreKind) {
+        return OreVeins.oresOfSameKindConnectedTo(serverLevel, fromPos, oreKind,
                         ServerConfigs.GLINT_MAX_VEIN_SCAN_BLOCKS.get()).stream()
                 .filter(candidate -> canLight(serverLevel, litOres, candidate))
                 .toList();
-        if (!candidates.isEmpty()) {
-            light(player, litOres, randomNearest(candidates, minedPos, player.getRandom()), level,
-                    lifetimeTicksOfRolledGlint(player, level), SOURCE_OF_ROLLED_GLINTS);
-        }
     }
 
-    public void strikeIfBreakerMinedTheirLitOre(BlockDropsEvent event) {
-        if (!(event.getBreaker() instanceof ServerPlayer player)
-                || player instanceof FakePlayer
-                || !event.getTool().is(ItemTags.PICKAXES)) {
-            return;
-        }
-        List<LitOre> litOres = litOresByPlayerId.get(player.getUUID());
-        if (litOres == null) {
-            return;
-        }
-        ServerLevel serverLevel = event.getLevel();
+    private void strike(BlockDropsEvent event, ServerPlayer player, List<LitOre> litOres, LitOre struck,
+                        boolean struckByHand) {
         BlockPos pos = event.getPos();
-        LitOre struck = litOreAt(litOres, serverLevel.dimension(), pos);
-        if (struck == null || !OreVeins.areSameKind(event.getState(), struck.state)) {
-            return;
-        }
         litOres.remove(struck);
-        boolean struckByHand = !PlayerBlockBreaker.isAbilityBreakInProgress();
+        long gameTime = event.getLevel().getGameTime();
+        boolean struckWhileFlaring = struck.isFlaringAt(gameTime);
+        int tierPaid = struck.tierPaidAt(gameTime);
+        Item oreBlockItem = event.getState().getBlock().asItem();
+        List<ItemEntity> dropsOtherThanTheOreBlockItself = event.getDrops().stream()
+                .filter(drop -> !drop.getItem().is(oreBlockItem))
+                .toList();
+        boolean breakDroppedStrikeableItems = !dropsOtherThanTheOreBlockItself.isEmpty();
+        List<ItemStack> strikeDrops = breakDroppedStrikeableItems
+                ? strikeDropsFor(event, player, tierPaid, oreBlockItem, dropsOtherThanTheOreBlockItself)
+                : new ArrayList<>();
         GlintStrikeEvent strike = new GlintStrikeEvent(player, pos, event.getState(),
                 AbilityAPI.getPassiveLevel(player, this),
                 struck.source,
+                tierPaid,
+                struckWhileFlaring,
                 struckByHand,
+                breakDroppedStrikeableItems,
                 struck.sameKindOresBrokenWhileLit,
-                extraCopiesOfDrops(player));
+                strikeDrops,
+                extraCopiesOfDrops(player),
+                ServerConfigs.GLINT_STRIKE_EXTRA_EXPERIENCE_PER_TIER.get() * tierPaid,
+                ServerConfigs.GLINT_STRIKE_EXTRA_PMMO_XP_FRACTION_PER_TIER.get() * tierPaid);
         NeoForge.EVENT_BUS.post(strike);
-        List<ItemEntity> dropsOtherThanTheOreBlockItself = event.getDrops().stream()
-                .filter(drop -> !drop.getItem().is(event.getState().getBlock().asItem()))
-                .toList();
-        for (int copy = 0; copy < strike.getExtraCopiesOfDrops(); copy++) {
-            dropsOtherThanTheOreBlockItself.forEach(drop -> event.getDrops().add(drop.copy()));
+        if (breakDroppedStrikeableItems) {
+            payOutStrike(event, player, strike, oreBlockItem, dropsOtherThanTheOreBlockItself);
         }
-        event.setDroppedExperience(Math.round(event.getDroppedExperience() * strike.getExperienceMultiplier()));
         sendEnded(player, pos, true);
         int levelAfterStrikeListeners = AbilityAPI.getPassiveLevel(player, this);
         if (struckByHand && levelAfterStrikeListeners > 0) {
             rollForGlintInVeinOf(player, levelAfterStrikeListeners, litOresOf(player), pos, event.getState());
         }
+    }
+
+    private static void payOutStrike(BlockDropsEvent event, ServerPlayer player, GlintStrikeEvent strike,
+                                     Item oreBlockItem, List<ItemEntity> dropsTheStrikeReplaces) {
+        event.getDrops().removeAll(dropsTheStrikeReplaces);
+        for (int copy = 0; copy <= strike.getExtraCopiesOfDrops(); copy++) {
+            for (ItemStack stack : strike.getDrops()) {
+                if (!stack.isEmpty() && !stack.is(oreBlockItem)) {
+                    addInFullStacks(event, stack);
+                }
+            }
+        }
+        event.setDroppedExperience(Math.round(event.getDroppedExperience() * strike.getExperienceMultiplier())
+                + strike.getExtraExperience());
+        PmmoCompat.awardBlockBreakXp(player, Map.of(event.getState().getBlock(), 1), strike.getExtraPmmoXpFraction());
+    }
+
+    private static void addInFullStacks(BlockDropsEvent event, ItemStack stack) {
+        int itemsLeft = stack.getCount();
+        while (itemsLeft > 0) {
+            int itemsInThisStack = Math.min(itemsLeft, stack.getMaxStackSize());
+            event.getDrops().add(itemEntityAt(event.getLevel(), event.getPos(), stack.copyWithCount(itemsInThisStack)));
+            itemsLeft -= itemsInThisStack;
+        }
+    }
+
+    private static List<ItemStack> strikeDropsFor(BlockDropsEvent event, ServerPlayer player, int tier,
+                                                  Item oreBlockItem, List<ItemEntity> originalDrops) {
+        int extraFortuneLevels = ServerConfigs.GLINT_STRIKE_EXTRA_FORTUNE_LEVELS_PER_TIER.get() * tier;
+        List<ItemStack> strikeDrops = new ArrayList<>(dropsRolledWithExtraFortune(event, player, extraFortuneLevels)
+                .stream()
+                .filter(stack -> !stack.is(oreBlockItem))
+                .toList());
+        if (strikeDrops.isEmpty()) {
+            originalDrops.forEach(drop -> strikeDrops.add(drop.getItem().copy()));
+        }
+        int minimumCountPerDrop = ServerConfigs.GLINT_STRIKE_MINIMUM_COUNT_PER_DROP.get();
+        strikeDrops.forEach(stack -> stack.setCount(Math.max(stack.getCount(), minimumCountPerDrop)));
+        return strikeDrops;
+    }
+
+    private static List<ItemStack> dropsRolledWithExtraFortune(BlockDropsEvent event, ServerPlayer player,
+                                                               int extraFortuneLevels) {
+        ItemStack luckierTool = event.getTool().copy();
+        event.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(Enchantments.FORTUNE)
+                .ifPresent(fortune -> luckierTool.enchant(fortune,
+                        EnchantmentHelper.getTagEnchantmentLevel(fortune, luckierTool) + extraFortuneLevels));
+        return Block.getDrops(event.getState(), event.getLevel(), event.getPos(), event.getBlockEntity(),
+                player, luckierTool);
+    }
+
+    private static ItemEntity itemEntityAt(ServerLevel level, BlockPos pos, ItemStack stack) {
+        ItemEntity itemEntity = new ItemEntity(level,
+                pos.getX() + 0.5 + level.random.triangle(0.0, 0.25),
+                pos.getY() + 0.5 - EntityType.ITEM.getHeight() / 2.0 + level.random.triangle(0.0, 0.25),
+                pos.getZ() + 0.5 + level.random.triangle(0.0, 0.25),
+                stack);
+        itemEntity.setDefaultPickUpDelay();
+        return itemEntity;
     }
 
     public void endGlintsThatExpiredOrLostTheirOre(ServerPlayer player) {
@@ -210,23 +399,64 @@ public final class GlintAbility extends PassiveAbility {
             return;
         }
         ServerLevel serverLevel = player.serverLevel();
-        List<LitOre> ended = litOres.stream().filter(litOre -> !isStillLit(player, serverLevel, litOre)).toList();
-        litOres.removeAll(ended);
-        ended.forEach(litOre -> endUnstruck(player, litOre));
+        long gameTime = serverLevel.getGameTime();
+        Map<LitOre, GlintEndedEvent.Reason> ended = null;
+        List<LitOre> fadedFlares = null;
+        for (LitOre litOre : litOres) {
+            GlintEndedEvent.Reason endReason = reasonItEnds(player, serverLevel, litOre);
+            if (endReason != null) {
+                ended = ended == null ? new LinkedHashMap<>() : ended;
+                ended.put(litOre, endReason);
+            } else if (litOre.flareEndGameTime > 0 && !litOre.isFlaringAt(gameTime)) {
+                fadedFlares = fadedFlares == null ? new ArrayList<>() : fadedFlares;
+                fadedFlares.add(litOre);
+            }
+        }
+        if (ended != null) {
+            litOres.removeAll(ended.keySet());
+            ended.forEach((litOre, endReason) -> endUnstruck(player, litOre, endReason));
+        }
+        if (fadedFlares != null) {
+            settleFadedFlares(player, litOres, fadedFlares);
+        }
     }
 
-    private static boolean isStillLit(ServerPlayer player, ServerLevel serverLevel, LitOre litOre) {
-        return player.isAlive()
-                && litOre.dimension == serverLevel.dimension()
-                && serverLevel.getGameTime() < litOre.endGameTime
-                && serverLevel.isLoaded(litOre.pos)
-                && OreVeins.areSameKind(serverLevel.getBlockState(litOre.pos), litOre.state);
+    private void settleFadedFlares(ServerPlayer player, List<LitOre> litOres, List<LitOre> fadedFlares) {
+        for (LitOre fadedFlare : fadedFlares) {
+            if (litOresByPlayerId.get(player.getUUID()) != litOres || !litOres.contains(fadedFlare)) {
+                continue;
+            }
+            fadedFlare.flareEndGameTime = 0;
+            NeoForge.EVENT_BUS.post(new GlintFlareFadedEvent(player, fadedFlare.pos, fadedFlare.state,
+                    fadedFlare.source, fadedFlare.tier));
+        }
     }
 
-    private static void endUnstruck(ServerPlayer player, LitOre litOre) {
+    private static GlintEndedEvent.Reason reasonItEnds(ServerPlayer player, ServerLevel serverLevel, LitOre litOre) {
+        if (!player.isAlive()) {
+            return GlintEndedEvent.Reason.PLAYER_DIED;
+        }
+        if (litOre.dimension != serverLevel.dimension()) {
+            return GlintEndedEvent.Reason.LEFT_THE_DIMENSION;
+        }
+        if (serverLevel.getGameTime() >= litOre.endGameTime) {
+            return GlintEndedEvent.Reason.EXPIRED;
+        }
+        if (!serverLevel.isLoaded(litOre.pos)
+                || !OreVeins.areSameKind(serverLevel.getBlockState(litOre.pos), litOre.state)) {
+            return GlintEndedEvent.Reason.ORE_LOST;
+        }
+        return null;
+    }
+
+    private static void endUnstruck(ServerPlayer player, LitOre litOre, GlintEndedEvent.Reason reason) {
         sendEnded(player, litOre.pos, false);
-        NeoForge.EVENT_BUS.post(new GlintEndedEvent(player, litOre.pos, litOre.state, litOre.source,
-                litOre.sameKindOresBrokenWhileLit));
+        postEnded(player, litOre, reason);
+    }
+
+    private static void postEnded(ServerPlayer player, LitOre litOre, GlintEndedEvent.Reason reason) {
+        NeoForge.EVENT_BUS.post(new GlintEndedEvent(player, litOre.pos, litOre.state, litOre.source, litOre.tier,
+                litOre.sameKindOresBrokenWhileLit, reason));
     }
 
     private List<LitOre> litOresOf(ServerPlayer player) {
@@ -251,13 +481,6 @@ public final class GlintAbility extends PassiveAbility {
         return null;
     }
 
-    private static boolean isMiningGlintOreForItsDrops(ServerPlayer player, BlockState minedState) {
-        return minedState.is(GLINT_ORES)
-                && !player.isCreative()
-                && player.getMainHandItem().is(ItemTags.PICKAXES)
-                && player.hasCorrectToolForDrops(minedState);
-    }
-
     private static boolean canLight(ServerLevel serverLevel, List<LitOre> litOres, BlockPos pos) {
         return serverLevel.getBlockState(pos).is(GLINT_ORES)
                 && !PlacedBlocks.isPlaced(serverLevel, pos)
@@ -265,12 +488,37 @@ public final class GlintAbility extends PassiveAbility {
     }
 
     private static void light(ServerPlayer player, List<LitOre> litOres, BlockPos pos, int level, int lifetimeTicks,
-                              ResourceLocation source) {
+                              ResourceLocation source, int tier, boolean asFlare) {
         ServerLevel serverLevel = player.serverLevel();
         BlockState state = serverLevel.getBlockState(pos);
-        litOres.add(new LitOre(serverLevel.dimension(), pos, state, serverLevel.getGameTime() + lifetimeTicks, source));
-        PacketDistributor.sendToPlayer(player, new GlintPackets.Lit(pos, lifetimeTicks, level, level >= MAX_LEVEL));
-        NeoForge.EVENT_BUS.post(new GlintLitEvent(player, pos, state, level, source, lifetimeTicks));
+        LitOre litOre = new LitOre(serverLevel.dimension(), pos, state, serverLevel.getGameTime() + lifetimeTicks,
+                source, tier);
+        boolean litAsFlare = asFlare
+                || player.getRandom().nextDouble() < player.getAttributeValue(ReverieAttributes.GLINT_FLARE_CHANCE);
+        int flareTicks = litAsFlare ? Math.min(lifetimeTicks, ServerConfigs.GLINT_FLARE_TICKS.get()) : 0;
+        if (flareTicks > 0) {
+            litOre.flareEndGameTime = serverLevel.getGameTime() + flareTicks
+                    + TICKS_A_FLARE_STAYS_PAID_AFTER_IT_LOOKS_SETTLED;
+        }
+        litOres.add(litOre);
+        PacketDistributor.sendToPlayer(player, new GlintPackets.Lit(pos, lifetimeTicks, tier, level >= MAX_LEVEL,
+                flareTicks, ServerConfigs.GLINT_FLARE_TIER_BONUS.get()));
+        NeoForge.EVENT_BUS.post(new GlintLitEvent(player, pos, state, level, source, tier, flareTicks > 0,
+                lifetimeTicks));
+    }
+
+    private static int rolledSpawnTier(ServerPlayer player, int level) {
+        double chanceToSpawnOneTierHigher = player.getAttributeValue(ReverieAttributes.GLINT_TIER_CHANCE)
+                + switch (level) {
+                    case 1 -> ServerConfigs.GLINT_HIGHER_TIER_CHANCE_LEVEL_1.get();
+                    case 2 -> ServerConfigs.GLINT_HIGHER_TIER_CHANCE_LEVEL_2.get();
+                    default -> ServerConfigs.GLINT_HIGHER_TIER_CHANCE_LEVEL_3.get();
+                };
+        int tier = FIRST_TIER;
+        while (tier < HIGHEST_TIER_A_GLINT_SPAWNS_AT && player.getRandom().nextDouble() < chanceToSpawnOneTierHigher) {
+            tier++;
+        }
+        return tier;
     }
 
     private static int lifetimeTicksOfRolledGlint(ServerPlayer player, int level) {
@@ -311,6 +559,6 @@ public final class GlintAbility extends PassiveAbility {
         double bonusCopies = player.getAttributeValue(ReverieAttributes.GLINT_YIELD);
         int wholeBonusCopies = (int) bonusCopies;
         int rolledBonusCopy = player.getRandom().nextDouble() < bonusCopies - wholeBonusCopies ? 1 : 0;
-        return ServerConfigs.GLINT_EXTRA_COPIES_PER_STRIKE.get() + wholeBonusCopies + rolledBonusCopy;
+        return wholeBonusCopies + rolledBonusCopy;
     }
 }

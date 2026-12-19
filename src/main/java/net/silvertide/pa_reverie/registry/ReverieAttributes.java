@@ -32,6 +32,9 @@ public final class ReverieAttributes {
     public static final Holder<Attribute> GLINT_YIELD = register("glint_yield", 8.0);
     public static final Holder<Attribute> GLINT_LIFETIME_SECONDS = register("glint_lifetime_seconds", 120.0);
     public static final Holder<Attribute> GLINT_CHANCE = register("glint_chance", 1.0);
+    public static final Holder<Attribute> GLINT_TIER_CHANCE = register("glint_tier_chance", 1.0);
+    public static final Holder<Attribute> GLINT_FLARE_CHANCE = register("glint_flare_chance", 1.0);
+    public static final Holder<Attribute> GLINT_PITY_PER_MISS = register("glint_pity_per_miss", 1.0);
 
     private ReverieAttributes() {
     }

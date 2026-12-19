@@ -12,19 +12,53 @@ public final class GlintPackets {
     private GlintPackets() {
     }
 
-    public record Lit(BlockPos pos, int lifetimeTicks, int glintLevel, boolean showsThroughWalls) implements CustomPacketPayload {
+    public record Lit(BlockPos pos, int lifetimeTicks, int tier, boolean showsThroughWalls, int flareTicks,
+                      int flareTierBonus) implements CustomPacketPayload {
         public static final CustomPacketPayload.Type<Lit> TYPE =
                 new CustomPacketPayload.Type<>(PAReverie.id("glint_lit"));
 
         public static final StreamCodec<ByteBuf, Lit> STREAM_CODEC = StreamCodec.composite(
                 BlockPos.STREAM_CODEC, Lit::pos,
                 ByteBufCodecs.VAR_INT, Lit::lifetimeTicks,
-                ByteBufCodecs.VAR_INT, Lit::glintLevel,
+                ByteBufCodecs.VAR_INT, Lit::tier,
                 ByteBufCodecs.BOOL, Lit::showsThroughWalls,
+                ByteBufCodecs.VAR_INT, Lit::flareTicks,
+                ByteBufCodecs.VAR_INT, Lit::flareTierBonus,
                 Lit::new);
 
         @Override
         public CustomPacketPayload.@NotNull Type<Lit> type() {
+            return TYPE;
+        }
+    }
+
+    public record Charged(BlockPos pos, int tier, boolean chargedWhileFlaring) implements CustomPacketPayload {
+        public static final CustomPacketPayload.Type<Charged> TYPE =
+                new CustomPacketPayload.Type<>(PAReverie.id("glint_charged"));
+
+        public static final StreamCodec<ByteBuf, Charged> STREAM_CODEC = StreamCodec.composite(
+                BlockPos.STREAM_CODEC, Charged::pos,
+                ByteBufCodecs.VAR_INT, Charged::tier,
+                ByteBufCodecs.BOOL, Charged::chargedWhileFlaring,
+                Charged::new);
+
+        @Override
+        public CustomPacketPayload.@NotNull Type<Charged> type() {
+            return TYPE;
+        }
+    }
+
+    public record Extended(BlockPos pos, int ticksLeft) implements CustomPacketPayload {
+        public static final CustomPacketPayload.Type<Extended> TYPE =
+                new CustomPacketPayload.Type<>(PAReverie.id("glint_extended"));
+
+        public static final StreamCodec<ByteBuf, Extended> STREAM_CODEC = StreamCodec.composite(
+                BlockPos.STREAM_CODEC, Extended::pos,
+                ByteBufCodecs.VAR_INT, Extended::ticksLeft,
+                Extended::new);
+
+        @Override
+        public CustomPacketPayload.@NotNull Type<Extended> type() {
             return TYPE;
         }
     }

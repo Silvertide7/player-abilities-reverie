@@ -12,15 +12,19 @@ public final class GlintLitEvent extends Event {
     private final BlockState state;
     private final int glintLevel;
     private final ResourceLocation source;
+    private final int tier;
+    private final boolean flare;
     private final int lifetimeTicks;
 
     public GlintLitEvent(ServerPlayer player, BlockPos pos, BlockState state, int glintLevel,
-                         ResourceLocation source, int lifetimeTicks) {
+                         ResourceLocation source, int tier, boolean flare, int lifetimeTicks) {
         this.player = player;
         this.pos = pos;
         this.state = state;
         this.glintLevel = glintLevel;
         this.source = source;
+        this.tier = tier;
+        this.flare = flare;
         this.lifetimeTicks = lifetimeTicks;
     }
 
@@ -34,6 +38,14 @@ public final class GlintLitEvent extends Event {
 
     public BlockState getState() {
         return state;
+    }
+
+    public int getTier() {
+        return tier;
+    }
+
+    public boolean isFlare() {
+        return flare;
     }
 
     public int getGlintLevel() {

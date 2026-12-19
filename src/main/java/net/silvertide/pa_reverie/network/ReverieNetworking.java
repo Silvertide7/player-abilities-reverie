@@ -20,7 +20,7 @@ import org.jetbrains.annotations.NotNull;
 @EventBusSubscriber(modid = PAReverie.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
 public final class ReverieNetworking {
 
-    private static final String NETWORK_VERSION = "1";
+    private static final String NETWORK_VERSION = "2";
 
     private ReverieNetworking() {}
 
@@ -46,6 +46,16 @@ public final class ReverieNetworking {
                 GlintPackets.Lit.TYPE,
                 GlintPackets.Lit.STREAM_CODEC,
                 ClientGlintHandler::handleLit
+        );
+        registrar.playToClient(
+                GlintPackets.Charged.TYPE,
+                GlintPackets.Charged.STREAM_CODEC,
+                ClientGlintHandler::handleCharged
+        );
+        registrar.playToClient(
+                GlintPackets.Extended.TYPE,
+                GlintPackets.Extended.STREAM_CODEC,
+                ClientGlintHandler::handleExtended
         );
         registrar.playToClient(
                 GlintPackets.Ended.TYPE,

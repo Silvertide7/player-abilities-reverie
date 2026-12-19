@@ -10,6 +10,7 @@ import java.util.OptionalDouble;
 public abstract class ReverieHighlightRenderType extends RenderType {
 
     private static final int LINES_BUFFER_SIZE = 1536;
+    private static final int FLASH_BUFFER_SIZE = 1536;
     private static final double LINE_WIDTH = 3.0;
 
     private static final LayeringStateShard DEPTH_TEST_OFF_WHILE_DRAWING = new LayeringStateShard(
@@ -33,11 +34,51 @@ public abstract class ReverieHighlightRenderType extends RenderType {
                     .createCompositeState(false)
     );
 
+    private static final RenderType FLASH = create(
+            "reverie_highlight_flash",
+            DefaultVertexFormat.POSITION_COLOR,
+            VertexFormat.Mode.QUADS,
+            FLASH_BUFFER_SIZE,
+            false,
+            true,
+            CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setCullState(NO_CULL)
+                    .createCompositeState(false)
+    );
+
+    private static final RenderType FLASH_THROUGH_WALLS = create(
+            "reverie_highlight_flash_through_walls",
+            DefaultVertexFormat.POSITION_COLOR,
+            VertexFormat.Mode.QUADS,
+            FLASH_BUFFER_SIZE,
+            false,
+            true,
+            CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setCullState(NO_CULL)
+                    .setDepthTestState(NO_DEPTH_TEST)
+                    .setLayeringState(DEPTH_TEST_OFF_WHILE_DRAWING)
+                    .createCompositeState(false)
+    );
+
     private ReverieHighlightRenderType(String name, VertexFormat format, VertexFormat.Mode mode, int bufferSize, boolean affectsCrumbling, boolean sortOnUpload, Runnable setupState, Runnable clearState) {
         super(name, format, mode, bufferSize, affectsCrumbling, sortOnUpload, setupState, clearState);
     }
 
     public static RenderType linesThroughWalls() {
         return LINES_THROUGH_WALLS;
+    }
+
+    public static RenderType flash() {
+        return FLASH;
+    }
+
+    public static RenderType flashThroughWalls() {
+        return FLASH_THROUGH_WALLS;
     }
 }

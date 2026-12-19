@@ -61,7 +61,15 @@ public final class ServerConfigs {
     public static final ModConfigSpec.IntValue GLINT_LIFETIME_SECONDS_LEVEL_1;
     public static final ModConfigSpec.IntValue GLINT_LIFETIME_SECONDS_LEVEL_2;
     public static final ModConfigSpec.IntValue GLINT_LIFETIME_SECONDS_LEVEL_3;
-    public static final ModConfigSpec.IntValue GLINT_EXTRA_COPIES_PER_STRIKE;
+    public static final ModConfigSpec.DoubleValue GLINT_HIGHER_TIER_CHANCE_LEVEL_1;
+    public static final ModConfigSpec.DoubleValue GLINT_HIGHER_TIER_CHANCE_LEVEL_2;
+    public static final ModConfigSpec.DoubleValue GLINT_HIGHER_TIER_CHANCE_LEVEL_3;
+    public static final ModConfigSpec.IntValue GLINT_FLARE_TICKS;
+    public static final ModConfigSpec.IntValue GLINT_FLARE_TIER_BONUS;
+    public static final ModConfigSpec.IntValue GLINT_STRIKE_EXTRA_FORTUNE_LEVELS_PER_TIER;
+    public static final ModConfigSpec.IntValue GLINT_STRIKE_MINIMUM_COUNT_PER_DROP;
+    public static final ModConfigSpec.IntValue GLINT_STRIKE_EXTRA_EXPERIENCE_PER_TIER;
+    public static final ModConfigSpec.DoubleValue GLINT_STRIKE_EXTRA_PMMO_XP_FRACTION_PER_TIER;
     public static final ModConfigSpec.IntValue GLINT_MAX_VEIN_SCAN_BLOCKS;
 
     static {
@@ -205,8 +213,39 @@ public final class ServerConfigs {
         GLINT_LIFETIME_SECONDS_LEVEL_2 = BUILDER.defineInRange("glintLifetimeSecondsLevel2", 15, 1, 600);
         GLINT_LIFETIME_SECONDS_LEVEL_3 = BUILDER.defineInRange("glintLifetimeSecondsLevel3", 15, 1, 600);
 
-        BUILDER.comment("Extra copies of its drops a glinting ore gives when struck, before pa_reverie:glint_yield.");
-        GLINT_EXTRA_COPIES_PER_STRIKE = BUILDER.defineInRange("glintExtraCopiesPerStrike", 1, 0, 16);
+        BUILDER.comment("Chance, from 0 to 1, that a glint rolled by the Glint ability spawns one tier higher,",
+                "at each ability level, before pa_reverie:glint_tier_chance. Rolled again for each tier, up to tier 3.");
+        GLINT_HIGHER_TIER_CHANCE_LEVEL_1 = BUILDER.defineInRange("glintHigherTierChanceLevel1",
+                0.05, 0.0, 1.0);
+        GLINT_HIGHER_TIER_CHANCE_LEVEL_2 = BUILDER.defineInRange("glintHigherTierChanceLevel2",
+                0.08, 0.0, 1.0);
+        GLINT_HIGHER_TIER_CHANCE_LEVEL_3 = BUILDER.defineInRange("glintHigherTierChanceLevel3",
+                0.12, 0.0, 1.0);
+
+        BUILDER.comment("Ticks a flare lasts before it settles into an ordinary glint. Flares come only from",
+                "pa_reverie:glint_flare_chance.");
+        GLINT_FLARE_TICKS = BUILDER.defineInRange("glintFlareTicks", 40, 1, 1200);
+
+        BUILDER.comment("Tiers a flare counts above its own while it lasts, up to tier 5.");
+        GLINT_FLARE_TIER_BONUS = BUILDER.defineInRange("glintFlareTierBonus", 2, 0, 4);
+
+        BUILDER.comment("Fortune levels added to the pickaxe for each tier of a struck glint,",
+                "when its drops are rolled.");
+        GLINT_STRIKE_EXTRA_FORTUNE_LEVELS_PER_TIER = BUILDER.defineInRange("glintStrikeExtraFortuneLevelsPerTier",
+                1, 0, 10);
+
+        BUILDER.comment("Fewest items each drop of a struck ore gives, after the Fortune roll,",
+                "so a strike on an ore that drops one item gives at least this many.");
+        GLINT_STRIKE_MINIMUM_COUNT_PER_DROP = BUILDER.defineInRange("glintStrikeMinimumCountPerDrop", 2, 1, 64);
+
+        BUILDER.comment("Experience a strike drops on top of the ore's own, for each tier of the struck glint.");
+        GLINT_STRIKE_EXTRA_EXPERIENCE_PER_TIER = BUILDER.defineInRange("glintStrikeExtraExperiencePerTier",
+                3, 0, 1000);
+
+        BUILDER.comment("Extra Project MMO XP a strike gives for each tier of the struck glint, as a fraction",
+                "of the ore's own block-break XP. 1 doubles it at tier 1. Ignored without Project MMO.");
+        GLINT_STRIKE_EXTRA_PMMO_XP_FRACTION_PER_TIER = BUILDER.defineInRange("glintStrikeExtraPmmoXpFractionPerTier",
+                1.0, 0.0, 16.0);
 
         BUILDER.comment("Most connected ores of the same kind scanned around a mined ore when looking for one to glint.");
         GLINT_MAX_VEIN_SCAN_BLOCKS = BUILDER.defineInRange("glintMaxVeinScanBlocks", 32, 1, 256);
