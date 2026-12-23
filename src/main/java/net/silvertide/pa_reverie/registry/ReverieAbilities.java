@@ -20,6 +20,7 @@ import net.silvertide.pa_reverie.ability.ExcavateAbility;
 import net.silvertide.pa_reverie.ability.FathomsEyeAbility;
 import net.silvertide.pa_reverie.ability.FeastOfLifeAbility;
 import net.silvertide.pa_reverie.ability.GlintAbility;
+import net.silvertide.pa_reverie.ability.GritAbility;
 import net.silvertide.pa_reverie.ability.HeartOfTheVeinAbility;
 import net.silvertide.pa_reverie.ability.HuntersMarkAbility;
 import net.silvertide.pa_reverie.ability.LongReachAbility;
@@ -88,6 +89,8 @@ public final class ReverieAbilities {
             ABILITIES.register("feast_of_life", FeastOfLifeAbility::new);
     public static final DeferredHolder<Ability, GlintAbility> GLINT =
             ABILITIES.register("glint", GlintAbility::new);
+    public static final DeferredHolder<Ability, GritAbility> GRIT =
+            ABILITIES.register("grit", GritAbility::new);
     public static final DeferredHolder<Ability, BoreAbility> BORE =
             ABILITIES.register("bore", BoreAbility::new);
     public static final DeferredHolder<Ability, ShatterAbility> SHATTER =

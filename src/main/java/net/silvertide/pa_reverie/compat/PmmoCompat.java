@@ -26,6 +26,10 @@ public final class PmmoCompat {
     private PmmoCompat() {
     }
 
+    public static boolean isLoaded() {
+        return PMMO_LOADED;
+    }
+
     public static void clearVeinTargetAt(ServerPlayer player, BlockPos pos) {
         if (PMMO_LOADED) {
             Bridge.clearVeinTargetAt(player, pos);

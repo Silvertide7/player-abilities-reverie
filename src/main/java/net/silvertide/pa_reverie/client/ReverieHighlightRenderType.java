@@ -34,6 +34,22 @@ public abstract class ReverieHighlightRenderType extends RenderType {
                     .createCompositeState(false)
     );
 
+    private static final RenderType LINES_HIDDEN_BY_WALLS = create(
+            "reverie_highlight_lines_hidden_by_walls",
+            DefaultVertexFormat.POSITION_COLOR_NORMAL,
+            VertexFormat.Mode.LINES,
+            LINES_BUFFER_SIZE,
+            false,
+            false,
+            CompositeState.builder()
+                    .setShaderState(RENDERTYPE_LINES_SHADER)
+                    .setLineState(new LineStateShard(OptionalDouble.of(LINE_WIDTH)))
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setCullState(NO_CULL)
+                    .createCompositeState(false)
+    );
+
     private static final RenderType FLASH = create(
             "reverie_highlight_flash",
             DefaultVertexFormat.POSITION_COLOR,
@@ -73,6 +89,10 @@ public abstract class ReverieHighlightRenderType extends RenderType {
 
     public static RenderType linesThroughWalls() {
         return LINES_THROUGH_WALLS;
+    }
+
+    public static RenderType linesHiddenByWalls() {
+        return LINES_HIDDEN_BY_WALLS;
     }
 
     public static RenderType flash() {

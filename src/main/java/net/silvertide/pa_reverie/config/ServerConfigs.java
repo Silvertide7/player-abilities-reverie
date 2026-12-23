@@ -71,6 +71,32 @@ public final class ServerConfigs {
     public static final ModConfigSpec.IntValue GLINT_STRIKE_EXTRA_EXPERIENCE_PER_TIER;
     public static final ModConfigSpec.DoubleValue GLINT_STRIKE_EXTRA_PMMO_XP_FRACTION_PER_TIER;
     public static final ModConfigSpec.IntValue GLINT_MAX_VEIN_SCAN_BLOCKS;
+    public static final ModConfigSpec.IntValue GLINT_BONUS_ROLLS_AT_TIER_3;
+    public static final ModConfigSpec.IntValue GLINT_BONUS_ROLLS_AT_TIER_4;
+    public static final ModConfigSpec.IntValue GLINT_BONUS_ROLLS_AT_TIER_5;
+    public static final ModConfigSpec.IntValue GLINT_BONUS_ROLLS_AT_FABLED_TIER;
+    public static final ModConfigSpec.IntValue GLINT_BONUS_ROLLS_FOR_A_FLARE;
+    public static final ModConfigSpec.IntValue GLINT_BONUS_EXPERIENCE_BOTTLES_WEIGHT;
+    public static final ModConfigSpec.IntValue GLINT_BONUS_EXPERIENCE_BOTTLES_LOWEST_TIER;
+    public static final ModConfigSpec.IntValue GLINT_BONUS_WHETSTONE_WEIGHT;
+    public static final ModConfigSpec.IntValue GLINT_BONUS_WHETSTONE_LOWEST_TIER;
+    public static final ModConfigSpec.IntValue GLINT_BONUS_PMMO_SURGE_WEIGHT;
+    public static final ModConfigSpec.IntValue GLINT_BONUS_PMMO_SURGE_LOWEST_TIER;
+    public static final ModConfigSpec.IntValue GLINT_BONUS_MINERS_RUSH_WEIGHT;
+    public static final ModConfigSpec.IntValue GLINT_BONUS_MINERS_RUSH_LOWEST_TIER;
+    public static final ModConfigSpec.IntValue GLINT_BONUS_ORE_BLOOM_WEIGHT;
+    public static final ModConfigSpec.IntValue GLINT_BONUS_ORE_BLOOM_LOWEST_TIER;
+    public static final ModConfigSpec.IntValue GLINT_BONUS_ECHO_GLINT_WEIGHT;
+    public static final ModConfigSpec.IntValue GLINT_BONUS_ECHO_GLINT_LOWEST_TIER;
+    public static final ModConfigSpec.IntValue GLINT_BONUS_GEM_POCKET_WEIGHT;
+    public static final ModConfigSpec.IntValue GLINT_BONUS_GEM_POCKET_LOWEST_TIER;
+    public static final ModConfigSpec.IntValue GLINT_BONUS_MOST_EXPERIENCE_BOTTLES;
+    public static final ModConfigSpec.DoubleValue GLINT_BONUS_WHETSTONE_REPAIR_FRACTION;
+    public static final ModConfigSpec.DoubleValue GLINT_BONUS_PMMO_SURGE_FRACTION;
+    public static final ModConfigSpec.IntValue GLINT_BONUS_MINERS_RUSH_SECONDS;
+    public static final ModConfigSpec.IntValue GLINT_BONUS_MINERS_RUSH_HASTE_LEVEL;
+    public static final ModConfigSpec.IntValue GLINT_BONUS_ORE_BLOOM_RADIUS;
+    public static final ModConfigSpec.IntValue GLINT_BONUS_ORE_BLOOM_BLOCKS;
     public static final ModConfigSpec.IntValue BORE_COOLDOWN_SECONDS_LEVEL_1;
     public static final ModConfigSpec.IntValue BORE_COOLDOWN_SECONDS_LEVEL_2;
     public static final ModConfigSpec.IntValue BORE_COOLDOWN_SECONDS_LEVEL_3;
@@ -109,6 +135,13 @@ public final class ServerConfigs {
     public static final ModConfigSpec.IntValue SOUNDING_PULSES_LEVEL_1;
     public static final ModConfigSpec.IntValue SOUNDING_PULSES_LEVEL_2;
     public static final ModConfigSpec.IntValue SOUNDING_PULSES_LEVEL_3;
+    public static final ModConfigSpec.DoubleValue GRIT_PER_BLOCK_DUG;
+    public static final ModConfigSpec.DoubleValue GRIT_SURVEY_BONUS_PER_BLOCK_DUG;
+    public static final ModConfigSpec.IntValue GRIT_SURVEY_FEWEST_BLOCKS_FOR_BONUS;
+    public static final ModConfigSpec.IntValue GRIT_SURVEY_MOST_BLOCKS_LEVEL_1;
+    public static final ModConfigSpec.IntValue GRIT_SURVEY_MOST_BLOCKS_LEVEL_2;
+    public static final ModConfigSpec.IntValue GRIT_SURVEY_MOST_BLOCKS_LEVEL_3;
+    public static final ModConfigSpec.IntValue GRIT_SURVEY_MOST_BLOCKS_AWAY;
     public static final ModConfigSpec.IntValue HEART_OF_THE_VEIN_FEED_RADIUS_LEVEL_1;
     public static final ModConfigSpec.IntValue HEART_OF_THE_VEIN_FEED_RADIUS_LEVEL_2;
     public static final ModConfigSpec.IntValue HEART_OF_THE_VEIN_FEED_RADIUS_LEVEL_3;
@@ -300,6 +333,47 @@ public final class ServerConfigs {
 
         BUILDER.comment("Most connected ores of the same kind scanned around a mined ore when looking for one to glint.");
         GLINT_MAX_VEIN_SCAN_BLOCKS = BUILDER.defineInRange("glintMaxVeinScanBlocks", 32, 1, 256);
+
+        BUILDER.comment("Bonus rolls a strike gets by the tier it pays at, and extra rolls when it is struck while",
+                "flaring. Each roll picks one bonus by weight from the bonuses whose lowest tier the strike reaches,",
+                "so higher tiers can roll everything lower tiers can, plus more. A bonus can come up more than once.");
+        GLINT_BONUS_ROLLS_AT_TIER_3 = BUILDER.defineInRange("glintBonusRollsAtTier3", 1, 0, 16);
+        GLINT_BONUS_ROLLS_AT_TIER_4 = BUILDER.defineInRange("glintBonusRollsAtTier4", 1, 0, 16);
+        GLINT_BONUS_ROLLS_AT_TIER_5 = BUILDER.defineInRange("glintBonusRollsAtTier5", 2, 0, 16);
+        GLINT_BONUS_ROLLS_AT_FABLED_TIER = BUILDER.defineInRange("glintBonusRollsAtFabledTier", 3, 0, 16);
+        GLINT_BONUS_ROLLS_FOR_A_FLARE = BUILDER.defineInRange("glintBonusRollsForAFlare", 1, 0, 16);
+        BUILDER.comment("Each bonus's weight, and the lowest strike tier (1 to 6, 6 being Fabled) that can roll it.",
+                "Tiers 1 and 2 only roll when struck while flaring. The Project MMO surge is skipped without Project MMO.");
+        GLINT_BONUS_EXPERIENCE_BOTTLES_WEIGHT = BUILDER.defineInRange("glintBonusExperienceBottlesWeight", 30, 0, 1000);
+        GLINT_BONUS_EXPERIENCE_BOTTLES_LOWEST_TIER = BUILDER.defineInRange("glintBonusExperienceBottlesLowestTier", 3, 1, 6);
+        GLINT_BONUS_WHETSTONE_WEIGHT = BUILDER.defineInRange("glintBonusWhetstoneWeight", 25, 0, 1000);
+        GLINT_BONUS_WHETSTONE_LOWEST_TIER = BUILDER.defineInRange("glintBonusWhetstoneLowestTier", 3, 1, 6);
+        GLINT_BONUS_PMMO_SURGE_WEIGHT = BUILDER.defineInRange("glintBonusPmmoSurgeWeight", 25, 0, 1000);
+        GLINT_BONUS_PMMO_SURGE_LOWEST_TIER = BUILDER.defineInRange("glintBonusPmmoSurgeLowestTier", 4, 1, 6);
+        GLINT_BONUS_MINERS_RUSH_WEIGHT = BUILDER.defineInRange("glintBonusMinersRushWeight", 20, 0, 1000);
+        GLINT_BONUS_MINERS_RUSH_LOWEST_TIER = BUILDER.defineInRange("glintBonusMinersRushLowestTier", 4, 1, 6);
+        GLINT_BONUS_ORE_BLOOM_WEIGHT = BUILDER.defineInRange("glintBonusOreBloomWeight", 15, 0, 1000);
+        GLINT_BONUS_ORE_BLOOM_LOWEST_TIER = BUILDER.defineInRange("glintBonusOreBloomLowestTier", 5, 1, 6);
+        GLINT_BONUS_ECHO_GLINT_WEIGHT = BUILDER.defineInRange("glintBonusEchoGlintWeight", 15, 0, 1000);
+        GLINT_BONUS_ECHO_GLINT_LOWEST_TIER = BUILDER.defineInRange("glintBonusEchoGlintLowestTier", 5, 1, 6);
+        GLINT_BONUS_GEM_POCKET_WEIGHT = BUILDER.defineInRange("glintBonusGemPocketWeight", 10, 0, 1000);
+        GLINT_BONUS_GEM_POCKET_LOWEST_TIER = BUILDER.defineInRange("glintBonusGemPocketLowestTier", 6, 1, 6);
+        BUILDER.comment("Experience bottles: most bottles o' enchanting one bonus drops (at least 1).");
+        GLINT_BONUS_MOST_EXPERIENCE_BOTTLES = BUILDER.defineInRange("glintBonusMostExperienceBottles", 3, 1, 64);
+        BUILDER.comment("Whetstone: share of the pickaxe's full durability restored.");
+        GLINT_BONUS_WHETSTONE_REPAIR_FRACTION = BUILDER.defineInRange("glintBonusWhetstoneRepairFraction",
+                0.1, 0.0, 1.0);
+        BUILDER.comment("PMMO surge: extra Project MMO XP, as a share of the ore's own block-break XP.");
+        GLINT_BONUS_PMMO_SURGE_FRACTION = BUILDER.defineInRange("glintBonusPmmoSurgeFraction", 1.0, 0.0, 16.0);
+        BUILDER.comment("Miner's Rush: seconds of Haste, and its level (2 is Haste II).");
+        GLINT_BONUS_MINERS_RUSH_SECONDS = BUILDER.defineInRange("glintBonusMinersRushSeconds", 15, 1, 600);
+        GLINT_BONUS_MINERS_RUSH_HASTE_LEVEL = BUILDER.defineInRange("glintBonusMinersRushHasteLevel", 2, 1, 5);
+        BUILDER.comment("Ore bloom: turns up to this many blocks in #pa_reverie:ore_bloom_replaceable, within this",
+                "radius of the struck ore, into that ore.");
+        GLINT_BONUS_ORE_BLOOM_RADIUS = BUILDER.defineInRange("glintBonusOreBloomRadius", 2, 1, 8);
+        GLINT_BONUS_ORE_BLOOM_BLOCKS = BUILDER.defineInRange("glintBonusOreBloomBlocks", 2, 1, 32);
+        BUILDER.comment("Echo glint lights another ore of the vein at one tier below the strike. Gem pocket rolls the",
+                "loot table pa_reverie:gameplay/glint_gem_pocket.");
         BUILDER.pop();
 
         BUILDER.push("Player Abilities Reverie - Bore");
@@ -389,6 +463,21 @@ public final class ServerConfigs {
         SOUNDING_PULSES_LEVEL_1 = BUILDER.defineInRange("soundingPulsesLevel1", 1, 1, 20);
         SOUNDING_PULSES_LEVEL_2 = BUILDER.defineInRange("soundingPulsesLevel2", 2, 1, 20);
         SOUNDING_PULSES_LEVEL_3 = BUILDER.defineInRange("soundingPulsesLevel3", 3, 1, 20);
+        BUILDER.pop();
+
+        BUILDER.push("Player Abilities Reverie - Grit");
+        BUILDER.comment("Grit earned for each block in #pa_reverie:grit_blocks dug by hand with a shovel.");
+        GRIT_PER_BLOCK_DUG = BUILDER.defineInRange("gritPerBlockDug", 0.25, 0.0, 64.0);
+        BUILDER.comment("Clearing a survey pays this much extra Grit for each block of it you dug by hand.");
+        GRIT_SURVEY_BONUS_PER_BLOCK_DUG = BUILDER.defineInRange("gritSurveyBonusPerBlockDug", 0.25, 0.0, 64.0);
+        BUILDER.comment("Fewest blocks you must dig by hand in a survey for clearing it to pay a bonus.");
+        GRIT_SURVEY_FEWEST_BLOCKS_FOR_BONUS = BUILDER.defineInRange("gritSurveyFewestBlocksForBonus", 16, 1, 4096);
+        BUILDER.comment("The largest survey you can stake, in blocks (width x height x length), at each level.");
+        GRIT_SURVEY_MOST_BLOCKS_LEVEL_1 = BUILDER.defineInRange("gritSurveyMostBlocksLevel1", 128, 1, 4096);
+        GRIT_SURVEY_MOST_BLOCKS_LEVEL_2 = BUILDER.defineInRange("gritSurveyMostBlocksLevel2", 256, 1, 4096);
+        GRIT_SURVEY_MOST_BLOCKS_LEVEL_3 = BUILDER.defineInRange("gritSurveyMostBlocksLevel3", 512, 1, 4096);
+        BUILDER.comment("How far, in blocks, you can go from the nearest edge of your survey before it ends.");
+        GRIT_SURVEY_MOST_BLOCKS_AWAY = BUILDER.defineInRange("gritSurveyMostBlocksAway", 32, 1, 1024);
         BUILDER.pop();
 
         BUILDER.push("Player Abilities Reverie - Heart of the Vein");

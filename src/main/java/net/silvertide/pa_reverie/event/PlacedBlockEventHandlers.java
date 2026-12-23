@@ -2,12 +2,15 @@ package net.silvertide.pa_reverie.event;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.piston.PistonStructureResolver;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.level.PistonEvent;
@@ -61,13 +64,29 @@ public final class PlacedBlockEventHandlers {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void carryPlacedRecordIntoFall(EntityJoinLevelEvent event) {
+        if (!event.loadedFromDisk() && event.getLevel() instanceof ServerLevel level
+                && event.getEntity() instanceof FallingBlockEntity fallingBlock) {
+            PlacedBlocks.carryPlacedRecordIntoFall(level, fallingBlock);
+        }
+    }
+
+    @SubscribeEvent
+    public static void restorePlacedRecordWhereItLanded(EntityLeaveLevelEvent event) {
+        if (event.getLevel() instanceof ServerLevel level
+                && event.getEntity() instanceof FallingBlockEntity fallingBlock) {
+            PlacedBlocks.restorePlacedRecordWhereItLanded(level, fallingBlock);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void notePlacedBlocksAPistonMayMove(PistonEvent.Pre event) {
         if (!(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
         if (!event.getPistonMoveType().isExtend) {
             if (level.getBlockState(event.getPos()).is(Blocks.STICKY_PISTON)) {
-                PlacedBlocks.notePlacedBlocksAStickyPistonMayPull(level, event.getPos());
+                PlacedBlocks.notePlacedBlocksAStickyPistonMayPull(level, event.getPos(), event.getDirection());
             }
             return;
         }

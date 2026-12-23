@@ -33,6 +33,7 @@ import net.silvertide.pa_reverie.event.GlintLitEvent;
 import net.silvertide.pa_reverie.event.GlintStrikeEvent;
 import net.silvertide.pa_reverie.network.GlintPackets;
 import net.silvertide.pa_reverie.registry.ReverieAttributes;
+import net.silvertide.pa_reverie.support.GlintStrikeBonuses;
 import net.silvertide.pa_reverie.support.OreVeins;
 import net.silvertide.pa_reverie.support.PlacedBlocks;
 import net.silvertide.pa_reverie.support.PlayerBlockBreaker;
@@ -201,7 +202,7 @@ public final class GlintAbility extends PassiveAbility {
     }
 
     public Optional<BlockPos> tryLightNearestInVein(ServerPlayer player, BlockPos fromPos, BlockState oreKind,
-                                                    int lifetimeTicks, ResourceLocation source) {
+                                                    int lifetimeTicks, ResourceLocation source, int tier) {
         Objects.requireNonNull(source, "source");
         int level = AbilityAPI.getPassiveLevel(player, this);
         ServerLevel serverLevel = player.serverLevel();
@@ -217,7 +218,7 @@ public final class GlintAbility extends PassiveAbility {
             return Optional.empty();
         }
         BlockPos litPos = randomNearest(candidates, fromPos, player.getRandom());
-        light(player, litOres, litPos, level, lifetimeTicks, source, FIRST_TIER, false);
+        light(player, litOres, litPos, level, lifetimeTicks, source, Mth.clamp(tier, FIRST_TIER, HIGHEST_TIER), false);
         return Optional.of(litPos);
     }
 
@@ -329,9 +330,11 @@ public final class GlintAbility extends PassiveAbility {
                 strikeDrops,
                 extraCopiesOfDrops(player),
                 ServerConfigs.GLINT_STRIKE_EXTRA_EXPERIENCE_PER_TIER.get() * tierPaid,
-                ServerConfigs.GLINT_STRIKE_EXTRA_PMMO_XP_FRACTION_PER_TIER.get() * tierPaid);
+                ServerConfigs.GLINT_STRIKE_EXTRA_PMMO_XP_FRACTION_PER_TIER.get() * tierPaid,
+                bonusRollsFor(tierPaid, struckWhileFlaring));
         NeoForge.EVENT_BUS.post(strike);
         if (breakDroppedStrikeableItems) {
+            GlintStrikeBonuses.roll(event, player, strike);
             payOutStrike(event, player, strike, oreBlockItem, dropsOtherThanTheOreBlockItself);
         }
         sendEnded(player, pos, true);
@@ -339,6 +342,17 @@ public final class GlintAbility extends PassiveAbility {
         if (struckByHand && levelAfterStrikeListeners > 0) {
             rollForGlintInVeinOf(player, levelAfterStrikeListeners, litOresOf(player), pos, event.getState());
         }
+    }
+
+    private static int bonusRollsFor(int tierPaid, boolean struckWhileFlaring) {
+        int rollsForTier = switch (tierPaid) {
+            case 3 -> ServerConfigs.GLINT_BONUS_ROLLS_AT_TIER_3.get();
+            case 4 -> ServerConfigs.GLINT_BONUS_ROLLS_AT_TIER_4.get();
+            case HIGHEST_TIER -> ServerConfigs.GLINT_BONUS_ROLLS_AT_TIER_5.get();
+            case FABLED_TIER -> ServerConfigs.GLINT_BONUS_ROLLS_AT_FABLED_TIER.get();
+            default -> 0;
+        };
+        return rollsForTier + (struckWhileFlaring ? ServerConfigs.GLINT_BONUS_ROLLS_FOR_A_FLARE.get() : 0);
     }
 
     private static void payOutStrike(BlockDropsEvent event, ServerPlayer player, GlintStrikeEvent strike,

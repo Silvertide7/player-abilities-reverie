@@ -13,6 +13,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.silvertide.pa_reverie.PAReverie;
 import net.silvertide.pa_reverie.client.ClientGlintHandler;
 import net.silvertide.pa_reverie.client.ClientHunterHandler;
+import net.silvertide.pa_reverie.client.ClientSurveyHandler;
 import net.silvertide.pa_reverie.client.ClientTremorSenseHandler;
 import net.silvertide.pa_reverie.client.EscapeShaftClientGhostShaft;
 import org.jetbrains.annotations.NotNull;
@@ -61,6 +62,16 @@ public final class ReverieNetworking {
                 GlintPackets.Ended.TYPE,
                 GlintPackets.Ended.STREAM_CODEC,
                 ClientGlintHandler::handleEnded
+        );
+        registrar.playToClient(
+                SurveyPacket.TYPE,
+                SurveyPacket.STREAM_CODEC,
+                ClientSurveyHandler::handle
+        );
+        registrar.playToServer(
+                SurveyDepthPacket.TYPE,
+                SurveyDepthPacket.STREAM_CODEC,
+                SurveyDepthPacket::handle
         );
     }
 

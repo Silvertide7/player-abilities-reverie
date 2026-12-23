@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "#pa_reverie:glint_ores",
+    "#pa_reverie:grit_blocks",
     "#minecraft:logs"
   ]
 }

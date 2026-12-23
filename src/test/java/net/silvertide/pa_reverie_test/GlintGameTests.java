@@ -653,10 +653,12 @@ public final class GlintGameTests {
             helper.setBlock(NEIGHBOR_ORE_POS, Blocks.IRON_ORE);
             helper.setBlock(SECOND_NEIGHBOR_ORE_POS, Blocks.IRON_ORE);
             Optional<BlockPos> firstLit = glint().tryLightNearestInVein(player, helper.absolutePos(MINED_ORE_POS),
-                    Blocks.IRON_ORE.defaultBlockState(), LIFETIME_TICKS_CHOSEN_BY_CALLER, TEST_GLINT_SOURCE);
+                    Blocks.IRON_ORE.defaultBlockState(), LIFETIME_TICKS_CHOSEN_BY_CALLER, TEST_GLINT_SOURCE,
+                    GlintAbility.FIRST_TIER);
             helper.assertTrue(firstLit.equals(Optional.of(nearestOrePos)), "the nearest ore was not lit");
             helper.assertTrue(glint().tryLightNearestInVein(player, helper.absolutePos(MINED_ORE_POS),
-                            Blocks.IRON_ORE.defaultBlockState(), LIFETIME_TICKS_CHOSEN_BY_CALLER, TEST_GLINT_SOURCE)
+                            Blocks.IRON_ORE.defaultBlockState(), LIFETIME_TICKS_CHOSEN_BY_CALLER, TEST_GLINT_SOURCE,
+                            GlintAbility.FIRST_TIER)
                     .isEmpty(), "a second ore lit past capacity");
 
             int ticksLeftBefore = glint().litGlints(player).getFirst().ticksLeft();

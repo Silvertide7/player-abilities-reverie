@@ -7,6 +7,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -25,6 +27,7 @@ public final class PlacedBlocks {
     public static final TagKey<Block> TRACKS_PLACEMENT =
             TagKey.create(Registries.BLOCK, PAReverie.id("tracks_placement"));
 
+    private static final String FELL_FROM_A_PLACED_POSITION = PAReverie.MOD_ID + ":fell_from_a_placed_position";
     private static final Set<GlobalPos> positionsToForgetAtEndOfTickIfBlockIsGone = new HashSet<>();
     private static final int MOST_BLOCKS_AWAY_A_STICKY_PISTON_CAN_PULL_A_BLOCK = 14;
     private static final int CHUNKS_AROUND_A_PISTON_HOLDING_BLOCKS_IT_CAN_PULL = 1;
@@ -74,7 +77,30 @@ public final class PlacedBlocks {
         positionsToForgetAtEndOfTickIfBlockIsGone.clear();
     }
 
-    public static void notePlacedBlocksAStickyPistonMayPull(ServerLevel level, BlockPos pistonPos) {
+    public static void carryPlacedRecordIntoFall(ServerLevel level, FallingBlockEntity fallingBlock) {
+        BlockPos startPos = fallingBlock.blockPosition();
+        if (fallingBlock.getBlockState().is(TRACKS_PLACEMENT) && isPlaced(level, startPos)) {
+            forget(level, startPos);
+            fallingBlock.getPersistentData().putBoolean(FELL_FROM_A_PLACED_POSITION, true);
+        }
+    }
+
+    public static void restorePlacedRecordWhereItLanded(ServerLevel level, FallingBlockEntity fallingBlock) {
+        BlockPos landingPos = fallingBlock.blockPosition();
+        if (fallingBlock.getRemovalReason() == Entity.RemovalReason.DISCARDED
+                && fallingBlock.getPersistentData().getBoolean(FELL_FROM_A_PLACED_POSITION)
+                && level.getBlockState(landingPos).is(fallingBlock.getBlockState().getBlock())) {
+            remember(level, landingPos);
+        }
+    }
+
+    public static void notePlacedBlocksAStickyPistonMayPull(ServerLevel level, BlockPos pistonPos,
+                                                            Direction pistonFacing) {
+        BlockPos firstPulledPos = pistonPos.relative(pistonFacing, 2);
+        if (!level.getBlockState(firstPulledPos).isStickyBlock()) {
+            notePlacedBlocksAPistonWillMove(level, List.of(firstPulledPos));
+            return;
+        }
         List<BlockPos> placedBlocksNearby = new ArrayList<>();
         ChunkPos.rangeClosed(new ChunkPos(pistonPos), CHUNKS_AROUND_A_PISTON_HOLDING_BLOCKS_IT_CAN_PULL)
                 .filter(chunkPos -> level.hasChunk(chunkPos.x, chunkPos.z))

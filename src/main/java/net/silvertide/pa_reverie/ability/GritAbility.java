@@ -1,0 +1,124 @@
+package net.silvertide.pa_reverie.ability;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.silvertide.pa_reverie.PAReverie;
+import net.silvertide.pa_reverie.config.ServerConfigs;
+import net.silvertide.pa_reverie.support.PlacedBlocks;
+import net.silvertide.pa_reverie.support.PlayerBlockBreaker;
+import net.silvertide.pa_reverie.support.PlayerSurveys;
+import net.silvertide.player_abilities.api.AbilityAPI;
+import net.silvertide.player_abilities.api.AbilityResource;
+import net.silvertide.player_abilities.api.AbilityResourceColors;
+import net.silvertide.player_abilities.api.AbilityResourcePersistence;
+import net.silvertide.player_abilities.api.PassiveAbility;
+
+import java.util.Map;
+import java.util.Optional;
+import java.util.WeakHashMap;
+
+public final class GritAbility extends PassiveAbility {
+    public static final TagKey<Block> GRIT_BLOCKS = TagKey.create(Registries.BLOCK, PAReverie.id("grit_blocks"));
+    private static final int MAX_LEVEL = 3;
+    private static final int CAPACITY_LEVEL_1 = 64;
+    private static final int CAPACITY_LEVEL_2 = 128;
+    private static final int CAPACITY_LEVEL_3 = 192;
+    private static final AbilityResourceColors EARTH_BROWN = new AbilityResourceColors(
+            0xFF3F2E1E, 0xFF8A6642, 0xFFC8965A);
+    private static final int SURVEY_BONUS_MESSAGE_COLOR_RGB = 0xC8965A;
+    private static final float SURVEY_COMPLETE_VOLUME = 0.7f;
+    private static final float SURVEY_COMPLETE_PITCH = 0.8f;
+
+    private final PlayerSurveys surveys = new PlayerSurveys();
+    private final Map<ServerPlayer, Double> partOfAPointEarnedByPlayer = new WeakHashMap<>();
+
+    @Override
+    public ResourceLocation getCategory() {
+        return HarvestAbility.HARVEST_CATEGORY;
+    }
+
+    @Override
+    public int getMaxLevel() {
+        return MAX_LEVEL;
+    }
+
+    @Override
+    public Optional<AbilityResource> getResource(int level) {
+        return Optional.of(AbilityResource.keptWithoutDecay(
+                byLevel(level, CAPACITY_LEVEL_1, CAPACITY_LEVEL_2, CAPACITY_LEVEL_3),
+                EARTH_BROWN, AbilityResourcePersistence.LOGOUT_AND_DEATH));
+    }
+
+    @Override
+    public void onLevelChanged(ServerPlayer player, int oldLevel, int newLevel) {
+        surveys.syncIfStaked(player);
+    }
+
+    public PlayerSurveys surveys() {
+        return surveys;
+    }
+
+    public void earnGritIfDugByHand(ServerPlayer player, BlockPos dugPos, BlockState dugBlock) {
+        if (player.isCreative()
+                || !player.getMainHandItem().is(ItemTags.SHOVELS)
+                || !dugBlock.is(GRIT_BLOCKS)
+                || PlacedBlocks.isPlaced(player.serverLevel(), dugPos)
+                || PlayerBlockBreaker.isAbilityBreakInProgress()
+                || AbilityAPI.getPassiveLevel(player, this) <= 0) {
+            return;
+        }
+        addGrit(player, ServerConfigs.GRIT_PER_BLOCK_DUG.get());
+        surveys.countBlockDugByHand(player, dugPos);
+    }
+
+    public void updateSurvey(ServerPlayer player) {
+        surveys.finishOrEndIfLeftBehind(player)
+                .ifPresent(blocksDugByHand -> celebrateFinishedSurvey(player, blocksDugByHand));
+    }
+
+    private void celebrateFinishedSurvey(ServerPlayer player, int blocksDugByHand) {
+        int gritEarned = blocksDugByHand >= ServerConfigs.GRIT_SURVEY_FEWEST_BLOCKS_FOR_BONUS.get()
+                ? addGrit(player, blocksDugByHand * ServerConfigs.GRIT_SURVEY_BONUS_PER_BLOCK_DUG.get())
+                : 0;
+        if (gritEarned > 0) {
+            AbilityAPI.showMessage(player, Component.translatable("message.pa_reverie.survey_complete_bonus", gritEarned),
+                    SURVEY_BONUS_MESSAGE_COLOR_RGB);
+        } else {
+            AbilityAPI.showMessage(player, surveyCompleteWithoutBonusMessage(player, blocksDugByHand));
+        }
+        player.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS,
+                SURVEY_COMPLETE_VOLUME, SURVEY_COMPLETE_PITCH);
+    }
+
+    private Component surveyCompleteWithoutBonusMessage(ServerPlayer player, int blocksDugByHand) {
+        if (AbilityAPI.getResourceValue(player, this) >= AbilityAPI.getResourceMaxValue(player, this)) {
+            return Component.translatable("message.pa_reverie.survey_complete_grit_full");
+        }
+        int fewestBlocksForBonus = ServerConfigs.GRIT_SURVEY_FEWEST_BLOCKS_FOR_BONUS.get();
+        if (blocksDugByHand < fewestBlocksForBonus) {
+            return Component.translatable("message.pa_reverie.survey_complete_too_few_dug",
+                    blocksDugByHand, fewestBlocksForBonus);
+        }
+        return Component.translatable("message.pa_reverie.survey_complete");
+    }
+
+    private int addGrit(ServerPlayer player, double grit) {
+        double earned = partOfAPointEarnedByPlayer.getOrDefault(player, 0.0) + grit;
+        int wholePoints = (int) earned;
+        partOfAPointEarnedByPlayer.put(player, earned - wholePoints);
+        if (wholePoints == 0) {
+            return 0;
+        }
+        int gritBefore = AbilityAPI.getResourceValue(player, this);
+        return AbilityAPI.addResourceValue(player, this, wholePoints) - gritBefore;
+    }
+}

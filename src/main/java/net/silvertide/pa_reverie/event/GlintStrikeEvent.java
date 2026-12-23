@@ -25,12 +25,13 @@ public final class GlintStrikeEvent extends Event {
     private float experienceMultiplier = 1.0f;
     private int extraExperience;
     private double extraPmmoXpFraction;
+    private int bonusRolls;
 
     public GlintStrikeEvent(ServerPlayer player, BlockPos pos, BlockState state, int glintLevel,
                             ResourceLocation source, int tier, boolean struckWhileFlaring, boolean struckByHand,
                             boolean paidOut, int sameKindOresBrokenWhileLit,
                             List<ItemStack> drops, int extraCopiesOfDrops, int extraExperience,
-                            double extraPmmoXpFraction) {
+                            double extraPmmoXpFraction, int bonusRolls) {
         this.player = player;
         this.pos = pos;
         this.state = state;
@@ -45,6 +46,7 @@ public final class GlintStrikeEvent extends Event {
         this.extraCopiesOfDrops = extraCopiesOfDrops;
         this.extraExperience = extraExperience;
         this.extraPmmoXpFraction = extraPmmoXpFraction;
+        this.bonusRolls = bonusRolls;
     }
 
     public ServerPlayer getPlayer() {
@@ -121,5 +123,13 @@ public final class GlintStrikeEvent extends Event {
 
     public void setExtraPmmoXpFraction(double extraPmmoXpFraction) {
         this.extraPmmoXpFraction = Math.max(0.0, extraPmmoXpFraction);
+    }
+
+    public int getBonusRolls() {
+        return bonusRolls;
+    }
+
+    public void setBonusRolls(int bonusRolls) {
+        this.bonusRolls = Math.max(0, bonusRolls);
     }
 }
