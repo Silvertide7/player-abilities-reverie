@@ -9,7 +9,8 @@
   "client": [
     "client.LightTextureMixin",
     "client.MinecraftGlowMixin",
-    "client.EntityGlowColorMixin"
+    "client.EntityGlowColorMixin",
+    "client.MultiPlayerGameModeMixin"
   ],
   "injectors": {
     "defaultRequire": 1

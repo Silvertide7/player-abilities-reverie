@@ -21,11 +21,21 @@
 - **Grit** (`pa_reverie:grit`, passive, three levels) is the core of the new excavation tree. Digging a natural block in `#pa_reverie:grit_blocks` (dirt, sand, gravel, clay, mud, snow blocks, soul sand and similar) by hand with a shovel earns 0.25 Grit. The bar holds 64 / 128 / 192, never drains, and is kept through logout and death. Placed blocks, ability breaks and creative mode earn nothing. Nothing spends Grit yet; the excavation abilities that will are still to come.
 - **Surveys:** with Grit, crouch and right-click with a shovel to tap two opposite corners of a dig, up to 128 / 256 / 512 blocks. After the first corner, crouch and scroll to set how far down it goes; the preview shows through the ground, with its size and your limit above the hotbar. Tapping one corner high and one low sets the height too. You can have one survey at a time: tap the same block twice to clear it before staking another. Plain right-click still makes paths.
   - The survey's border is outlined for you alone and is hidden by blocks in front of it. Block faces touching water or lava, in the survey or just outside it, show red, even through blocks.
-  - When 5 or fewer blocks are left to dig, the number left shows above the hotbar.
-  - Clearing every grit block pays 0.25 extra Grit for each one you dug by hand, if you dug at least 16. The result shows with your other ability HUD elements. If there is no bonus, it says whether you dug too few or your Grit is full. A survey ends if you go more than 32 blocks from its nearest edge, or on death, logout or changing dimension.
+  - When 5 or fewer blocks are left to dig, the number left shows above the hotbar. Tap a block to see it at any time.
+  - Clearing every grit block pays 0.25 extra Grit for each one you dug by hand or that crumbled, if there were at least 16. The result shows with your other ability HUD elements. If there is no bonus, it says whether you dug too few or your Grit is full. A survey ends if you go more than 32 blocks from its nearest edge (you are warned at 24), or on death, logout or changing dimension.
+  - **Faster digging:** from Grit level 2, your shovel pauses for only 4 ticks (3 at level 3) between blocks of earth in your own survey, instead of the usual 5. With an iron shovel on dirt that is about 13% / 29% more blocks a minute. Shovels that already break earth instantly gain nothing.
+  - **Buried finds:** each natural block you dig by hand in a survey has a 0.25% chance to unearth something from the `pa_reverie:gameplay/survey_find` loot table: a pottery sherd, nuggets, candles, amethyst, lapis, an emerald or, rarely, a name tag. You only get your finds when you finish the survey; if it ends any other way, they are lost.
+  - Node attributes, all 0 by default: `pa_reverie:grit_find_chance`, `pa_reverie:grit_find_rarity`, `pa_reverie:grit_loose_earth_chance`, `pa_reverie:grit_undermine` and `pa_reverie:grit_crumbling_finish`.
+    - **Find chance** adds to the base chance: 0.0025 doubles it to 0.5%.
+    - **Find rarity** makes sherds, emeralds and name tags likelier and nuggets and candles less so. It works as extra luck, so the luck you already have helps too.
+    - **Loose Earth:** the chance for each block you dig by hand in a survey to loosen an exposed block nearby. It trickles and sparkles for 4 seconds; dig it in time and up to 12 connected blocks cave in.
+    - **Undermine:** how many blocks directly above each one you dig by hand in a survey come down with it (up to 8). They count towards the 16 blocks a bonus needs, but do not add to the bonus.
+    - **Crumbling Finish:** how many of a survey's last blocks crumble by themselves, once 16 have been dug: at most one for every 4 dug.
+    - Crumbling blocks drop their items, wear your shovel and count towards the survey bonus, but earn no Grit or finds of their own. Placed blocks never cave in, and blocks holding back water or lava are left for you to dig. Crumbling stops before it breaks your shovel. All of this applies to Undermine too, apart from the bonus.
+    - With Project MMO, blocks that crumble or are undermined give half the normal XP (`gritCrumbledBlockXpFraction`).
   - Crouching with a shovel no longer places an off-hand block; without crouching it still does.
 - Placed sand, gravel and other falling blocks stay marked as placed after they fall.
-- The Grit config section has the earn rate, survey bonus, size limits and how far you can go from a survey. Grit's icon is temporary (it shares Excavate's).
+- The Grit config section has the earn rate, survey bonus, size limits, how far you can go from a survey, the find chance, and Loose Earth's timing and size. Grit's icon is temporary (it shares Excavate's).
 
 ### Glint
 

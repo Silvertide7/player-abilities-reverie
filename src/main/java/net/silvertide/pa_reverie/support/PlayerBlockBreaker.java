@@ -1,11 +1,13 @@
 package net.silvertide.pa_reverie.support;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ClientboundLevelEventPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -68,6 +70,19 @@ public final class PlayerBlockBreaker {
             abilityBreakInProgress = outerAbilityBreakInProgress;
             toolWearSpared = outerToolWearSpared;
         }
+    }
+
+    public static boolean holdsBackFluid(ServerLevel level, BlockPos pos) {
+        for (Direction direction : Direction.values()) {
+            if (!level.getFluidState(pos.relative(direction)).isEmpty()) {
+                return true;
+            }
+        }
+        BlockPos above = pos.above();
+        while (level.getBlockState(above).getBlock() instanceof FallingBlock) {
+            above = above.above();
+        }
+        return !above.equals(pos.above()) && !level.getFluidState(above).isEmpty();
     }
 
     @SubscribeEvent

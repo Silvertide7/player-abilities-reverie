@@ -27,6 +27,7 @@ public final class GritEventHandlers {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void earnGritFromDigging(BlockEvent.BreakEvent event) {
         if (event.getPlayer() instanceof ServerPlayer player && !(player instanceof FakePlayer)) {
+            ReverieAbilities.GRIT.get().surveys().onAnyBlockBroken(player, event.getPos());
             ReverieAbilities.GRIT.get().earnGritIfDugByHand(player, event.getPos(), event.getState());
         }
     }
@@ -35,7 +36,6 @@ public final class GritEventHandlers {
     public static void stakeSurveyInsteadOfUsingTheShovel(PlayerInteractEvent.RightClickBlock event) {
         Player player = event.getEntity();
         if (event.getHand() != InteractionHand.MAIN_HAND
-                || event.getFace() == null
                 || !player.isSecondaryUseActive()
                 || !player.getMainHandItem().is(ItemTags.SHOVELS)
                 || player instanceof FakePlayer

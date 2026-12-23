@@ -1,15 +1,11 @@
 package net.silvertide.pa_reverie.support;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
@@ -18,15 +14,18 @@ import net.silvertide.pa_reverie.ability.GritAbility;
 import net.silvertide.pa_reverie.config.ServerConfigs;
 import net.silvertide.pa_reverie.network.SurveyPacket;
 import net.silvertide.pa_reverie.registry.ReverieAbilities;
+import net.silvertide.pa_reverie.registry.ReverieAttributes;
 import net.silvertide.player_abilities.api.AbilityAPI;
+import net.silvertide.player_abilities.api.AbilityTickJobs;
 
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.WeakHashMap;
 
 public final class PlayerSurveys {
     private static final int MOST_TICKS_BETWEEN_CLICKS_OF_A_HELD_BUTTON = 6;
+    private static final int TICKS_BETWEEN_CRUMBLING_BLOCKS = 1;
+    private static final double SHARE_OF_THE_DISTANCE_LIMIT_THAT_WARNS = 0.75;
     private static final float STAKE_VOLUME = 0.7f;
     private static final float FIRST_CORNER_PITCH = 0.9f;
     private static final float STAKED_PITCH = 1.2f;
@@ -35,11 +34,8 @@ public final class PlayerSurveys {
         private final ResourceKey<Level> dimension;
         private BlockPos firstCorner;
         private int blocksBelowTheCorners;
-        private BoundingBox survey;
-        private BlockPos posThatClearsTheSurveyIfTappedAgain;
-        private boolean hasHadSomethingToDig;
-        private BlockPos lastBlockFoundToDig;
-        private int blocksDugByHand;
+        private StakedSurvey survey;
+        private boolean isWarnedOfDistance;
         private int serverTickOfLastClick = -MOST_TICKS_BETWEEN_CLICKS_OF_A_HELD_BUTTON - 1;
 
         private Plan(ResourceKey<Level> dimension) {
@@ -49,30 +45,15 @@ public final class PlayerSurveys {
 
     private final Map<ServerPlayer, Plan> planByPlayer = new WeakHashMap<>();
 
-    public static int mostBlocksInASurvey(int gritLevel) {
-        return switch (gritLevel) {
-            case 1 -> ServerConfigs.GRIT_SURVEY_MOST_BLOCKS_LEVEL_1.get();
-            case 2 -> ServerConfigs.GRIT_SURVEY_MOST_BLOCKS_LEVEL_2.get();
-            default -> ServerConfigs.GRIT_SURVEY_MOST_BLOCKS_LEVEL_3.get();
-        };
-    }
-
-    public static int blocksIn(BoundingBox box) {
-        long blocks = (long) box.getXSpan() * box.getYSpan() * box.getZSpan();
-        return (int) Math.min(Integer.MAX_VALUE, blocks);
-    }
-
-    public static BoundingBox boxBetween(BlockPos corner, BlockPos oppositeCorner, int blocksBelowTheCorners) {
-        BoundingBox box = BoundingBox.fromCorners(corner, oppositeCorner);
-        return new BoundingBox(box.minX(), box.minY() - blocksBelowTheCorners, box.minZ(),
-                box.maxX(), box.maxY(), box.maxZ());
-    }
-
-    public static int clampDepth(int blocksBelowTheCorners, int mostBlocks) {
-        return Mth.clamp(blocksBelowTheCorners, 0, Math.max(0, mostBlocks - 1));
-    }
-
     public Optional<BoundingBox> surveyOf(ServerPlayer player) {
+        return stakedSurveyOf(player).map(survey -> survey.box);
+    }
+
+    public Optional<BlockPos> looseEarthOf(ServerPlayer player) {
+        return stakedSurveyOf(player).map(survey -> survey.looseBlock);
+    }
+
+    private Optional<StakedSurvey> stakedSurveyOf(ServerPlayer player) {
         return Optional.ofNullable(planByPlayer.get(player))
                 .filter(plan -> plan.dimension == player.level().dimension())
                 .map(plan -> plan.survey);
@@ -91,11 +72,12 @@ public final class PlayerSurveys {
             return;
         }
         if (plan.survey != null) {
-            if (tappedPos.equals(plan.posThatClearsTheSurveyIfTappedAgain)) {
-                clear(player);
+            if (tappedPos.equals(plan.survey.posThatClearsItIfTappedAgain)) {
+                clear(player, plan);
             } else {
-                plan.posThatClearsTheSurveyIfTappedAgain = tappedPos.immutable();
-                tell(player, "survey_already_staked");
+                plan.survey.posThatClearsItIfTappedAgain = tappedPos.immutable();
+                tell(player, plan.survey.finds.isEmpty() ? "survey_already_staked" : "survey_already_staked_with_finds",
+                        plan.survey.blocksLeft(player.serverLevel()).count());
             }
         } else if (plan.firstCorner == null) {
             plan.firstCorner = tappedPos.immutable();
@@ -104,75 +86,139 @@ public final class PlayerSurveys {
             playStakeSound(player, FIRST_CORNER_PITCH);
             sync(player);
         } else if (plan.firstCorner.equals(tappedPos) && plan.blocksBelowTheCorners == 0) {
-            clear(player);
+            clear(player, plan);
         } else {
-            stakeIfAllowed(player, plan, boxBetween(plan.firstCorner, tappedPos, plan.blocksBelowTheCorners));
+            stakeIfAllowed(player, plan, SurveyBox.between(plan.firstCorner, tappedPos, plan.blocksBelowTheCorners));
         }
     }
 
-    public void setDepth(ServerPlayer player, int blocksBelowTheCorners) {
+    public void setDepth(ServerPlayer player, BlockPos firstCorner, int blocksBelowTheCorners) {
         Plan plan = planByPlayer.get(player);
-        if (plan != null && plan.firstCorner != null) {
-            plan.blocksBelowTheCorners = clampDepth(blocksBelowTheCorners, mostBlocksInASurvey(gritLevel(player)));
+        if (plan != null && firstCorner.equals(plan.firstCorner)) {
+            plan.blocksBelowTheCorners = SurveyBox.clampDepth(blocksBelowTheCorners, mostBlocksInASurvey(player));
         }
     }
 
-    private void clear(ServerPlayer player) {
-        Plan plan = planByPlayer.get(player);
+    private void clear(ServerPlayer player, Plan plan) {
+        tellIfFindsAreLost(player, plan);
         plan.firstCorner = null;
         plan.survey = null;
-        plan.posThatClearsTheSurveyIfTappedAgain = null;
         sync(player);
         tell(player, "survey_cleared");
     }
 
-    public void countBlockDugByHand(ServerPlayer player, BlockPos dugPos) {
-        surveyOf(player).filter(survey -> survey.isInside(dugPos)).ifPresent(survey -> {
-            Plan plan = planByPlayer.get(player);
-            plan.blocksDugByHand++;
-            plan.hasHadSomethingToDig = true;
+    public void onAnyBlockBroken(ServerPlayer player, BlockPos brokenPos) {
+        stakedSurveyOf(player).filter(survey -> survey.box.isInside(brokenPos))
+                .ifPresent(survey -> survey.lastBlocksWereTried = false);
+    }
+
+    public void onBlockDugByHand(ServerPlayer player, BlockPos dugPos) {
+        stakedSurveyOf(player).filter(survey -> survey.box.isInside(dugPos)).ifPresent(survey -> {
+            survey.countDugBlock();
+            survey.posThatClearsItIfTappedAgain = null;
+            SurveyFinds.maybeUnearthSomething(player, survey, dugPos);
+            SurveyCrumbling.caveInOrLoosenEarthNearby(player, survey, dugPos);
+            startCrumblingIfAnythingShould(player, survey);
+            if (player.getAttributeValue(ReverieAttributes.GRIT_UNDERMINE) >= 1) {
+                undermineAtTheEndOfThisTick(player, dugPos);
+            }
         });
     }
 
-    public OptionalInt finishOrEndIfLeftBehind(ServerPlayer player) {
-        Plan plan = planByPlayer.get(player);
-        if (plan == null) {
-            return OptionalInt.empty();
-        }
-        boolean hasGrit = gritLevel(player) > 0;
-        if (!hasGrit || isLeftBehind(player, plan)) {
-            end(player);
-            if (plan.survey != null || plan.firstCorner != null) {
-                tell(player, hasGrit ? "survey_left_behind" : "survey_ended");
-            }
-            return OptionalInt.empty();
-        }
-        if (plan.survey == null || !plan.hasHadSomethingToDig
-                || hasSomethingToDig(player.serverLevel(), plan, plan.survey)
-                || hasBlocksFallingThrough(player.serverLevel(), plan.survey)) {
-            return OptionalInt.empty();
-        }
-        plan.survey = null;
-        plan.posThatClearsTheSurveyIfTappedAgain = null;
-        sync(player);
-        return OptionalInt.of(plan.blocksDugByHand);
+    private void undermineAtTheEndOfThisTick(ServerPlayer player, BlockPos dugPos) {
+        AbilityTickJobs.schedule(player, 1, serverPlayer -> {
+            undermine(serverPlayer, dugPos);
+            return false;
+        });
     }
 
-    private static boolean isLeftBehind(ServerPlayer player, Plan plan) {
-        if (plan.dimension != player.level().dimension()) {
-            return true;
+    public void undermine(ServerPlayer player, BlockPos dugPos) {
+        stakedSurveyOf(player).ifPresent(survey -> SurveyCrumbling.bringDownTheColumnAbove(player, survey, dugPos));
+    }
+
+    private void startCrumblingIfAnythingShould(ServerPlayer player, StakedSurvey survey) {
+        if (!survey.crumblingBlocks.isEmpty() && !survey.isCrumbling) {
+            survey.isCrumbling = true;
+            AbilityTickJobs.schedule(player, TICKS_BETWEEN_CRUMBLING_BLOCKS, this::crumbleNextBlock);
         }
-        if (plan.survey == null && plan.firstCorner == null) {
+    }
+
+    public boolean crumbleNextBlock(ServerPlayer player) {
+        StakedSurvey survey = stakedSurveyOf(player).orElse(null);
+        if (survey == null || survey.crumblingBlocks.isEmpty()) {
             return false;
         }
-        BoundingBox staked = plan.survey != null ? plan.survey : new BoundingBox(plan.firstCorner);
-        return AABB.of(staked).distanceToSqr(player.position())
-                > Mth.square(ServerConfigs.GRIT_SURVEY_MOST_BLOCKS_AWAY.get());
+        survey.isCrumbling = false;
+        SurveyCrumbling.crumbleNextBlock(player, survey);
+        survey.isCrumbling = !survey.crumblingBlocks.isEmpty();
+        return survey.isCrumbling;
+    }
+
+    public void endIfLeftBehindOrGritIsLost(ServerPlayer player) {
+        Plan plan = planByPlayer.get(player);
+        if (plan == null) {
+            return;
+        }
+        boolean hasGrit = gritLevel(player) > 0;
+        double blocksAway = blocksAwayFrom(plan, player);
+        int mostBlocksAway = ServerConfigs.GRIT_SURVEY_MOST_BLOCKS_AWAY.get();
+        if (hasGrit && blocksAway <= mostBlocksAway) {
+            warnOnceWhenFarAway(player, plan, blocksAway > mostBlocksAway * SHARE_OF_THE_DISTANCE_LIMIT_THAT_WARNS);
+            return;
+        }
+        end(player);
+        if (plan.survey != null || plan.firstCorner != null) {
+            tell(player, hasGrit ? "survey_left_behind" : "survey_ended");
+        }
+    }
+
+    public Optional<FinishedSurvey> updateAndFinishIfCleared(ServerPlayer player) {
+        StakedSurvey survey = stakedSurveyOf(player).orElse(null);
+        if (survey == null) {
+            return Optional.empty();
+        }
+        SurveyCrumbling.trickleOrSettleLooseEarth(player, survey);
+        SurveyCrumbling.crumbleTheLastBlocks(player, survey);
+        startCrumblingIfAnythingShould(player, survey);
+        if (!survey.hasStayedClearSinceLastCheck(player.serverLevel())) {
+            return Optional.empty();
+        }
+        planByPlayer.get(player).survey = null;
+        sync(player);
+        SurveyFinds.giveAll(player, survey);
+        return Optional.of(survey.finished());
+    }
+
+    private static void warnOnceWhenFarAway(ServerPlayer player, Plan plan, boolean isFarAway) {
+        if (isFarAway && !plan.isWarnedOfDistance) {
+            tell(player, "survey_far_away");
+        }
+        plan.isWarnedOfDistance = isFarAway;
+    }
+
+    private static double blocksAwayFrom(Plan plan, ServerPlayer player) {
+        if (plan.dimension != player.level().dimension()) {
+            return Double.POSITIVE_INFINITY;
+        }
+        if (plan.survey == null && plan.firstCorner == null) {
+            return 0;
+        }
+        BoundingBox staked = plan.survey != null ? plan.survey.box : new BoundingBox(plan.firstCorner);
+        return Math.sqrt(AABB.of(staked).distanceToSqr(player.position()));
     }
 
     public void end(ServerPlayer player) {
-        planByPlayer.remove(player);
+        Plan plan = planByPlayer.remove(player);
         sync(player);
+        if (plan != null) {
+            tellIfFindsAreLost(player, plan);
+        }
+    }
+
+    private static void tellIfFindsAreLost(ServerPlayer player, Plan plan) {
+        if (plan.survey != null) {
+            SurveyFinds.tellIfLost(player, plan.survey);
+        }
     }
 
     public void syncIfStaked(ServerPlayer player) {
@@ -185,54 +231,29 @@ public final class PlayerSurveys {
         Plan plan = planByPlayer.get(player);
         PacketDistributor.sendToPlayer(player, plan == null ? SurveyPacket.NOTHING_STAKED : new SurveyPacket(
                 Optional.ofNullable(plan.firstCorner),
-                Optional.ofNullable(plan.survey),
-                mostBlocksInASurvey(gritLevel(player))));
+                Optional.ofNullable(plan.survey).map(survey -> survey.box),
+                mostBlocksInASurvey(player)));
     }
 
-    private void stakeIfAllowed(ServerPlayer player, Plan plan, BoundingBox survey) {
-        int mostBlocks = mostBlocksInASurvey(gritLevel(player));
-        if (blocksIn(survey) > mostBlocks) {
-            tell(player, "survey_too_large", blocksIn(survey), mostBlocks);
+    private void stakeIfAllowed(ServerPlayer player, Plan plan, BoundingBox box) {
+        int mostBlocks = mostBlocksInASurvey(player);
+        if (SurveyBox.blocksIn(box) > mostBlocks) {
+            tell(player, "survey_too_large", SurveyBox.blocksIn(box), mostBlocks);
             return;
         }
-        plan.blocksDugByHand = 0;
-        plan.lastBlockFoundToDig = null;
-        plan.hasHadSomethingToDig = hasSomethingToDig(player.serverLevel(), plan, survey);
-        plan.survey = survey;
+        plan.survey = new StakedSurvey(player.serverLevel(), box);
         plan.firstCorner = null;
-        tell(player, "survey_staked", survey.getXSpan(), survey.getYSpan(), survey.getZSpan());
+        tell(player, "survey_staked", box.getXSpan(), box.getYSpan(), box.getZSpan());
         playStakeSound(player, STAKED_PITCH);
         sync(player);
     }
 
-    private static boolean hasSomethingToDig(ServerLevel level, Plan plan, BoundingBox survey) {
-        if (plan.lastBlockFoundToDig != null && isStillToDig(level, plan.lastBlockFoundToDig)) {
-            return true;
-        }
-        for (BlockPos pos : BlockPos.betweenClosed(survey.minX(), survey.minY(), survey.minZ(),
-                survey.maxX(), survey.maxY(), survey.maxZ())) {
-            if (isStillToDig(level, pos)) {
-                plan.lastBlockFoundToDig = pos.immutable();
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean isStillToDig(ServerLevel level, BlockPos pos) {
-        return !isInALoadedChunk(level, pos) || level.getBlockState(pos).is(GritAbility.GRIT_BLOCKS);
-    }
-
-    private static boolean hasBlocksFallingThrough(ServerLevel level, BoundingBox survey) {
-        return !level.getEntitiesOfClass(FallingBlockEntity.class, AABB.of(survey)).isEmpty();
-    }
-
-    private static boolean isInALoadedChunk(ServerLevel level, BlockPos pos) {
-        return level.hasChunk(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
-    }
-
     private static int gritLevel(ServerPlayer player) {
         return AbilityAPI.getPassiveLevel(player, ReverieAbilities.GRIT.get());
+    }
+
+    private static int mostBlocksInASurvey(ServerPlayer player) {
+        return GritAbility.mostBlocksInASurvey(gritLevel(player));
     }
 
     private static void tell(ServerPlayer player, String messageKey, Object... details) {

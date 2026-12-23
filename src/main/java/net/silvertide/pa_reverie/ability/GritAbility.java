@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.silvertide.pa_reverie.PAReverie;
 import net.silvertide.pa_reverie.config.ServerConfigs;
+import net.silvertide.pa_reverie.support.FinishedSurvey;
 import net.silvertide.pa_reverie.support.PlacedBlocks;
 import net.silvertide.pa_reverie.support.PlayerBlockBreaker;
 import net.silvertide.pa_reverie.support.PlayerSurveys;
@@ -58,6 +59,18 @@ public final class GritAbility extends PassiveAbility {
                 EARTH_BROWN, AbilityResourcePersistence.LOGOUT_AND_DEATH));
     }
 
+    public static int mostBlocksInASurvey(int level) {
+        return byLevel(level, ServerConfigs.GRIT_SURVEY_MOST_BLOCKS_LEVEL_1.get(),
+                ServerConfigs.GRIT_SURVEY_MOST_BLOCKS_LEVEL_2.get(),
+                ServerConfigs.GRIT_SURVEY_MOST_BLOCKS_LEVEL_3.get());
+    }
+
+    public static int ticksBetweenBlocksInASurvey(int level) {
+        return byLevel(level, ServerConfigs.GRIT_SURVEY_TICKS_BETWEEN_BLOCKS_LEVEL_1.get(),
+                ServerConfigs.GRIT_SURVEY_TICKS_BETWEEN_BLOCKS_LEVEL_2.get(),
+                ServerConfigs.GRIT_SURVEY_TICKS_BETWEEN_BLOCKS_LEVEL_3.get());
+    }
+
     @Override
     public void onLevelChanged(ServerPlayer player, int oldLevel, int newLevel) {
         surveys.syncIfStaked(player);
@@ -77,36 +90,40 @@ public final class GritAbility extends PassiveAbility {
             return;
         }
         addGrit(player, ServerConfigs.GRIT_PER_BLOCK_DUG.get());
-        surveys.countBlockDugByHand(player, dugPos);
+        surveys.onBlockDugByHand(player, dugPos);
     }
 
     public void updateSurvey(ServerPlayer player) {
-        surveys.finishOrEndIfLeftBehind(player)
-                .ifPresent(blocksDugByHand -> celebrateFinishedSurvey(player, blocksDugByHand));
+        if (!player.isAlive()) {
+            surveys.end(player);
+            return;
+        }
+        surveys.endIfLeftBehindOrGritIsLost(player);
+        surveys.updateAndFinishIfCleared(player).ifPresent(survey -> celebrateFinishedSurvey(player, survey));
     }
 
-    private void celebrateFinishedSurvey(ServerPlayer player, int blocksDugByHand) {
-        int gritEarned = blocksDugByHand >= ServerConfigs.GRIT_SURVEY_FEWEST_BLOCKS_FOR_BONUS.get()
-                ? addGrit(player, blocksDugByHand * ServerConfigs.GRIT_SURVEY_BONUS_PER_BLOCK_DUG.get())
+    private void celebrateFinishedSurvey(ServerPlayer player, FinishedSurvey survey) {
+        int gritEarned = survey.blocksCleared() >= ServerConfigs.GRIT_SURVEY_FEWEST_BLOCKS_FOR_BONUS.get()
+                ? addGrit(player, survey.blocksThatPayABonus() * ServerConfigs.GRIT_SURVEY_BONUS_PER_BLOCK_DUG.get())
                 : 0;
         if (gritEarned > 0) {
             AbilityAPI.showMessage(player, Component.translatable("message.pa_reverie.survey_complete_bonus", gritEarned),
                     SURVEY_BONUS_MESSAGE_COLOR_RGB);
         } else {
-            AbilityAPI.showMessage(player, surveyCompleteWithoutBonusMessage(player, blocksDugByHand));
+            AbilityAPI.showMessage(player, surveyCompleteWithoutBonusMessage(player, survey.blocksCleared()));
         }
         player.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS,
                 SURVEY_COMPLETE_VOLUME, SURVEY_COMPLETE_PITCH);
     }
 
-    private Component surveyCompleteWithoutBonusMessage(ServerPlayer player, int blocksDugByHand) {
+    private Component surveyCompleteWithoutBonusMessage(ServerPlayer player, int blocksCleared) {
+        int fewestBlocksForBonus = ServerConfigs.GRIT_SURVEY_FEWEST_BLOCKS_FOR_BONUS.get();
+        if (blocksCleared < fewestBlocksForBonus) {
+            return Component.translatable("message.pa_reverie.survey_complete_too_few_dug",
+                    blocksCleared, fewestBlocksForBonus);
+        }
         if (AbilityAPI.getResourceValue(player, this) >= AbilityAPI.getResourceMaxValue(player, this)) {
             return Component.translatable("message.pa_reverie.survey_complete_grit_full");
-        }
-        int fewestBlocksForBonus = ServerConfigs.GRIT_SURVEY_FEWEST_BLOCKS_FOR_BONUS.get();
-        if (blocksDugByHand < fewestBlocksForBonus) {
-            return Component.translatable("message.pa_reverie.survey_complete_too_few_dug",
-                    blocksDugByHand, fewestBlocksForBonus);
         }
         return Component.translatable("message.pa_reverie.survey_complete");
     }

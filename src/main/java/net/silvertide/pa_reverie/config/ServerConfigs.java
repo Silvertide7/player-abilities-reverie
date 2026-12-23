@@ -141,7 +141,14 @@ public final class ServerConfigs {
     public static final ModConfigSpec.IntValue GRIT_SURVEY_MOST_BLOCKS_LEVEL_1;
     public static final ModConfigSpec.IntValue GRIT_SURVEY_MOST_BLOCKS_LEVEL_2;
     public static final ModConfigSpec.IntValue GRIT_SURVEY_MOST_BLOCKS_LEVEL_3;
+    public static final ModConfigSpec.IntValue GRIT_SURVEY_TICKS_BETWEEN_BLOCKS_LEVEL_1;
+    public static final ModConfigSpec.IntValue GRIT_SURVEY_TICKS_BETWEEN_BLOCKS_LEVEL_2;
+    public static final ModConfigSpec.IntValue GRIT_SURVEY_TICKS_BETWEEN_BLOCKS_LEVEL_3;
     public static final ModConfigSpec.IntValue GRIT_SURVEY_MOST_BLOCKS_AWAY;
+    public static final ModConfigSpec.DoubleValue GRIT_SURVEY_FIND_CHANCE;
+    public static final ModConfigSpec.IntValue GRIT_LOOSE_EARTH_SECONDS;
+    public static final ModConfigSpec.IntValue GRIT_CAVE_IN_MOST_BLOCKS;
+    public static final ModConfigSpec.DoubleValue GRIT_CRUMBLED_BLOCK_XP_FRACTION;
     public static final ModConfigSpec.IntValue HEART_OF_THE_VEIN_FEED_RADIUS_LEVEL_1;
     public static final ModConfigSpec.IntValue HEART_OF_THE_VEIN_FEED_RADIUS_LEVEL_2;
     public static final ModConfigSpec.IntValue HEART_OF_THE_VEIN_FEED_RADIUS_LEVEL_3;
@@ -468,16 +475,31 @@ public final class ServerConfigs {
         BUILDER.push("Player Abilities Reverie - Grit");
         BUILDER.comment("Grit earned for each block in #pa_reverie:grit_blocks dug by hand with a shovel.");
         GRIT_PER_BLOCK_DUG = BUILDER.defineInRange("gritPerBlockDug", 0.25, 0.0, 64.0);
-        BUILDER.comment("Clearing a survey pays this much extra Grit for each block of it you dug by hand.");
+        BUILDER.comment("Clearing a survey pays this much extra Grit for each natural block of it you dug or that crumbled.");
         GRIT_SURVEY_BONUS_PER_BLOCK_DUG = BUILDER.defineInRange("gritSurveyBonusPerBlockDug", 0.25, 0.0, 64.0);
-        BUILDER.comment("Fewest blocks you must dig by hand in a survey for clearing it to pay a bonus.");
+        BUILDER.comment("Fewest of those blocks for clearing a survey to pay a bonus.");
         GRIT_SURVEY_FEWEST_BLOCKS_FOR_BONUS = BUILDER.defineInRange("gritSurveyFewestBlocksForBonus", 16, 1, 4096);
         BUILDER.comment("The largest survey you can stake, in blocks (width x height x length), at each level.");
         GRIT_SURVEY_MOST_BLOCKS_LEVEL_1 = BUILDER.defineInRange("gritSurveyMostBlocksLevel1", 128, 1, 4096);
         GRIT_SURVEY_MOST_BLOCKS_LEVEL_2 = BUILDER.defineInRange("gritSurveyMostBlocksLevel2", 256, 1, 4096);
         GRIT_SURVEY_MOST_BLOCKS_LEVEL_3 = BUILDER.defineInRange("gritSurveyMostBlocksLevel3", 512, 1, 4096);
+        BUILDER.comment("Ticks you pause between blocks while digging your own survey with a shovel, at each level.",
+                "Minecraft's usual pause is 5, so 5 turns the faster digging off.");
+        GRIT_SURVEY_TICKS_BETWEEN_BLOCKS_LEVEL_1 = BUILDER.defineInRange("gritSurveyTicksBetweenBlocksLevel1", 5, 0, 5);
+        GRIT_SURVEY_TICKS_BETWEEN_BLOCKS_LEVEL_2 = BUILDER.defineInRange("gritSurveyTicksBetweenBlocksLevel2", 4, 0, 5);
+        GRIT_SURVEY_TICKS_BETWEEN_BLOCKS_LEVEL_3 = BUILDER.defineInRange("gritSurveyTicksBetweenBlocksLevel3", 3, 0, 5);
         BUILDER.comment("How far, in blocks, you can go from the nearest edge of your survey before it ends.");
         GRIT_SURVEY_MOST_BLOCKS_AWAY = BUILDER.defineInRange("gritSurveyMostBlocksAway", 32, 1, 1024);
+        BUILDER.comment("Chance for each natural block dug by hand in a survey to unearth something from the loot table",
+                "pa_reverie:gameplay/survey_find. Finds are only handed over when the survey is finished.");
+        GRIT_SURVEY_FIND_CHANCE = BUILDER.defineInRange("gritSurveyFindChance", 0.0025, 0.0, 1.0);
+        BUILDER.comment("Loose Earth (the pa_reverie:grit_loose_earth_chance attribute): seconds you have to dig a loose",
+                "block, and the most connected blocks that cave in when you do.");
+        GRIT_LOOSE_EARTH_SECONDS = BUILDER.defineInRange("gritLooseEarthSeconds", 4, 1, 60);
+        GRIT_CAVE_IN_MOST_BLOCKS = BUILDER.defineInRange("gritCaveInMostBlocks", 12, 1, 64);
+        BUILDER.comment("With Project MMO loaded, the share of the normal block-break XP granted by each survey block that",
+                "crumbles or is undermined, from 0 to 1. 1 is the same as digging by hand, 0 grants none.");
+        GRIT_CRUMBLED_BLOCK_XP_FRACTION = BUILDER.defineInRange("gritCrumbledBlockXpFraction", 0.5, 0.0, 1.0);
         BUILDER.pop();
 
         BUILDER.push("Player Abilities Reverie - Heart of the Vein");

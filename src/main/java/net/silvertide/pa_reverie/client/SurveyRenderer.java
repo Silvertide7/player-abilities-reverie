@@ -31,7 +31,7 @@ import net.silvertide.pa_reverie.PAReverie;
 import net.silvertide.pa_reverie.ability.GritAbility;
 import net.silvertide.pa_reverie.network.SurveyDepthPacket;
 import net.silvertide.pa_reverie.network.SurveyPacket;
-import net.silvertide.pa_reverie.support.PlayerSurveys;
+import net.silvertide.pa_reverie.support.SurveyBox;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
@@ -42,6 +42,7 @@ import java.util.Optional;
 public final class SurveyRenderer {
     private static final int TICKS_BETWEEN_SCANS = 10;
     private static final int MOST_BLOCKS_LEFT_TO_COUNT_DOWN = 5;
+    private static final int TICKS_BEFORE_THE_SIZE_TEXT_FADES = 40;
     private static final int EARTH_RED = 0xD9, EARTH_GREEN = 0xA0, EARTH_BLUE = 0x5B;
     private static final float SCALE_THAT_LIFTS_LINES_OFF_BLOCK_FACES = 0.995f;
     private static final float BORDER_ALPHA = 0.8f;
@@ -54,15 +55,21 @@ public final class SurveyRenderer {
     private static SurveyPacket shown = SurveyPacket.NOTHING_STAKED;
     private static int blocksBelowTheCorners;
     private static BoundingBox previewWhoseSizeWasLastShown;
+    private static int ticksUntilSizeIsShownAgain;
     private static List<Hazard> hazards = List.of();
     private static int blocksLeft;
 
     private SurveyRenderer() {}
 
+    static boolean isInTheStakedSurvey(BlockPos pos) {
+        return shown.survey().filter(survey -> survey.isInside(pos)).isPresent();
+    }
+
     static void show(SurveyPacket packet) {
         if (!packet.firstCorner().equals(shown.firstCorner())) {
             blocksBelowTheCorners = 0;
             previewWhoseSizeWasLastShown = packet.firstCorner().map(BoundingBox::new).orElse(null);
+            ticksUntilSizeIsShownAgain = TICKS_BEFORE_THE_SIZE_TEXT_FADES;
         }
         if (packet.survey().isEmpty() && blocksLeft > 0 && blocksLeft <= MOST_BLOCKS_LEFT_TO_COUNT_DOWN) {
             showAboveHotbar(Component.empty());
@@ -86,7 +93,7 @@ public final class SurveyRenderer {
         if (level == null) {
             return;
         }
-        showPreviewSizeWhenItChanges();
+        keepShowingPreviewSize();
         if (shown.survey().isPresent() && level.getGameTime() % TICKS_BETWEEN_SCANS == 0) {
             int blocksLeftBefore = blocksLeft;
             scanSurvey();
@@ -106,27 +113,39 @@ public final class SurveyRenderer {
             return;
         }
         event.setCanceled(true);
-        int newDepth = PlayerSurveys.clampDepth(blocksBelowTheCorners - (int) Math.signum(scrolled),
+        int newDepth = SurveyBox.clampDepth(blocksBelowTheCorners - (int) Math.signum(scrolled),
                 shown.mostBlocks());
         if (newDepth != blocksBelowTheCorners) {
             blocksBelowTheCorners = newDepth;
-            PacketDistributor.sendToServer(new SurveyDepthPacket(newDepth));
+            BlockPos firstCorner = shown.firstCorner().get();
+            PacketDistributor.sendToServer(new SurveyDepthPacket(firstCorner, newDepth));
+            showSizeOf(previewFrom(firstCorner));
         }
     }
 
-    private static void showPreviewSizeWhenItChanges() {
+    private static void keepShowingPreviewSize() {
         if (shown.firstCorner().isEmpty() || cornerAimedAt().isEmpty()) {
             return;
         }
         BoundingBox preview = previewFrom(shown.firstCorner().get());
-        if (preview.equals(previewWhoseSizeWasLastShown)) {
-            return;
+        ticksUntilSizeIsShownAgain--;
+        if (!preview.equals(previewWhoseSizeWasLastShown) || ticksUntilSizeIsShownAgain <= 0) {
+            showSizeOf(preview);
         }
+    }
+
+    private static void showSizeOf(BoundingBox preview) {
         previewWhoseSizeWasLastShown = preview;
+        ticksUntilSizeIsShownAgain = TICKS_BEFORE_THE_SIZE_TEXT_FADES;
         MutableComponent size = Component.translatable("message.pa_reverie.survey_size",
                 preview.getXSpan(), preview.getYSpan(), preview.getZSpan(),
-                PlayerSurveys.blocksIn(preview), shown.mostBlocks());
-        showAboveHotbar(fits(preview) ? size : size.withStyle(ChatFormatting.RED));
+                SurveyBox.blocksIn(preview), shown.mostBlocks());
+        if (!fits(preview)) {
+            size.withStyle(ChatFormatting.RED);
+        } else if (blocksBelowTheCorners == 0) {
+            size.append(Component.translatable("message.pa_reverie.survey_depth_hint"));
+        }
+        showAboveHotbar(size);
     }
 
     private static void showAboveHotbar(Component message) {
@@ -144,11 +163,11 @@ public final class SurveyRenderer {
     }
 
     private static BoundingBox previewFrom(BlockPos firstCorner) {
-        return PlayerSurveys.boxBetween(firstCorner, cornerAimedAt().orElse(firstCorner), blocksBelowTheCorners);
+        return SurveyBox.between(firstCorner, cornerAimedAt().orElse(firstCorner), blocksBelowTheCorners);
     }
 
     private static boolean fits(BoundingBox preview) {
-        return PlayerSurveys.blocksIn(preview) <= shown.mostBlocks();
+        return SurveyBox.blocksIn(preview) <= shown.mostBlocks();
     }
 
     private static void scanSurvey() {

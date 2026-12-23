@@ -16,6 +16,7 @@ import net.silvertide.pa_reverie.registry.ReverieDataComponents;
 import net.silvertide.pa_reverie.registry.ReverieAuras;
 import net.silvertide.pa_reverie.registry.ReverieEffects;
 import net.silvertide.pa_reverie.registry.ReverieEntities;
+import net.silvertide.pa_reverie.support.SurveyCrumbling;
 import net.silvertide.pa_reverie.support.TimberJob;
 import net.silvertide.pa_reverie.transmute.TransmuteRecipes;
 
@@ -40,5 +41,6 @@ public class PAReverie {
         ReverieEntities.register(modEventBus);
         TransmuteRecipes.register(modEventBus);
         PmmoCompat.scaleXpGainedWhile(TimberJob::isFellingWaveInProgress, ServerConfigs.TIMBER_XP_FRACTION::get);
+        PmmoCompat.scaleXpGainedWhile(SurveyCrumbling::isBlockCrumbling, ServerConfigs.GRIT_CRUMBLED_BLOCK_XP_FRACTION::get);
     }
 }

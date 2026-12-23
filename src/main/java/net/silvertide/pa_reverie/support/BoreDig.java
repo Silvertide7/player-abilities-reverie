@@ -1,7 +1,6 @@
 package net.silvertide.pa_reverie.support;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -11,7 +10,6 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.silvertide.pa_reverie.ability.GlintAbility;
@@ -171,20 +169,7 @@ public final class BoreDig {
         float hardness = state.getDestroySpeed(level, pos);
         return hardness >= 0 && hardness <= hardestBlockItCanBreak
                 && player.hasCorrectToolForDrops(state, level, pos)
-                && !holdsBackFluid(pos);
-    }
-
-    private boolean holdsBackFluid(BlockPos pos) {
-        for (Direction direction : Direction.values()) {
-            if (!level.getFluidState(pos.relative(direction)).isEmpty()) {
-                return true;
-            }
-        }
-        BlockPos above = pos.above();
-        while (level.getBlockState(above).getBlock() instanceof FallingBlock) {
-            above = above.above();
-        }
-        return !above.equals(pos.above()) && !level.getFluidState(above).isEmpty();
+                && !PlayerBlockBreaker.holdsBackFluid(level, pos);
     }
 
     private void wearPickaxeAndSound() {
