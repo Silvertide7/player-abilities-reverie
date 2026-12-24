@@ -65,6 +65,14 @@ public final class SurveyRenderer {
         return shown.survey().filter(survey -> survey.isInside(pos)).isPresent();
     }
 
+    static Optional<BoundingBox> surveyToBackfill() {
+        return shown.survey().or(shown::finishedSurvey);
+    }
+
+    static boolean isPlacingACorner() {
+        return shown.firstCorner().isPresent();
+    }
+
     static void show(SurveyPacket packet) {
         if (!packet.firstCorner().equals(shown.firstCorner())) {
             blocksBelowTheCorners = 0;
@@ -74,10 +82,13 @@ public final class SurveyRenderer {
         if (packet.survey().isEmpty() && blocksLeft > 0 && blocksLeft <= MOST_BLOCKS_LEFT_TO_COUNT_DOWN) {
             showAboveHotbar(Component.empty());
         }
+        boolean isSameSurvey = packet.survey().equals(shown.survey());
         shown = packet;
-        hazards = List.of();
-        blocksLeft = 0;
-        scanSurvey();
+        if (!isSameSurvey) {
+            hazards = List.of();
+            blocksLeft = 0;
+            scanSurvey();
+        }
     }
 
     @SubscribeEvent
@@ -180,7 +191,7 @@ public final class SurveyRenderer {
         BoundingBox survey = shown.survey().get();
         for (BlockPos pos : BlockPos.betweenClosed(survey.minX(), survey.minY(), survey.minZ(),
                 survey.maxX(), survey.maxY(), survey.maxZ())) {
-            if (level.getBlockState(pos).is(GritAbility.GRIT_BLOCKS)) {
+            if (level.getBlockState(pos).is(GritAbility.GRIT_BLOCKS) && !shown.fragileBlocks().contains(pos)) {
                 blocksLeftFound++;
             }
             addFacesTouchingFluid(level, pos, hazardsFound);

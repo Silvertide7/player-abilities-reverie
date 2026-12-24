@@ -24,6 +24,14 @@ public final class GritEventHandlers {
     private GritEventHandlers() {
     }
 
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void spareFossils(BlockEvent.BreakEvent event) {
+        if (event.getPlayer() instanceof ServerPlayer player
+                && ReverieAbilities.GRIT.get().surveys().spareFossilFromHit(player, event.getPos())) {
+            event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void earnGritFromDigging(BlockEvent.BreakEvent event) {
         if (event.getPlayer() instanceof ServerPlayer player && !(player instanceof FakePlayer)) {

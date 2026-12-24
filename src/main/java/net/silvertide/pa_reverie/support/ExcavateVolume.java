@@ -5,6 +5,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.BrushableBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
@@ -42,22 +43,18 @@ public final class ExcavateVolume {
         return BASE_HEIGHT_BY_LEVEL[levelIndex] + spellPowerBonus;
     }
 
-    public static List<BlockPos> collect(ServerLevel level, LivingEntity caster, int depth, int halfWidth, int height) {
+    public static List<BlockPos> collect(LivingEntity caster, int depth, int halfWidth, int height) {
         BlockPos feet = caster.blockPosition();
         Direction forward = caster.getDirection();
         Direction right = forward.getClockWise();
         List<BlockPos> positions = new ArrayList<>();
-        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         for (int forwardOffset = FORWARD_START_OFFSET; forwardOffset < FORWARD_START_OFFSET + depth; forwardOffset++) {
             for (int lateralOffset = -halfWidth; lateralOffset <= halfWidth; lateralOffset++) {
                 for (int verticalOffset = 0; verticalOffset < height; verticalOffset++) {
                     int x = feet.getX() + forward.getStepX() * forwardOffset + right.getStepX() * lateralOffset;
                     int y = feet.getY() + verticalOffset;
                     int z = feet.getZ() + forward.getStepZ() * forwardOffset + right.getStepZ() * lateralOffset;
-                    cursor.set(x, y, z);
-                    if (isExcavatable(level, cursor)) {
-                        positions.add(cursor.immutable());
-                    }
+                    positions.add(new BlockPos(x, y, z));
                 }
             }
         }
@@ -72,6 +69,7 @@ public final class ExcavateVolume {
         BlockState state = level.getBlockState(pos);
         return !state.isAir()
                 && state.is(BlockTags.MINEABLE_WITH_SHOVEL)
+                && !(state.getBlock() instanceof BrushableBlock)
                 && state.getDestroySpeed(level, pos) >= 0;
     }
 

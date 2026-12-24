@@ -9,11 +9,14 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.silvertide.pa_reverie.PAReverie;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.List;
 import java.util.Optional;
 
-public record SurveyPacket(Optional<BlockPos> firstCorner, Optional<BoundingBox> survey, int mostBlocks)
+public record SurveyPacket(Optional<BlockPos> firstCorner, Optional<BoundingBox> survey,
+                           Optional<BoundingBox> finishedSurvey, int mostBlocks, List<BlockPos> fragileBlocks)
         implements CustomPacketPayload {
-    public static final SurveyPacket NOTHING_STAKED = new SurveyPacket(Optional.empty(), Optional.empty(), 0);
+    public static final SurveyPacket NOTHING_STAKED = new SurveyPacket(
+            Optional.empty(), Optional.empty(), Optional.empty(), 0, List.of());
 
     public static final CustomPacketPayload.Type<SurveyPacket> TYPE =
             new CustomPacketPayload.Type<>(PAReverie.id("survey"));
@@ -26,7 +29,9 @@ public record SurveyPacket(Optional<BlockPos> firstCorner, Optional<BoundingBox>
     public static final StreamCodec<ByteBuf, SurveyPacket> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.optional(BlockPos.STREAM_CODEC), SurveyPacket::firstCorner,
             ByteBufCodecs.optional(BOX_STREAM_CODEC), SurveyPacket::survey,
+            ByteBufCodecs.optional(BOX_STREAM_CODEC), SurveyPacket::finishedSurvey,
             ByteBufCodecs.VAR_INT, SurveyPacket::mostBlocks,
+            BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list()), SurveyPacket::fragileBlocks,
             SurveyPacket::new);
 
     @Override

@@ -59,6 +59,7 @@ public final class ReverieAttributes {
     public static final Holder<Attribute> GRIT_FIND_RARITY = register("grit_find_rarity", 8.0);
     public static final Holder<Attribute> GRIT_LOOSE_EARTH_CHANCE = register("grit_loose_earth_chance", 1.0);
     public static final Holder<Attribute> GRIT_UNDERMINE = register("grit_undermine", 8.0);
+    public static final Holder<Attribute> GRIT_FOSSIL_CHANCE = register("grit_fossil_chance", 1.0);
     public static final Holder<Attribute> GRIT_CRUMBLING_FINISH = register("grit_crumbling_finish", 32.0);
 
     private ReverieAttributes() {

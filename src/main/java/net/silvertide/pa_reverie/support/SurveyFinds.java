@@ -19,8 +19,12 @@ import net.silvertide.pa_reverie.config.ServerConfigs;
 import net.silvertide.pa_reverie.registry.ReverieAttributes;
 import net.silvertide.player_abilities.api.AbilityAPI;
 
+import java.util.List;
+
 final class SurveyFinds {
-    private static final ResourceKey<LootTable> LOOT_TABLE =
+    private static final ResourceKey<LootTable> FOSSIL_LOOT_TABLE =
+            ResourceKey.create(Registries.LOOT_TABLE, PAReverie.id("gameplay/survey_fossil"));
+    private static final ResourceKey<LootTable> FIND_LOOT_TABLE =
             ResourceKey.create(Registries.LOOT_TABLE, PAReverie.id("gameplay/survey_find"));
     private static final int FIND_MESSAGE_COLOR_RGB = 0xF2C14E;
     private static final float FIND_VOLUME = 1.0f;
@@ -35,18 +39,26 @@ final class SurveyFinds {
         if (player.getRandom().nextDouble() >= findChance) {
             return;
         }
-        ServerLevel level = player.serverLevel();
-        LootParams params = new LootParams.Builder(level)
-                .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(dugPos))
-                .withParameter(LootContextParams.THIS_ENTITY, player)
-                .withLuck(player.getLuck() + (float) player.getAttributeValue(ReverieAttributes.GRIT_FIND_RARITY))
-                .create(LootContextParamSets.CHEST);
-        level.getServer().reloadableRegistries().getLootTable(LOOT_TABLE).getRandomItems(params).forEach(find -> {
+        rollLoot(player, FIND_LOOT_TABLE, dugPos).forEach(find -> {
             survey.finds.add(find);
             AbilityAPI.showMessage(player, Component.translatable("message.pa_reverie.survey_find_unearthed",
                     find.getCount(), find.getHoverName()), FIND_MESSAGE_COLOR_RGB);
             player.playNotifySound(SoundEvents.BRUSH_SAND_COMPLETED, SoundSource.PLAYERS, FIND_VOLUME, FIND_PITCH);
         });
+    }
+
+    static void addFossil(ServerPlayer player, StakedSurvey survey) {
+        survey.finds.addAll(rollLoot(player, FOSSIL_LOOT_TABLE, survey.fossil.fragileBlocks.getFirst()));
+    }
+
+    private static List<ItemStack> rollLoot(ServerPlayer player, ResourceKey<LootTable> lootTable, BlockPos pos) {
+        ServerLevel level = player.serverLevel();
+        LootParams params = new LootParams.Builder(level)
+                .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
+                .withParameter(LootContextParams.THIS_ENTITY, player)
+                .withLuck(player.getLuck() + (float) player.getAttributeValue(ReverieAttributes.GRIT_FIND_RARITY))
+                .create(LootContextParamSets.CHEST);
+        return level.getServer().reloadableRegistries().getLootTable(lootTable).getRandomItems(params);
     }
 
     static void giveAll(ServerPlayer player, StakedSurvey survey) {
@@ -58,7 +70,7 @@ final class SurveyFinds {
     }
 
     static void tellIfLost(ServerPlayer player, StakedSurvey survey) {
-        if (!survey.finds.isEmpty()) {
+        if (survey.hasSomethingToLose()) {
             AbilityAPI.showMessage(player, Component.translatable("message.pa_reverie.survey_finds_lost"));
         }
     }

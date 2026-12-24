@@ -14,12 +14,14 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.silvertide.pa_reverie.ability.GritAbility;
 import net.silvertide.pa_reverie.config.ServerConfigs;
 import net.silvertide.pa_reverie.registry.ReverieAbilities;
 import net.silvertide.pa_reverie.registry.ReverieAttributes;
+import net.silvertide.pa_reverie.support.ExcavateJob;
 import net.silvertide.pa_reverie.support.PlacedBlocks;
 import net.silvertide.pa_reverie.support.PlayerBlockBreaker;
 import net.silvertide.pa_reverie.support.PlayerSurveys;
@@ -40,6 +42,7 @@ public final class GritGameTests {
     private static final BlockPos OPPOSITE_SURVEY_CORNER = new BlockPos(4, 2, 4);
     private static final int TICKS_BETWEEN_SEPARATE_CLICKS = 10;
     private static final int TICKS_FOR_SAND_TO_LAND = 30;
+    private static final int TICKS_A_FOSSIL_IS_SAFE = 20;
 
     private GritGameTests() {
     }
@@ -534,6 +537,274 @@ public final class GritGameTests {
             helper.assertBlockPresent(Blocks.DIRT, underAPlacedBlock.above(2));
             logOut(helper, player);
         }).thenSucceed();
+    }
+
+    @GameTest(template = EMPTY_TEMPLATE)
+    public static void diggingAroundAFossilFreesIt(GameTestHelper helper) {
+        ServerPlayer player = digger(helper, 1, Items.IRON_SHOVEL);
+        BlockPos topCorner = OPPOSITE_SURVEY_CORNER.above();
+        stakeASurveyFilledWithDirt(helper, player, topCorner).thenExecute(() -> {
+            List<BlockPos> fossil = digTheTopLayerUntilAFossilShows(helper, player);
+            helper.assertTrue(fossil.size() == 4, "the fossil has " + fossil.size() + " blocks, not 4");
+            for (BlockPos pos : BlockPos.betweenClosed(SURVEY_CORNER, OPPOSITE_SURVEY_CORNER)) {
+                if (!fossil.contains(helper.absolutePos(pos))) {
+                    digByHand(helper, player, pos);
+                }
+            }
+            checkSurveyTwice(player);
+            helper.assertTrue(survey(player) == null, "the survey did not finish around its fossil");
+            helper.assertTrue(player.getInventory().countItem(Items.BONE_BLOCK) > 0, "the freed fossil paid nothing");
+            helper.assertTrue(dirtLeftInTheSurvey(helper) == 0, "the freed fossil left blocks behind");
+            logOut(helper, player);
+        }).thenSucceed();
+    }
+
+    @GameTest(template = EMPTY_TEMPLATE)
+    public static void aFossilSurvivesHastyAndAbilityBreaksButNotADeliberateOne(GameTestHelper helper) {
+        ServerPlayer player = digger(helper, 1, Items.IRON_SHOVEL);
+        PlayerSurveys surveys = ReverieAbilities.GRIT.get().surveys();
+        BlockPos topCorner = OPPOSITE_SURVEY_CORNER.above();
+        stakeASurveyFilledWithDirt(helper, player, topCorner).thenExecute(() -> {
+            BlockPos fragile = digTheTopLayerUntilAFossilShows(helper, player).getFirst();
+            helper.assertFalse(player.gameMode.destroyBlock(fragile), "a hasty hit broke the fossil");
+        }).thenIdle(TICKS_A_FOSSIL_IS_SAFE - 5).thenExecute(() ->
+                helper.assertFalse(player.gameMode.destroyBlock(surveys.fragileBlocksOf(player).getFirst()),
+                        "holding the button broke the fossil")
+        ).thenIdle(TICKS_A_FOSSIL_IS_SAFE - 5).thenExecute(() ->
+                helper.assertFalse(player.gameMode.destroyBlock(surveys.fragileBlocksOf(player).getFirst()),
+                        "holding the button for longer broke the fossil")
+        ).thenIdle(TICKS_A_FOSSIL_IS_SAFE).thenExecute(() -> {
+            BlockPos fragile = surveys.fragileBlocksOf(player).getFirst();
+            helper.assertFalse(PlayerBlockBreaker.destroyAsPlayer(player, fragile, false),
+                    "an ability broke the fossil");
+            helper.assertTrue(player.gameMode.destroyBlock(fragile), "the fossil could not be broken");
+            helper.assertTrue(surveys.fragileBlocksOf(player).isEmpty(), "a broken fossil is still there");
+            helper.assertTrue(survey(player) != null, "breaking the fossil ended the survey");
+            for (BlockPos pos : BlockPos.betweenClosed(SURVEY_CORNER, OPPOSITE_SURVEY_CORNER)) {
+                player.gameMode.destroyBlock(helper.absolutePos(pos));
+            }
+            checkSurveyTwice(player);
+            helper.assertTrue(survey(player) == null, "the survey did not finish without its fossil");
+            helper.assertTrue(player.getInventory().countItem(Items.BONE_BLOCK) == 0, "a broken fossil paid out");
+            logOut(helper, player);
+        }).thenSucceed();
+    }
+
+    private static List<BlockPos> digTheTopLayerUntilAFossilShows(GameTestHelper helper, ServerPlayer player) {
+        player.getAttribute(ReverieAttributes.GRIT_FOSSIL_CHANCE).setBaseValue(1.0);
+        for (BlockPos pos : BlockPos.betweenClosed(SURVEY_CORNER.above(), OPPOSITE_SURVEY_CORNER.above())) {
+            helper.assertTrue(ReverieAbilities.GRIT.get().surveys().fragileBlocksOf(player).isEmpty(),
+                    "a fossil showed before 16 blocks were dug");
+            digByHand(helper, player, pos);
+        }
+        return ReverieAbilities.GRIT.get().surveys().fragileBlocksOf(player);
+    }
+
+    @GameTest(template = EMPTY_TEMPLATE)
+    public static void excavateDigsTheSurveyForGritAndPaysNoBonus(GameTestHelper helper) {
+        ServerPlayer player = digger(helper, 1, Items.IRON_SHOVEL);
+        BlockPos outside = SURVEY_CORNER.above();
+        stakeAFilledSurvey(helper, player).thenExecute(() -> {
+            helper.setBlock(outside, Blocks.DIRT);
+            AbilityAPI.setResourceValue(player, ReverieAbilities.GRIT.get(), 10);
+            excavate(player);
+            helper.assertTrue(dirtLeftInTheSurvey(helper) == 0, "Excavate left " + dirtLeftInTheSurvey(helper));
+            helper.assertBlockPresent(Blocks.DIRT, outside);
+            helper.assertTrue(grit(player) == 2, "16 blocks left " + grit(player) + " of 10 Grit, not 2");
+            checkSurveyTwice(player);
+            helper.assertTrue(survey(player) == null, "the excavated survey did not finish");
+            helper.assertTrue(grit(player) == 2, "excavated blocks paid a bonus");
+            logOut(helper, player);
+        }).thenSucceed();
+    }
+
+    @GameTest(template = EMPTY_TEMPLATE)
+    public static void excavateStopsWhenGritRunsOutAndNeverChargesForSparedBlocks(GameTestHelper helper) {
+        ServerPlayer player = digger(helper, 1, Items.IRON_SHOVEL);
+        BlockPos topCorner = OPPOSITE_SURVEY_CORNER.above();
+        stakeASurveyFilledWithDirt(helper, player, topCorner).thenExecute(() -> {
+            digTheTopLayerUntilAFossilShows(helper, player);
+            AbilityAPI.setResourceValue(player, ReverieAbilities.GRIT.get(), 3);
+            excavate(player);
+            helper.assertTrue(dirtLeftInTheSurvey(helper) == 10, "3 Grit left " + dirtLeftInTheSurvey(helper)
+                    + " of 16 blocks, not 10");
+            helper.assertTrue(grit(player) == 0, "Excavate stopped with Grit left");
+            AbilityAPI.setResourceValue(player, ReverieAbilities.GRIT.get(), 10);
+            excavate(player);
+            helper.assertTrue(dirtLeftInTheSurvey(helper) == 4, "Excavate broke the fossil");
+            helper.assertTrue(grit(player) == 7, "6 blocks left " + grit(player) + " of 10 Grit, not 7");
+            logOut(helper, player);
+        }).thenSucceed();
+    }
+
+    @GameTest(template = EMPTY_TEMPLATE)
+    public static void freeingAFossilLeavesBlocksThatHoldBackWater(GameTestHelper helper) {
+        ServerPlayer player = digger(helper, 1, Items.IRON_SHOVEL);
+        stakeASurveyFilledWithDirt(helper, player, OPPOSITE_SURVEY_CORNER.above()).thenExecute(() -> {
+            BlockPos fragile = digTheTopLayerUntilAFossilShows(helper, player).getFirst();
+            AbilityAPI.setResourceValue(player, ReverieAbilities.GRIT.get(), 64);
+            excavate(player);
+            helper.getLevel().setBlockAndUpdate(fragile.above(), Blocks.OAK_SLAB.defaultBlockState()
+                    .setValue(BlockStateProperties.WATERLOGGED, true));
+            checkSurveyTwice(player);
+            helper.assertTrue(survey(player) == null, "the survey did not finish");
+            helper.assertTrue(helper.getLevel().getBlockState(fragile).is(Blocks.DIRT), "freeing the fossil let water in");
+            helper.assertTrue(player.getInventory().countItem(Items.BONE_BLOCK) > 0, "the freed fossil paid nothing");
+            helper.getLevel().setBlockAndUpdate(fragile.above(), Blocks.AIR.defaultBlockState());
+            logOut(helper, player);
+        }).thenSucceed();
+    }
+
+    @GameTest(template = EMPTY_TEMPLATE)
+    public static void excavateStopsWhenItsSurveyIsCleared(GameTestHelper helper) {
+        ServerPlayer player = digger(helper, 1, Items.IRON_SHOVEL);
+        AbilityAPI.setResourceValue(player, ReverieAbilities.GRIT.get(), 64);
+        ExcavateJob[] job = new ExcavateJob[1];
+        stakeAFilledSurvey(helper, player).thenIdle(TICKS_BETWEEN_SEPARATE_CLICKS).thenExecute(() -> {
+            job[0] = ReverieAbilities.EXCAVATE.get().prepareJob(player, 1);
+            helper.assertTrue(job[0].processWave(), "Excavate finished in one wave");
+            tap(helper, player, SURVEY_CORNER);
+        }).thenIdle(TICKS_BETWEEN_SEPARATE_CLICKS).thenExecute(() -> {
+            tap(helper, player, SURVEY_CORNER);
+            helper.assertTrue(survey(player) == null, "the survey was not cleared");
+            long dirtLeft = dirtLeftInTheSurvey(helper);
+            helper.assertFalse(job[0].processWave(), "Excavate kept going after its survey was cleared");
+            helper.assertTrue(dirtLeftInTheSurvey(helper) == dirtLeft, "Excavate dug a cleared survey");
+            logOut(helper, player);
+        }).thenSucceed();
+    }
+
+    @GameTest(template = EMPTY_TEMPLATE)
+    public static void excavateNeedsAShovelToStartAndToKeepDigging(GameTestHelper helper) {
+        ServerPlayer player = digger(helper, 1, Items.IRON_SHOVEL);
+        stakeAFilledSurvey(helper, player).thenExecute(() -> {
+            AbilityAPI.setResourceValue(player, ReverieAbilities.GRIT.get(), 64);
+            helper.assertTrue(ReverieAbilities.EXCAVATE.get().canUse(player, 1), "a shovel was not enough to excavate");
+            ExcavateJob job = ReverieAbilities.EXCAVATE.get().prepareJob(player, 1);
+            helper.assertTrue(job.processWave(), "Excavate finished in one wave");
+            long dirtLeft = dirtLeftInTheSurvey(helper);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            helper.assertFalse(ReverieAbilities.EXCAVATE.get().canUse(player, 1), "Excavate started without a shovel");
+            helper.assertFalse(job.processWave(), "Excavate kept going without a shovel");
+            helper.assertTrue(dirtLeftInTheSurvey(helper) == dirtLeft, "Excavate dug without a shovel");
+            logOut(helper, player);
+        }).thenSucceed();
+    }
+
+    @GameTest(template = EMPTY_TEMPLATE)
+    public static void excavateNeverChargesForBlocksItMayNotBreak(GameTestHelper helper) {
+        ServerPlayer player = digger(helper, 1, Items.IRON_SHOVEL);
+        stakeAFilledSurvey(helper, player).thenExecute(() -> {
+            AbilityAPI.setResourceValue(player, ReverieAbilities.GRIT.get(), 10);
+            player.setGameMode(GameType.ADVENTURE);
+            excavate(player);
+            helper.assertTrue(dirtLeftInTheSurvey(helper) == 16, "Excavate dug blocks it may not break");
+            helper.assertTrue(grit(player) == 10, "refused blocks cost " + (10 - grit(player)) + " Grit");
+            logOut(helper, player);
+        }).thenSucceed();
+    }
+
+    @GameTest(template = EMPTY_TEMPLATE)
+    public static void sandUnderSandThatTouchesWaterHoldsItBack(GameTestHelper helper) {
+        BlockPos lowerSand = new BlockPos(2, 2, 2);
+        BlockPos besideUpperSand = lowerSand.above().east();
+        helper.setBlock(lowerSand.below(), Blocks.STONE);
+        helper.setBlock(lowerSand, Blocks.SAND);
+        helper.setBlock(lowerSand.above(), Blocks.SAND);
+        helper.assertFalse(PlayerBlockBreaker.holdsBackFluid(helper.getLevel(), helper.absolutePos(lowerSand)),
+                "dry sand counted as holding back water");
+        helper.setBlock(besideUpperSand, Blocks.OAK_SLAB.defaultBlockState()
+                .setValue(BlockStateProperties.WATERLOGGED, true));
+        helper.assertTrue(PlayerBlockBreaker.holdsBackFluid(helper.getLevel(), helper.absolutePos(lowerSand)),
+                "digging the lower sand would let water in");
+        helper.setBlock(besideUpperSand, Blocks.AIR);
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_TEMPLATE)
+    public static void backfillFillsAFinishedSurveyAndCanBeTakenBack(GameTestHelper helper) {
+        ServerPlayer player = digger(helper, 1, Items.IRON_SHOVEL);
+        stakeAFilledSurvey(helper, player).thenExecute(() -> {
+            AbilityAPI.setResourceValue(player, ReverieAbilities.GRIT.get(), 64);
+            excavate(player);
+            checkSurveyTwice(player);
+            helper.assertTrue(survey(player) == null, "the survey did not finish");
+            player.getInventory().clearContent();
+            player.getInventory().add(new ItemStack(Items.DIRT, 20));
+            AbilityAPI.setResourceValue(player, ReverieAbilities.GRIT.get(), 10);
+            helper.setBlock(SURVEY_CORNER, Blocks.WATER);
+            lookFrom(helper, player, SURVEY_CORNER.offset(1, 1, 1), 0, 90);
+            backfill(helper, player);
+            helper.assertTrue(dirtLeftInTheSurvey(helper) == 16, "Backfill placed " + dirtLeftInTheSurvey(helper));
+            helper.assertTrue(isPlaced(helper, SURVEY_CORNER), "backfilled earth counts as natural");
+            helper.assertTrue(player.getInventory().countItem(Items.DIRT) == 4, "Backfill did not use 16 dirt");
+            helper.assertTrue(grit(player) == 6, "16 blocks left " + grit(player) + " of 10 Grit, not 6");
+            player.setShiftKeyDown(true);
+            backfill(helper, player);
+            helper.assertTrue(dirtLeftInTheSurvey(helper) == 0, "the fill was not taken back");
+            helper.assertBlockPresent(Blocks.WATER, SURVEY_CORNER);
+            helper.setBlock(SURVEY_CORNER, Blocks.AIR);
+            helper.assertTrue(player.getInventory().countItem(Items.DIRT) == 20, "the dirt was not given back");
+            helper.assertTrue(grit(player) == 10, "taking it back left " + grit(player) + " Grit, not 10");
+            logOut(helper, player);
+        }).thenSucceed();
+    }
+
+    @GameTest(template = EMPTY_TEMPLATE)
+    public static void backfillRaisesAPillarUnderThePlayer(GameTestHelper helper) {
+        ServerPlayer player = digger(helper, 1, Items.DIRT);
+        player.getMainHandItem().setCount(3);
+        AbilityAPI.setResourceValue(player, ReverieAbilities.GRIT.get(), 10);
+        helper.setBlock(DIG_POS, Blocks.STONE);
+        lookFrom(helper, player, DIG_POS.above(), 0, -90);
+        backfill(helper, player);
+        helper.assertBlockPresent(Blocks.DIRT, DIG_POS.above(3));
+        helper.assertBlockPresent(Blocks.AIR, DIG_POS.above(4));
+        helper.assertTrue(player.blockPosition().equals(helper.absolutePos(DIG_POS.above(4))),
+                "the player was not lifted onto the pillar");
+        logOut(helper, player);
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_TEMPLATE)
+    public static void backfillBridgesAheadWithEarthThatDoesNotFall(GameTestHelper helper) {
+        ServerPlayer player = digger(helper, 1, Items.DIRT);
+        player.getMainHandItem().setCount(5);
+        player.getInventory().add(new ItemStack(Items.SAND, 64));
+        AbilityAPI.setResourceValue(player, ReverieAbilities.GRIT.get(), 10);
+        helper.setBlock(DIG_POS, Blocks.STONE);
+        for (BlockPos pos : List.of(DIG_POS.north(), DIG_POS.south(), DIG_POS.east(), DIG_POS.east().north(),
+                DIG_POS.east().south())) {
+            helper.setBlock(pos, Blocks.AIR);
+        }
+        lookFrom(helper, player, DIG_POS.above(), -90, 0);
+        backfill(helper, player);
+        helper.assertBlockPresent(Blocks.STONE, DIG_POS);
+        helper.assertBlockPresent(Blocks.DIRT, DIG_POS.east());
+        helper.assertBlockPresent(Blocks.DIRT, DIG_POS.east().south());
+        helper.assertTrue(player.getInventory().countItem(Items.DIRT) == 0, "Backfill did not use all the dirt");
+        helper.assertTrue(player.getInventory().countItem(Items.SAND) == 64, "Backfill bridged with sand");
+        logOut(helper, player);
+        helper.succeed();
+    }
+
+    private static void backfill(GameTestHelper helper, ServerPlayer player) {
+        helper.assertTrue(ReverieAbilities.BACKFILL.get().canUse(player, 1), "Backfill could not be used");
+        ReverieAbilities.BACKFILL.get().onUse(player, 1);
+    }
+
+    private static void lookFrom(GameTestHelper helper, ServerPlayer player, BlockPos feet, float yaw, float pitch) {
+        Vec3 position = helper.absoluteVec(feet.getBottomCenter());
+        player.moveTo(position.x, position.y, position.z, yaw, pitch);
+        player.setOnGround(true);
+    }
+
+    private static void excavate(ServerPlayer player) {
+        ExcavateJob job = ReverieAbilities.EXCAVATE.get().prepareJob(player, 1);
+        boolean blocksRemain = true;
+        while (blocksRemain) {
+            blocksRemain = job.processWave();
+        }
     }
 
     private static void digByHandAndUndermine(GameTestHelper helper, ServerPlayer player, BlockPos pos) {

@@ -10,7 +10,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.state.BlockState;
 import net.silvertide.pa_reverie.ability.GritAbility;
 import net.silvertide.pa_reverie.config.ServerConfigs;
 import net.silvertide.pa_reverie.registry.ReverieAttributes;
@@ -51,13 +50,14 @@ public final class SurveyCrumbling {
         }
         for (BlockPos pos : column.reversed()) {
             if (isHoldingAShovelWithWearLeft(player) && crumble(player, pos)) {
-                survey.countUnderminedBlock();
+                survey.countBlockThatPaysNoBonus();
             }
         }
     }
 
     private static boolean canBeUndermined(ServerLevel level, StakedSurvey survey, BlockPos pos) {
-        return survey.box.isInside(pos) && !pos.equals(survey.looseBlock) && isNaturalEarth(level, pos)
+        return survey.box.isInside(pos) && !pos.equals(survey.looseBlock) && !survey.crumblingBlocks.contains(pos)
+                && survey.canCrumble(level, pos)
                 && !PlayerBlockBreaker.holdsBackFluid(level, pos);
     }
 
@@ -76,7 +76,7 @@ public final class SurveyCrumbling {
             return;
         }
         if (player.server.getTickCount() >= survey.serverTickLooseBlockSettles
-                || !isNaturalEarth(player.serverLevel(), survey.looseBlock)) {
+                || !StakedSurvey.isNaturalEarth(player.serverLevel(), survey.looseBlock)) {
             survey.looseBlock = null;
         } else {
             trickle(player, survey.looseBlock);
@@ -111,7 +111,7 @@ public final class SurveyCrumbling {
         if (!level.isLoaded(pos) || PlayerBlockBreaker.holdsBackFluid(level, pos)) {
             return;
         }
-        boolean isNatural = isNaturalEarth(level, pos);
+        boolean isNatural = StakedSurvey.isNaturalEarth(level, pos);
         if (level.getBlockState(pos).is(GritAbility.GRIT_BLOCKS)
                 && crumble(player, pos) && isNatural) {
             survey.countDugBlock();
@@ -142,7 +142,7 @@ public final class SurveyCrumbling {
                         visit.accept(pos.relative(direction));
                     }
                 },
-                pos -> survey.box.isInside(pos) && isNaturalEarth(level, pos) && connected.add(pos));
+                pos -> survey.box.isInside(pos) && survey.canCrumble(level, pos) && connected.add(pos));
         connected.remove(dugPos);
         return connected;
     }
@@ -153,7 +153,7 @@ public final class SurveyCrumbling {
         List<BlockPos> candidates = BlockPos.betweenClosedStream(
                         dugPos.offset(-reach, -reach, -reach), dugPos.offset(reach, reach, reach))
                 .filter(pos -> !pos.equals(dugPos) && survey.box.isInside(pos)
-                        && isNaturalEarth(level, pos) && isExposedOnceDug(level, pos, dugPos)
+                        && survey.canCrumble(level, pos) && StakedSurvey.isExposedOnceDug(level, pos, dugPos)
                         && !PlayerBlockBreaker.holdsBackFluid(level, pos))
                 .map(BlockPos::immutable)
                 .toList();
@@ -176,15 +176,5 @@ public final class SurveyCrumbling {
         level.sendParticles(player, ParticleTypes.WAX_ON, false,
                 pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
                 SPARKLES_PER_TRICKLE, TRICKLE_SPREAD, TRICKLE_SPREAD, TRICKLE_SPREAD, 0.0);
-    }
-
-    private static boolean isNaturalEarth(ServerLevel level, BlockPos pos) {
-        BlockState state = level.getBlockState(pos);
-        return state.is(GritAbility.GRIT_BLOCKS) && !PlacedBlocks.isPlaced(level, pos);
-    }
-
-    private static boolean isExposedOnceDug(ServerLevel level, BlockPos pos, BlockPos dugPos) {
-        return Direction.stream().map(pos::relative)
-                .anyMatch(side -> side.equals(dugPos) || !level.getBlockState(side).canOcclude());
     }
 }

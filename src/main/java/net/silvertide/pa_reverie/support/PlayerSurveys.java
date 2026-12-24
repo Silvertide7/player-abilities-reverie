@@ -18,6 +18,8 @@ import net.silvertide.pa_reverie.registry.ReverieAttributes;
 import net.silvertide.player_abilities.api.AbilityAPI;
 import net.silvertide.player_abilities.api.AbilityTickJobs;
 
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
@@ -35,11 +37,23 @@ public final class PlayerSurveys {
         private BlockPos firstCorner;
         private int blocksBelowTheCorners;
         private StakedSurvey survey;
+        private BoundingBox finishedSurvey;
         private boolean isWarnedOfDistance;
         private int serverTickOfLastClick = -MOST_TICKS_BETWEEN_CLICKS_OF_A_HELD_BUTTON - 1;
 
         private Plan(ResourceKey<Level> dimension) {
             this.dimension = dimension;
+        }
+
+        private boolean isWaitingToBeFinished() {
+            return survey != null || firstCorner != null;
+        }
+
+        private BoundingBox ground() {
+            if (survey != null) {
+                return survey.box;
+            }
+            return firstCorner != null ? new BoundingBox(firstCorner) : finishedSurvey;
         }
     }
 
@@ -47,6 +61,26 @@ public final class PlayerSurveys {
 
     public Optional<BoundingBox> surveyOf(ServerPlayer player) {
         return stakedSurveyOf(player).map(survey -> survey.box);
+    }
+
+    public Optional<BoundingBox> surveyToBackfill(ServerPlayer player) {
+        return surveyOf(player).or(() -> Optional.ofNullable(planByPlayer.get(player))
+                .filter(plan -> plan.dimension == player.level().dimension())
+                .map(plan -> plan.finishedSurvey));
+    }
+
+    public List<BlockPos> blocksLeftFromTheTop(ServerPlayer player) {
+        return stakedSurveyOf(player)
+                .map(survey -> survey.blocksLeft(player.serverLevel())
+                        .sorted(Comparator.<BlockPos>comparingInt(pos -> -pos.getY())
+                                .thenComparingDouble(pos -> pos.distToCenterSqr(player.position())))
+                        .toList())
+                .orElse(List.of());
+    }
+
+    public void countBlockThatPaysNoBonus(ServerPlayer player, BlockPos pos) {
+        stakedSurveyOf(player).filter(survey -> survey.box.isInside(pos))
+                .ifPresent(StakedSurvey::countBlockThatPaysNoBonus);
     }
 
     public Optional<BlockPos> looseEarthOf(ServerPlayer player) {
@@ -76,11 +110,12 @@ public final class PlayerSurveys {
                 clear(player, plan);
             } else {
                 plan.survey.posThatClearsItIfTappedAgain = tappedPos.immutable();
-                tell(player, plan.survey.finds.isEmpty() ? "survey_already_staked" : "survey_already_staked_with_finds",
+                tell(player, plan.survey.hasSomethingToLose() ? "survey_already_staked_with_finds" : "survey_already_staked",
                         plan.survey.blocksLeft(player.serverLevel()).count());
             }
         } else if (plan.firstCorner == null) {
             plan.firstCorner = tappedPos.immutable();
+            plan.finishedSurvey = null;
             plan.blocksBelowTheCorners = 0;
             tell(player, "survey_first_corner");
             playStakeSound(player, FIRST_CORNER_PITCH);
@@ -108,8 +143,44 @@ public final class PlayerSurveys {
     }
 
     public void onAnyBlockBroken(ServerPlayer player, BlockPos brokenPos) {
-        stakedSurveyOf(player).filter(survey -> survey.box.isInside(brokenPos))
-                .ifPresent(survey -> survey.lastBlocksWereTried = false);
+        stakedSurveyOf(player).filter(survey -> survey.box.isInside(brokenPos)).ifPresent(survey -> {
+            survey.lastBlocksWereTried = false;
+            if (survey.isFragile(brokenPos)) {
+                loseFossil(player, survey);
+            } else if (survey.fossil != null) {
+                survey.fossil.revealExposedBlocks(player, brokenPos);
+            }
+        });
+    }
+
+    public boolean spareFossilFromHit(ServerPlayer player, BlockPos hitPos) {
+        return stakedSurveyOf(player).filter(survey -> survey.isFragile(hitPos))
+                .map(survey -> PlayerBlockBreaker.isAbilityBreakInProgress()
+                        || survey.fossil.spareFromHastyHit(player, hitPos))
+                .orElse(false);
+    }
+
+    public List<BlockPos> fragileBlocksOf(ServerPlayer player) {
+        return stakedSurveyOf(player).filter(survey -> survey.fossil != null)
+                .map(survey -> survey.fossil.fragileBlocks)
+                .orElse(List.of());
+    }
+
+    private void loseFossil(ServerPlayer player, StakedSurvey survey) {
+        survey.fossil.tellItBroke(player);
+        survey.fossil = null;
+        sync(player);
+    }
+
+    private void updateFossil(ServerPlayer player, StakedSurvey survey) {
+        if (survey.fossil == null) {
+            return;
+        }
+        if (survey.fossil.isIntact(player.serverLevel())) {
+            survey.fossil.sparkleWhereRevealed(player);
+        } else {
+            loseFossil(player, survey);
+        }
     }
 
     public void onBlockDugByHand(ServerPlayer player, BlockPos dugPos) {
@@ -117,6 +188,9 @@ public final class PlayerSurveys {
             survey.countDugBlock();
             survey.posThatClearsItIfTappedAgain = null;
             SurveyFinds.maybeUnearthSomething(player, survey, dugPos);
+            if (BuriedFossil.maybeBury(player, survey, dugPos)) {
+                sync(player);
+            }
             SurveyCrumbling.caveInOrLoosenEarthNearby(player, survey, dugPos);
             startCrumblingIfAnythingShould(player, survey);
             if (player.getAttributeValue(ReverieAttributes.GRIT_UNDERMINE) >= 1) {
@@ -167,7 +241,7 @@ public final class PlayerSurveys {
             return;
         }
         end(player);
-        if (plan.survey != null || plan.firstCorner != null) {
+        if (plan.isWaitingToBeFinished()) {
             tell(player, hasGrit ? "survey_left_behind" : "survey_ended");
         }
     }
@@ -177,20 +251,27 @@ public final class PlayerSurveys {
         if (survey == null) {
             return Optional.empty();
         }
+        updateFossil(player, survey);
         SurveyCrumbling.trickleOrSettleLooseEarth(player, survey);
         SurveyCrumbling.crumbleTheLastBlocks(player, survey);
         startCrumblingIfAnythingShould(player, survey);
         if (!survey.hasStayedClearSinceLastCheck(player.serverLevel())) {
             return Optional.empty();
         }
-        planByPlayer.get(player).survey = null;
+        Plan plan = planByPlayer.get(player);
+        plan.survey = null;
+        plan.finishedSurvey = survey.box;
         sync(player);
+        if (survey.fossil != null) {
+            survey.fossil.free(player);
+            SurveyFinds.addFossil(player, survey);
+        }
         SurveyFinds.giveAll(player, survey);
         return Optional.of(survey.finished());
     }
 
     private static void warnOnceWhenFarAway(ServerPlayer player, Plan plan, boolean isFarAway) {
-        if (isFarAway && !plan.isWarnedOfDistance) {
+        if (isFarAway && !plan.isWarnedOfDistance && plan.isWaitingToBeFinished()) {
             tell(player, "survey_far_away");
         }
         plan.isWarnedOfDistance = isFarAway;
@@ -200,11 +281,8 @@ public final class PlayerSurveys {
         if (plan.dimension != player.level().dimension()) {
             return Double.POSITIVE_INFINITY;
         }
-        if (plan.survey == null && plan.firstCorner == null) {
-            return 0;
-        }
-        BoundingBox staked = plan.survey != null ? plan.survey.box : new BoundingBox(plan.firstCorner);
-        return Math.sqrt(AABB.of(staked).distanceToSqr(player.position()));
+        BoundingBox ground = plan.ground();
+        return ground == null ? 0 : Math.sqrt(AABB.of(ground).distanceToSqr(player.position()));
     }
 
     public void end(ServerPlayer player) {
@@ -232,7 +310,8 @@ public final class PlayerSurveys {
         PacketDistributor.sendToPlayer(player, plan == null ? SurveyPacket.NOTHING_STAKED : new SurveyPacket(
                 Optional.ofNullable(plan.firstCorner),
                 Optional.ofNullable(plan.survey).map(survey -> survey.box),
-                mostBlocksInASurvey(player)));
+                Optional.ofNullable(plan.finishedSurvey),
+                mostBlocksInASurvey(player), fragileBlocksOf(player)));
     }
 
     private void stakeIfAllowed(ServerPlayer player, Plan plan, BoundingBox box) {

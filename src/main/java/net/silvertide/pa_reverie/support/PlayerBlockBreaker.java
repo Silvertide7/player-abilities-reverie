@@ -7,7 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.block.Fallable;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -73,16 +73,21 @@ public final class PlayerBlockBreaker {
     }
 
     public static boolean holdsBackFluid(ServerLevel level, BlockPos pos) {
-        for (Direction direction : Direction.values()) {
-            if (!level.getFluidState(pos.relative(direction)).isEmpty()) {
-                return true;
-            }
+        if (touchesFluid(level, pos)) {
+            return true;
         }
         BlockPos above = pos.above();
-        while (level.getBlockState(above).getBlock() instanceof FallingBlock) {
+        while (level.getBlockState(above).getBlock() instanceof Fallable) {
+            if (touchesFluid(level, above)) {
+                return true;
+            }
             above = above.above();
         }
-        return !above.equals(pos.above()) && !level.getFluidState(above).isEmpty();
+        return false;
+    }
+
+    private static boolean touchesFluid(ServerLevel level, BlockPos pos) {
+        return Direction.stream().anyMatch(side -> !level.getFluidState(pos.relative(side)).isEmpty());
     }
 
     @SubscribeEvent

@@ -1,10 +1,12 @@
 package net.silvertide.pa_reverie.support;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.silvertide.pa_reverie.ability.GritAbility;
@@ -24,8 +26,10 @@ final class StakedSurvey {
     int serverTickLooseBlockSettles;
     boolean lastBlocksWereTried;
     boolean isCrumbling;
+    BuriedFossil fossil;
+    boolean hasHeldAFossil;
     int blocksDug;
-    private int blocksUndermined;
+    private int blocksThatPayNoBonus;
     private BlockPos lastBlockFoundToDig;
     private boolean hasHadSomethingToDig;
     private boolean wasClearAtLastCheck;
@@ -40,13 +44,21 @@ final class StakedSurvey {
         hasHadSomethingToDig = true;
     }
 
-    void countUnderminedBlock() {
-        blocksUndermined++;
+    void countBlockThatPaysNoBonus() {
+        blocksThatPayNoBonus++;
         hasHadSomethingToDig = true;
     }
 
+    int blocksCleared() {
+        return blocksDug + blocksThatPayNoBonus;
+    }
+
     FinishedSurvey finished() {
-        return new FinishedSurvey(blocksDug + blocksUndermined, blocksDug);
+        return new FinishedSurvey(blocksCleared(), blocksDug);
+    }
+
+    boolean hasSomethingToLose() {
+        return fossil != null || !finds.isEmpty();
     }
 
     boolean hasStayedClearSinceLastCheck(ServerLevel level) {
@@ -70,8 +82,27 @@ final class StakedSurvey {
         return !level.getEntitiesOfClass(FallingBlockEntity.class, AABB.of(box)).isEmpty();
     }
 
-    private static boolean isStillToDig(ServerLevel level, BlockPos pos) {
-        return !level.hasChunk(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()))
-                || level.getBlockState(pos).is(GritAbility.GRIT_BLOCKS);
+    private boolean isStillToDig(ServerLevel level, BlockPos pos) {
+        boolean isInALoadedChunk = level.hasChunk(
+                SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
+        return !isFragile(pos) && (!isInALoadedChunk || level.getBlockState(pos).is(GritAbility.GRIT_BLOCKS));
+    }
+
+    boolean canCrumble(ServerLevel level, BlockPos pos) {
+        return isNaturalEarth(level, pos) && !isFragile(pos);
+    }
+
+    boolean isFragile(BlockPos pos) {
+        return fossil != null && fossil.fragileBlocks.contains(pos);
+    }
+
+    static boolean isNaturalEarth(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return state.is(GritAbility.GRIT_BLOCKS) && !PlacedBlocks.isPlaced(level, pos);
+    }
+
+    static boolean isExposedOnceDug(ServerLevel level, BlockPos pos, BlockPos dugPos) {
+        return Direction.stream().map(pos::relative)
+                .anyMatch(side -> side.equals(dugPos) || !level.getBlockState(side).canOcclude());
     }
 }

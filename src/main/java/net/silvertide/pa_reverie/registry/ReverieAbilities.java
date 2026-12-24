@@ -10,6 +10,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.silvertide.pa_reverie.PAReverie;
+import net.silvertide.pa_reverie.ability.BackfillAbility;
 import net.silvertide.pa_reverie.ability.BoreAbility;
 import net.silvertide.pa_reverie.ability.CaissonAbility;
 import net.silvertide.pa_reverie.ability.CanopyLeapAbility;
@@ -109,6 +110,8 @@ public final class ReverieAbilities {
             ABILITIES.register("escape_shaft", EscapeShaftAbility::new);
     public static final DeferredHolder<Ability, ExcavateAbility> EXCAVATE =
             ABILITIES.register("excavate", ExcavateAbility::new);
+    public static final DeferredHolder<Ability, BackfillAbility> BACKFILL =
+            ABILITIES.register("backfill", BackfillAbility::new);
     public static final DeferredHolder<Ability, HuntersMarkAbility> HUNTERS_MARK =
             ABILITIES.register("hunters_mark", HuntersMarkAbility::new);
     public static final DeferredHolder<Ability, PeacefulReverieAbility> PEACEFUL_REVERIE =

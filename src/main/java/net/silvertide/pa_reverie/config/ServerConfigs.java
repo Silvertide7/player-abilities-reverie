@@ -136,6 +136,8 @@ public final class ServerConfigs {
     public static final ModConfigSpec.IntValue SOUNDING_PULSES_LEVEL_2;
     public static final ModConfigSpec.IntValue SOUNDING_PULSES_LEVEL_3;
     public static final ModConfigSpec.DoubleValue GRIT_PER_BLOCK_DUG;
+    public static final ModConfigSpec.DoubleValue EXCAVATE_GRIT_PER_BLOCK;
+    public static final ModConfigSpec.DoubleValue BACKFILL_GRIT_PER_BLOCK;
     public static final ModConfigSpec.DoubleValue GRIT_SURVEY_BONUS_PER_BLOCK_DUG;
     public static final ModConfigSpec.IntValue GRIT_SURVEY_FEWEST_BLOCKS_FOR_BONUS;
     public static final ModConfigSpec.IntValue GRIT_SURVEY_MOST_BLOCKS_LEVEL_1;
@@ -475,9 +477,14 @@ public final class ServerConfigs {
         BUILDER.push("Player Abilities Reverie - Grit");
         BUILDER.comment("Grit earned for each block in #pa_reverie:grit_blocks dug by hand with a shovel.");
         GRIT_PER_BLOCK_DUG = BUILDER.defineInRange("gritPerBlockDug", 0.25, 0.0, 64.0);
+        BUILDER.comment("Grit Excavate spends for each block it digs.");
+        EXCAVATE_GRIT_PER_BLOCK = BUILDER.defineInRange("excavateGritPerBlock", 0.5, 0.0, 64.0);
+        BUILDER.comment("Grit Backfill spends for each block it places.");
+        BACKFILL_GRIT_PER_BLOCK = BUILDER.defineInRange("backfillGritPerBlock", 0.25, 0.0, 64.0);
         BUILDER.comment("Clearing a survey pays this much extra Grit for each natural block of it you dug or that crumbled.");
         GRIT_SURVEY_BONUS_PER_BLOCK_DUG = BUILDER.defineInRange("gritSurveyBonusPerBlockDug", 0.25, 0.0, 64.0);
-        BUILDER.comment("Fewest of those blocks for clearing a survey to pay a bonus.");
+        BUILDER.comment("Fewest blocks cleared for a survey to pay a bonus or hide a fossil.",
+                "Crumbling at the end needs this many too, but counts only blocks dug by hand or crumbled.");
         GRIT_SURVEY_FEWEST_BLOCKS_FOR_BONUS = BUILDER.defineInRange("gritSurveyFewestBlocksForBonus", 16, 1, 4096);
         BUILDER.comment("The largest survey you can stake, in blocks (width x height x length), at each level.");
         GRIT_SURVEY_MOST_BLOCKS_LEVEL_1 = BUILDER.defineInRange("gritSurveyMostBlocksLevel1", 128, 1, 4096);
@@ -497,8 +504,8 @@ public final class ServerConfigs {
                 "block, and the most connected blocks that cave in when you do.");
         GRIT_LOOSE_EARTH_SECONDS = BUILDER.defineInRange("gritLooseEarthSeconds", 4, 1, 60);
         GRIT_CAVE_IN_MOST_BLOCKS = BUILDER.defineInRange("gritCaveInMostBlocks", 12, 1, 64);
-        BUILDER.comment("With Project MMO loaded, the share of the normal block-break XP granted by each survey block that",
-                "crumbles or is undermined, from 0 to 1. 1 is the same as digging by hand, 0 grants none.");
+        BUILDER.comment("With Project MMO loaded, the share of the normal block-break XP granted by each block that",
+                "crumbles or is undermined or excavated, from 0 to 1. 1 is the same as digging by hand, 0 grants none.");
         GRIT_CRUMBLED_BLOCK_XP_FRACTION = BUILDER.defineInRange("gritCrumbledBlockXpFraction", 0.5, 0.0, 1.0);
         BUILDER.pop();
 
