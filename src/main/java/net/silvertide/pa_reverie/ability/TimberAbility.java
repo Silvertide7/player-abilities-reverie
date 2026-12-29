@@ -29,6 +29,16 @@ public final class TimberAbility extends HarvestAbility {
     }
 
     @Override
+    public boolean isDisabledInAdventureMode() {
+        return true;
+    }
+
+    @Override
+    public boolean isDisabledInProtectedStructures() {
+        return true;
+    }
+
+    @Override
     public AbilityUseType getUseType() {
         return AbilityUseType.INSTANT;
     }

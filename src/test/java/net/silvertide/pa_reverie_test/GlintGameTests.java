@@ -141,7 +141,7 @@ public final class GlintGameTests {
             BlockPos placedOrePos = helper.absolutePos(NEIGHBOR_ORE_POS);
             helper.setBlock(MINED_ORE_POS, Blocks.IRON_ORE);
             helper.setBlock(NEIGHBOR_ORE_POS, Blocks.IRON_ORE);
-            PlacedBlocks.remember(helper.getLevel(), placedOrePos);
+            PlacedBlocks.remember(helper.getLevel(), placedOrePos, null);
             setGlintChance(player, 1);
             helper.assertFalse(createTestGlint(player, placedOrePos), "a placed ore glinted");
             for (int breakCount = 0; breakCount < LONE_ORE_BREAKS; breakCount++) {

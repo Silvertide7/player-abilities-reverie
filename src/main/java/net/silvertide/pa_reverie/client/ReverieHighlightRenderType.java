@@ -16,39 +16,12 @@ public abstract class ReverieHighlightRenderType extends RenderType {
     private static final LayeringStateShard DEPTH_TEST_OFF_WHILE_DRAWING = new LayeringStateShard(
             "reverie_depth_test_off", RenderSystem::disableDepthTest, RenderSystem::enableDepthTest);
 
-    private static final RenderType LINES_THROUGH_WALLS = create(
-            "reverie_highlight_lines",
-            DefaultVertexFormat.POSITION_COLOR_NORMAL,
-            VertexFormat.Mode.LINES,
-            LINES_BUFFER_SIZE,
-            false,
-            false,
-            CompositeState.builder()
-                    .setShaderState(RENDERTYPE_LINES_SHADER)
-                    .setLineState(new LineStateShard(OptionalDouble.of(LINE_WIDTH)))
-                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                    .setWriteMaskState(COLOR_WRITE)
-                    .setCullState(NO_CULL)
-                    .setDepthTestState(NO_DEPTH_TEST)
-                    .setLayeringState(DEPTH_TEST_OFF_WHILE_DRAWING)
-                    .createCompositeState(false)
-    );
-
-    private static final RenderType LINES_HIDDEN_BY_WALLS = create(
-            "reverie_highlight_lines_hidden_by_walls",
-            DefaultVertexFormat.POSITION_COLOR_NORMAL,
-            VertexFormat.Mode.LINES,
-            LINES_BUFFER_SIZE,
-            false,
-            false,
-            CompositeState.builder()
-                    .setShaderState(RENDERTYPE_LINES_SHADER)
-                    .setLineState(new LineStateShard(OptionalDouble.of(LINE_WIDTH)))
-                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                    .setWriteMaskState(COLOR_WRITE)
-                    .setCullState(NO_CULL)
-                    .createCompositeState(false)
-    );
+    private static final RenderType LINES_THROUGH_WALLS =
+            lines("reverie_highlight_lines", NO_DEPTH_TEST, DEPTH_TEST_OFF_WHILE_DRAWING);
+    private static final RenderType LINES_HIDDEN_BY_WALLS =
+            lines("reverie_highlight_lines_hidden_by_walls", LEQUAL_DEPTH_TEST, NO_LAYERING);
+    private static final RenderType LINES_ONLY_BEHIND_BLOCKS =
+            lines("reverie_highlight_lines_only_behind_blocks", GREATER_DEPTH_TEST, NO_LAYERING);
 
     private static final RenderType FLASH = create(
             "reverie_highlight_flash",
@@ -87,12 +60,29 @@ public abstract class ReverieHighlightRenderType extends RenderType {
         super(name, format, mode, bufferSize, affectsCrumbling, sortOnUpload, setupState, clearState);
     }
 
+    private static RenderType lines(String name, DepthTestStateShard depthTest, LayeringStateShard layering) {
+        return create(name, DefaultVertexFormat.POSITION_COLOR_NORMAL, VertexFormat.Mode.LINES, LINES_BUFFER_SIZE,
+                false, false, CompositeState.builder()
+                        .setShaderState(RENDERTYPE_LINES_SHADER)
+                        .setLineState(new LineStateShard(OptionalDouble.of(LINE_WIDTH)))
+                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .setCullState(NO_CULL)
+                        .setDepthTestState(depthTest)
+                        .setLayeringState(layering)
+                        .createCompositeState(false));
+    }
+
     public static RenderType linesThroughWalls() {
         return LINES_THROUGH_WALLS;
     }
 
     public static RenderType linesHiddenByWalls() {
         return LINES_HIDDEN_BY_WALLS;
+    }
+
+    public static RenderType linesOnlyBehindBlocks() {
+        return LINES_ONLY_BEHIND_BLOCKS;
     }
 
     public static RenderType flash() {

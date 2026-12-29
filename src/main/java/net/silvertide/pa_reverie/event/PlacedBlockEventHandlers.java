@@ -2,6 +2,7 @@ package net.silvertide.pa_reverie.event;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.piston.PistonStructureResolver;
@@ -19,6 +20,7 @@ import net.silvertide.pa_reverie.PAReverie;
 import net.silvertide.pa_reverie.support.PlacedBlocks;
 
 import java.util.List;
+import java.util.UUID;
 
 @EventBusSubscriber(modid = PAReverie.MOD_ID)
 public final class PlacedBlockEventHandlers {
@@ -34,9 +36,10 @@ public final class PlacedBlockEventHandlers {
         List<BlockSnapshot> replacedBlocks = event instanceof BlockEvent.EntityMultiPlaceEvent multiPlace
                 ? multiPlace.getReplacedBlockSnapshots()
                 : List.of(event.getBlockSnapshot());
+        UUID placer = event.getEntity() instanceof ServerPlayer player ? player.getUUID() : null;
         for (BlockSnapshot replacedBlock : replacedBlocks) {
             if (level.getBlockState(replacedBlock.getPos()).is(PlacedBlocks.TRACKS_PLACEMENT)) {
-                PlacedBlocks.remember(level, replacedBlock.getPos());
+                PlacedBlocks.remember(level, replacedBlock.getPos(), placer);
             }
         }
     }

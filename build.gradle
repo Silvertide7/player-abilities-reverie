@@ -143,6 +143,8 @@ dependencies {
     compileOnly "curse.maven:player-abilities-1600309:${player_abilities_version}"
     localRuntime "curse.maven:player-abilities-1600309:${player_abilities_version}"
     testRuntimeOnly "curse.maven:player-abilities-1600309:${player_abilities_version}"
+    testCompileOnly "curse.maven:structure-shield-1269461:${structure_shield_version}"
+    testRuntimeOnly "curse.maven:structure-shield-1269461:${structure_shield_version}"
 
     compileOnly "curse.maven:farmers-delight-398521:${farmers_delight_version}"
     localRuntime "curse.maven:farmers-delight-398521:${farmers_delight_version}"

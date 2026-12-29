@@ -1,10 +1,12 @@
 package net.silvertide.pa_reverie.client;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 public final class ReverieHighlightLines {
+    static final int SURVEY_RGB = 0xA855FF;
 
     private ReverieHighlightLines() {}
 
@@ -69,6 +71,15 @@ public final class ReverieHighlightLines {
         edgeAlongX(consumer, matrix, x0, x1, y1, z, r, g, b, a);
         edgeAlongY(consumer, matrix, x0, y0, y1, z, r, g, b, a);
         edgeAlongY(consumer, matrix, x1, y0, y1, z, r, g, b, a);
+    }
+
+    public static void drawEdge(VertexConsumer consumer, Matrix4f matrix, Direction.Axis axis,
+                                float x, float y, float z, float length, int r, int g, int b, int a) {
+        switch (axis) {
+            case X -> edgeAlongX(consumer, matrix, x, x + length, y, z, r, g, b, a);
+            case Y -> edgeAlongY(consumer, matrix, x, y, y + length, z, r, g, b, a);
+            case Z -> edgeAlongZ(consumer, matrix, x, y, z, z + length, r, g, b, a);
+        }
     }
 
     private static void edgeAlongX(VertexConsumer consumer, Matrix4f matrix,

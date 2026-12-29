@@ -29,6 +29,16 @@ public final class VerdantCascadeAbility extends HarvestAbility {
     private static final int OUTLINE_PARTICLES_PER_EDGE = 1;
 
     @Override
+    public boolean isDisabledInAdventureMode() {
+        return true;
+    }
+
+    @Override
+    public boolean isDisabledInProtectedStructures() {
+        return true;
+    }
+
+    @Override
     public AbilityUseType getUseType() {
         return AbilityUseType.CHARGED;
     }

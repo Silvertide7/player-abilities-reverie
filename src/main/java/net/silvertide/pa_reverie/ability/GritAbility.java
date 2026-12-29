@@ -89,7 +89,7 @@ public final class GritAbility extends PassiveAbility {
                 || AbilityAPI.getPassiveLevel(player, this) <= 0) {
             return;
         }
-        addGrit(player, ServerConfigs.GRIT_PER_BLOCK_DUG.get());
+        addGrit(player, ServerConfigs.GRIT_PER_BLOCK_DUG.get() * (1 + surveys.extraShareOfGritFrom(player, dugPos)));
         surveys.onBlockDugByHand(player, dugPos);
     }
 
@@ -110,17 +110,24 @@ public final class GritAbility extends PassiveAbility {
             AbilityAPI.showMessage(player, Component.translatable("message.pa_reverie.survey_complete_bonus", gritEarned),
                     SURVEY_BONUS_MESSAGE_COLOR_RGB);
         } else {
-            AbilityAPI.showMessage(player, surveyCompleteWithoutBonusMessage(player, survey.blocksCleared()));
+            AbilityAPI.showMessage(player, surveyCompleteWithoutBonusMessage(player, survey));
         }
         player.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS,
                 SURVEY_COMPLETE_VOLUME, SURVEY_COMPLETE_PITCH);
     }
 
-    private Component surveyCompleteWithoutBonusMessage(ServerPlayer player, int blocksCleared) {
+    private Component surveyCompleteWithoutBonusMessage(ServerPlayer player, FinishedSurvey survey) {
+        int blocksCleared = survey.blocksCleared();
         int fewestBlocksForBonus = ServerConfigs.GRIT_SURVEY_FEWEST_BLOCKS_FOR_BONUS.get();
+        if (blocksCleared == 0) {
+            return Component.translatable("message.pa_reverie.survey_complete");
+        }
         if (blocksCleared < fewestBlocksForBonus) {
             return Component.translatable("message.pa_reverie.survey_complete_too_few_dug",
                     blocksCleared, fewestBlocksForBonus);
+        }
+        if (survey.blocksThatPayABonus() == 0) {
+            return Component.translatable("message.pa_reverie.survey_complete_none_dug_by_hand");
         }
         if (AbilityAPI.getResourceValue(player, this) >= AbilityAPI.getResourceMaxValue(player, this)) {
             return Component.translatable("message.pa_reverie.survey_complete_grit_full");

@@ -13,7 +13,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.silvertide.pa_reverie.network.HunterHighlightPacket;
+import net.silvertide.pa_reverie.registry.ReverieAbilities;
 import net.silvertide.pa_reverie.support.AbilityPower;
+import net.silvertide.player_abilities.api.AbilityAPI;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -50,14 +52,14 @@ public class HunterEffect extends MobEffect {
             AABB scanBox = caster.getBoundingBox().inflate(scaledScanRadius(caster, amplifier));
             List<Integer> targetIds = caster.serverLevel()
                     .getEntitiesOfClass(LivingEntity.class, scanBox,
-                            candidate -> isHighlightable(candidate, caster, amplifier))
+                            candidate -> isHighlightable(candidate, caster, amplifier)
+                                    && !AbilityAPI.isKeptOutByAStructureAt(caster,
+                                            ReverieAbilities.HUNTERS_MARK.get(), candidate.blockPosition()))
                     .stream()
                     .limit(MAX_HIGHLIGHTED_ENTITIES)
                     .map(Entity::getId)
                     .toList();
-            if (!targetIds.isEmpty()) {
-                PacketDistributor.sendToPlayer(caster, new HunterHighlightPacket(targetIds, HIGHLIGHT_TTL_TICKS));
-            }
+            PacketDistributor.sendToPlayer(caster, new HunterHighlightPacket(targetIds, HIGHLIGHT_TTL_TICKS));
         }
         return true;
     }

@@ -1,11 +1,14 @@
 package net.silvertide.pa_reverie.support;
 
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.FallingBlockEntity;
@@ -17,17 +20,22 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.silvertide.pa_reverie.PAReverie;
 import net.silvertide.pa_reverie.registry.ReverieAttachments;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 public final class PlacedBlocks {
     public static final TagKey<Block> TRACKS_PLACEMENT =
             TagKey.create(Registries.BLOCK, PAReverie.id("tracks_placement"));
 
     private static final String FELL_FROM_A_PLACED_POSITION = PAReverie.MOD_ID + ":fell_from_a_placed_position";
+    private static final String PLACER_OF_FALLING_BLOCK = PAReverie.MOD_ID + ":placer_of_falling_block";
     private static final Set<GlobalPos> positionsToForgetAtEndOfTickIfBlockIsGone = new HashSet<>();
     private static final int MOST_BLOCKS_AWAY_A_STICKY_PISTON_CAN_PULL_A_BLOCK = 14;
     private static final int CHUNKS_AROUND_A_PISTON_HOLDING_BLOCKS_IT_CAN_PULL = 1;
@@ -36,9 +44,14 @@ public final class PlacedBlocks {
     private PlacedBlocks() {
     }
 
-    public static void remember(ServerLevel level, BlockPos pos) {
+    public static void remember(ServerLevel level, BlockPos pos, @Nullable UUID placer) {
         LevelChunk chunk = level.getChunkAt(pos);
         chunk.getData(ReverieAttachments.PLACED_BLOCK_POSITIONS.get()).add(pos.asLong());
+        forgetPlacer(chunk, pos);
+        if (placer != null) {
+            chunk.getData(ReverieAttachments.PLACED_BLOCK_POSITIONS_BY_PLACER.get())
+                    .computeIfAbsent(placer, newPlacer -> new LongOpenHashSet()).add(pos.asLong());
+        }
         chunk.setUnsaved(true);
     }
 
@@ -49,9 +62,33 @@ public final class PlacedBlocks {
                 if (positions.isEmpty()) {
                     chunk.removeData(ReverieAttachments.PLACED_BLOCK_POSITIONS.get());
                 }
+                forgetPlacer(chunk, pos);
                 chunk.setUnsaved(true);
             }
         });
+    }
+
+    private static void forgetPlacer(LevelChunk chunk, BlockPos pos) {
+        chunk.getExistingData(ReverieAttachments.PLACED_BLOCK_POSITIONS_BY_PLACER.get()).ifPresent(byPlacer -> {
+            byPlacer.values().forEach(positions -> positions.remove(pos.asLong()));
+            byPlacer.values().removeIf(LongOpenHashSet::isEmpty);
+            if (byPlacer.isEmpty()) {
+                chunk.removeData(ReverieAttachments.PLACED_BLOCK_POSITIONS_BY_PLACER.get());
+            }
+        });
+    }
+
+    @Nullable
+    private static UUID placerOf(ServerLevel level, BlockPos pos) {
+        return level.getChunkAt(pos).getExistingData(ReverieAttachments.PLACED_BLOCK_POSITIONS_BY_PLACER.get())
+                .flatMap(byPlacer -> byPlacer.entrySet().stream()
+                        .filter(placed -> placed.getValue().contains(pos.asLong()))
+                        .map(Map.Entry::getKey).findFirst())
+                .orElse(null);
+    }
+
+    public static boolean isPlacedBySomeoneElse(ServerPlayer player, BlockPos pos) {
+        return isPlaced(player.serverLevel(), pos) && !player.getUUID().equals(placerOf(player.serverLevel(), pos));
     }
 
     public static boolean isPlaced(ServerLevel level, BlockPos pos) {
@@ -80,8 +117,12 @@ public final class PlacedBlocks {
     public static void carryPlacedRecordIntoFall(ServerLevel level, FallingBlockEntity fallingBlock) {
         BlockPos startPos = fallingBlock.blockPosition();
         if (fallingBlock.getBlockState().is(TRACKS_PLACEMENT) && isPlaced(level, startPos)) {
+            UUID placer = placerOf(level, startPos);
             forget(level, startPos);
             fallingBlock.getPersistentData().putBoolean(FELL_FROM_A_PLACED_POSITION, true);
+            if (placer != null) {
+                fallingBlock.getPersistentData().putUUID(PLACER_OF_FALLING_BLOCK, placer);
+            }
         }
     }
 
@@ -90,7 +131,8 @@ public final class PlacedBlocks {
         if (fallingBlock.getRemovalReason() == Entity.RemovalReason.DISCARDED
                 && fallingBlock.getPersistentData().getBoolean(FELL_FROM_A_PLACED_POSITION)
                 && level.getBlockState(landingPos).is(fallingBlock.getBlockState().getBlock())) {
-            remember(level, landingPos);
+            CompoundTag data = fallingBlock.getPersistentData();
+            remember(level, landingPos, data.hasUUID(PLACER_OF_FALLING_BLOCK) ? data.getUUID(PLACER_OF_FALLING_BLOCK) : null);
         }
     }
 
@@ -107,13 +149,19 @@ public final class PlacedBlocks {
                 .forEach(chunkPos -> level.getChunk(chunkPos.x, chunkPos.z)
                         .getExistingData(ReverieAttachments.PLACED_BLOCK_POSITIONS.get())
                         .ifPresent(positions -> positions.forEach(packedPos -> {
-                            BlockPos pos = BlockPos.of(packedPos);
-                            if (pos.distManhattan(pistonPos) <= MOST_BLOCKS_AWAY_A_STICKY_PISTON_CAN_PULL_A_BLOCK
-                                    && level.getBlockState(pos).is(TRACKS_PLACEMENT)) {
-                                placedBlocksNearby.add(pos);
+                            if (canAStickyPistonReach(pistonPos, packedPos)
+                                    && level.getBlockState(BlockPos.of(packedPos)).is(TRACKS_PLACEMENT)) {
+                                placedBlocksNearby.add(BlockPos.of(packedPos));
                             }
                         })));
         placedBlocksThePistonMayMove = placedBlocksNearby;
+    }
+
+    private static boolean canAStickyPistonReach(BlockPos pistonPos, long packedPos) {
+        return Math.abs(BlockPos.getX(packedPos) - pistonPos.getX())
+                + Math.abs(BlockPos.getY(packedPos) - pistonPos.getY())
+                + Math.abs(BlockPos.getZ(packedPos) - pistonPos.getZ())
+                <= MOST_BLOCKS_AWAY_A_STICKY_PISTON_CAN_PULL_A_BLOCK;
     }
 
     public static void notePlacedBlocksAPistonWillMove(ServerLevel level, List<BlockPos> blocksThePistonWillMove) {
@@ -128,8 +176,10 @@ public final class PlacedBlocks {
                 .filter(pos -> wasMovedByPiston(level, pos, directionOfMovement))
                 .toList();
         placedBlocksThePistonMayMove = List.of();
+        Map<BlockPos, UUID> placerByOldPosition = new HashMap<>();
+        positionsWhoseBlockMoved.forEach(pos -> placerByOldPosition.put(pos, placerOf(level, pos)));
         positionsWhoseBlockMoved.forEach(pos -> forget(level, pos));
-        positionsWhoseBlockMoved.forEach(pos -> remember(level, pos.relative(directionOfMovement)));
+        placerByOldPosition.forEach((pos, placer) -> remember(level, pos.relative(directionOfMovement), placer));
     }
 
     private static boolean wasMovedByPiston(ServerLevel level, BlockPos from, Direction directionOfMovement) {

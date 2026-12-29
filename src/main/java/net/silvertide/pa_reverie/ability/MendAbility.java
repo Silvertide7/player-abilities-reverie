@@ -10,6 +10,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.silvertide.player_abilities.api.AbilityAPI;
 import net.silvertide.player_abilities.api.AbilityUseType;
+import net.silvertide.player_abilities.config.AbilityConfigs;
 
 public final class MendAbility extends HarvestAbility {
     private static final int COOLDOWN_SECONDS = 1800;
@@ -83,7 +84,7 @@ public final class MendAbility extends HarvestAbility {
         if (cancelled && !player.isCreative()
                 && AbilityAPI.getActiveUse(player)
                         .map(use -> use.getElapsedTicks() > 0).orElse(false)) {
-            AbilityAPI.setCooldown(player, this, getCooldownTicks(level));
+            AbilityAPI.setCooldown(player, this, AbilityConfigs.cooldownTicks(player, this, level));
         }
     }
 

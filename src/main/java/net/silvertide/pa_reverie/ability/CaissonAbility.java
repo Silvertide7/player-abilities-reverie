@@ -29,6 +29,16 @@ public final class CaissonAbility extends HarvestAbility {
     private static final int COLLAPSE_BLOCKS_PER_TICK = 64;
 
     @Override
+    public boolean isDisabledInAdventureMode() {
+        return true;
+    }
+
+    @Override
+    public boolean isDisabledInProtectedStructures() {
+        return true;
+    }
+
+    @Override
     public AbilityUseType getUseType() {
         return AbilityUseType.CHARGED;
     }
@@ -61,7 +71,7 @@ public final class CaissonAbility extends HarvestAbility {
                 ? existing : new CaissonCastData(player.blockPosition());
         AbilityAPI.setUseData(player, data);
         int targetIndex = (int) ((long) offsets.size() * elapsedTicks / Math.max(1, totalTicks));
-        convertUpTo(player.serverLevel(), data, offsets, targetIndex,
+        convertUpTo(player, data, offsets, targetIndex,
                 bubbleLifetimeTicks(player, level), Math.max(0, totalTicks - elapsedTicks));
     }
 
@@ -69,7 +79,7 @@ public final class CaissonAbility extends HarvestAbility {
     public void onUseReleased(ServerPlayer player, int level) {
         if (AbilityAPI.getUseData(player) instanceof CaissonCastData data) {
             List<Vec3i> offsets = SphereOffsets.sortedOffsetsForRadius(bubbleRadius(player, level));
-            convertUpTo(player.serverLevel(), data, offsets, offsets.size(), bubbleLifetimeTicks(player, level), 0);
+            convertUpTo(player, data, offsets, offsets.size(), bubbleLifetimeTicks(player, level), 0);
         }
     }
 
@@ -82,8 +92,9 @@ public final class CaissonAbility extends HarvestAbility {
         }
     }
 
-    private void convertUpTo(ServerLevel level, CaissonCastData data, List<Vec3i> offsets,
+    private void convertUpTo(ServerPlayer player, CaissonCastData data, List<Vec3i> offsets,
                              int targetIndex, int lifetimeTicks, int ticksUntilCastComplete) {
+        ServerLevel level = player.serverLevel();
         BlockPos center = data.getCenter();
         Block dryAirBlock = ReverieBlocks.DRY_AIR.get();
         BlockState dryAir = dryAirBlock.defaultBlockState();
@@ -95,7 +106,8 @@ public final class CaissonAbility extends HarvestAbility {
             Vec3i offset = offsets.get(index);
             cursor.set(center.getX() + offset.getX(), center.getY() + offset.getY(), center.getZ() + offset.getZ());
             BlockState stateThere = level.getBlockState(cursor);
-            if (stateThere.is(Blocks.WATER) && stateThere.getFluidState().isSource()) {
+            if (stateThere.is(Blocks.WATER) && stateThere.getFluidState().isSource()
+                    && !AbilityAPI.isKeptOutByAStructureAt(player, this, cursor)) {
                 BlockPos pos = cursor.immutable();
                 level.setBlock(pos, dryAir, Block.UPDATE_CLIENTS);
                 int collapseStagger = (outermostIndex - index) / COLLAPSE_BLOCKS_PER_TICK;

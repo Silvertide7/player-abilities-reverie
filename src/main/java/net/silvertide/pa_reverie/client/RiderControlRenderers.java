@@ -15,6 +15,6 @@ public final class RiderControlRenderers {
 
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(ReverieEntities.ESCAPE_SHAFT_RISE.get(), NoopRenderer::new);
+        event.registerEntityRenderer(ReverieEntities.BURROW.get(), NoopRenderer::new);
     }
 }

@@ -24,6 +24,16 @@ public final class CanopyLeapAbility extends HarvestAbility {
     private static final int COOLDOWN_TICKS_SHAVED_PER_HAND_BROKEN_LOG = TICKS_PER_SECOND;
 
     @Override
+    public boolean isDisabledInAdventureMode() {
+        return true;
+    }
+
+    @Override
+    public boolean isDisabledInProtectedStructures() {
+        return true;
+    }
+
+    @Override
     public AbilityUseType getUseType() {
         return AbilityUseType.CHARGED;
     }
@@ -70,6 +80,11 @@ public final class CanopyLeapAbility extends HarvestAbility {
         BlockPos top = canopyTop.top();
         if (!hasClearLandingAbove(player, top)) {
             AbilityAPI.setUseData(player, "message.pa_reverie.canopy_leap_no_landing");
+            return false;
+        }
+        if (AbilityAPI.isKeptOutByAStructureAt(player, this, top.above())
+                || AbilityAPI.isKeptOutByAStructureAt(player, this, top.above(LANDING_HEIGHT_ABOVE_CANOPY))) {
+            AbilityAPI.setUseData(player, "message.pa_reverie.canopy_leap_protected");
             return false;
         }
         AbilityAPI.setUseData(player,

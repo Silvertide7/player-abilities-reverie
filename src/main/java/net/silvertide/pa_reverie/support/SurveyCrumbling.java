@@ -21,7 +21,6 @@ import java.util.List;
 public final class SurveyCrumbling {
     private static final int TICKS_PER_SECOND = 20;
     private static final int MOST_BLOCKS_BETWEEN_A_DIG_AND_LOOSE_EARTH = 3;
-    private static final int BLOCKS_DUG_FOR_EACH_LAST_BLOCK_THAT_CRUMBLES = 4;
     private static final int CRUMBS_PER_TRICKLE = 12;
     private static final int SPARKLES_PER_TRICKLE = 4;
     private static final double TRICKLE_SPREAD = 0.35;
@@ -37,13 +36,12 @@ public final class SurveyCrumbling {
         return isBlockCrumbling;
     }
 
-    static void bringDownTheColumnAbove(ServerPlayer player, StakedSurvey survey, BlockPos dugPos) {
+    static void bringDownTheColumnAbove(ServerPlayer player, StakedSurvey survey, BlockPos dugPos, int mostBlocks) {
         ServerLevel level = player.serverLevel();
         if (level.getBlockState(dugPos).is(GritAbility.GRIT_BLOCKS)) {
             return;
         }
         List<BlockPos> column = new ArrayList<>();
-        int mostBlocks = (int) player.getAttributeValue(ReverieAttributes.GRIT_UNDERMINE);
         for (BlockPos pos = dugPos.above(); column.size() < mostBlocks && canBeUndermined(level, survey, pos);
                 pos = pos.above()) {
             column.add(pos);
@@ -57,7 +55,7 @@ public final class SurveyCrumbling {
 
     private static boolean canBeUndermined(ServerLevel level, StakedSurvey survey, BlockPos pos) {
         return survey.box.isInside(pos) && !pos.equals(survey.looseBlock) && !survey.crumblingBlocks.contains(pos)
-                && survey.canCrumble(level, pos)
+                && StakedSurvey.isNaturalEarth(level, pos)
                 && !PlayerBlockBreaker.holdsBackFluid(level, pos);
     }
 
@@ -66,7 +64,9 @@ public final class SurveyCrumbling {
             survey.looseBlock = null;
             crumbleFromTheTop(survey, connectedEarth(player.serverLevel(), survey, dugPos));
         } else if (survey.looseBlock == null
-                && player.getRandom().nextFloat() < player.getAttributeValue(ReverieAttributes.GRIT_LOOSE_EARTH_CHANCE)) {
+                && player.getRandom().nextFloat() < player.getAttributeValue(ReverieAttributes.GRIT_LOOSE_EARTH_CHANCE)
+                        + SurveySoil.EXTRA_LOOSE_EARTH_CHANCE_IN_DIRT
+                                * survey.strengthOfSoil(SurveySoil.DIRT, player, dugPos)) {
             loosenEarthNear(player, survey, dugPos);
         }
     }
@@ -84,8 +84,8 @@ public final class SurveyCrumbling {
     }
 
     static void crumbleTheLastBlocks(ServerPlayer player, StakedSurvey survey) {
-        int mostLastBlocks = Math.min((int) player.getAttributeValue(ReverieAttributes.GRIT_CRUMBLING_FINISH),
-                survey.blocksDug / BLOCKS_DUG_FOR_EACH_LAST_BLOCK_THAT_CRUMBLES);
+        double shareThatCrumbles = player.getAttributeValue(ReverieAttributes.GRIT_CRUMBLING_FINISH);
+        int mostLastBlocks = (int) (survey.blocksCleared() * shareThatCrumbles / (1 - shareThatCrumbles));
         if (mostLastBlocks <= 0 || survey.lastBlocksWereTried || !survey.crumblingBlocks.isEmpty()
                 || survey.blocksDug < ServerConfigs.GRIT_SURVEY_FEWEST_BLOCKS_FOR_BONUS.get()) {
             return;
@@ -93,7 +93,8 @@ public final class SurveyCrumbling {
         List<BlockPos> lastBlocks = survey.blocksLeft(player.serverLevel()).limit(mostLastBlocks + 1L).toList();
         if (!lastBlocks.isEmpty() && lastBlocks.size() <= mostLastBlocks) {
             survey.lastBlocksWereTried = true;
-            crumbleFromTheTop(survey, lastBlocks);
+            crumbleFromTheTop(survey, lastBlocks.stream()
+                    .filter(pos -> StakedSurvey.isNaturalEarth(player.serverLevel(), pos)).toList());
         }
     }
 
@@ -111,9 +112,7 @@ public final class SurveyCrumbling {
         if (!level.isLoaded(pos) || PlayerBlockBreaker.holdsBackFluid(level, pos)) {
             return;
         }
-        boolean isNatural = StakedSurvey.isNaturalEarth(level, pos);
-        if (level.getBlockState(pos).is(GritAbility.GRIT_BLOCKS)
-                && crumble(player, pos) && isNatural) {
+        if (StakedSurvey.isNaturalEarth(level, pos) && crumble(player, pos)) {
             survey.countDugBlock();
         }
     }
@@ -142,7 +141,7 @@ public final class SurveyCrumbling {
                         visit.accept(pos.relative(direction));
                     }
                 },
-                pos -> survey.box.isInside(pos) && survey.canCrumble(level, pos) && connected.add(pos));
+                pos -> survey.box.isInside(pos) && StakedSurvey.isNaturalEarth(level, pos) && connected.add(pos));
         connected.remove(dugPos);
         return connected;
     }
@@ -153,7 +152,7 @@ public final class SurveyCrumbling {
         List<BlockPos> candidates = BlockPos.betweenClosedStream(
                         dugPos.offset(-reach, -reach, -reach), dugPos.offset(reach, reach, reach))
                 .filter(pos -> !pos.equals(dugPos) && survey.box.isInside(pos)
-                        && survey.canCrumble(level, pos) && StakedSurvey.isExposedOnceDug(level, pos, dugPos)
+                        && StakedSurvey.isNaturalEarth(level, pos) && isExposedOnceDug(level, pos, dugPos)
                         && !PlayerBlockBreaker.holdsBackFluid(level, pos))
                 .map(BlockPos::immutable)
                 .toList();
@@ -166,6 +165,11 @@ public final class SurveyCrumbling {
         level.playSound(null, survey.looseBlock, SoundEvents.BRUSH_GRAVEL, SoundSource.BLOCKS,
                 LOOSE_EARTH_VOLUME, LOOSE_EARTH_PITCH);
         trickle(player, survey.looseBlock);
+    }
+
+    private static boolean isExposedOnceDug(ServerLevel level, BlockPos pos, BlockPos dugPos) {
+        return Direction.stream().map(pos::relative)
+                .anyMatch(side -> side.equals(dugPos) || !level.getBlockState(side).canOcclude());
     }
 
     private static void trickle(ServerPlayer player, BlockPos pos) {

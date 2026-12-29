@@ -35,7 +35,7 @@ public final class PlacedBlocksGameTests {
         BlockPos logPos = helper.absolutePos(LOG_POS);
         helper.startSequence().thenIdle(1).thenExecute(() -> {
             helper.setBlock(LOG_POS, Blocks.OAK_LOG);
-            PlacedBlocks.remember(helper.getLevel(), logPos);
+            PlacedBlocks.remember(helper.getLevel(), logPos, null);
             helper.assertTrue(player.gameMode.destroyBlock(logPos), "placed log was not broken");
             helper.assertTrue(momentumStacks(player) == 0, "a placed log granted momentum");
         }).thenIdle(1).thenExecute(() -> {
@@ -55,17 +55,20 @@ public final class PlacedBlocksGameTests {
             helper.assertBlockPresent(Blocks.OAK_LOG, LOG_POS);
             helper.assertTrue(PlacedBlocks.isPlaced(helper.getLevel(), helper.absolutePos(LOG_POS)),
                     "a log placed with an item is not recorded");
+            helper.assertFalse(PlacedBlocks.isPlacedBySomeoneElse(player, helper.absolutePos(LOG_POS)),
+                    "a log the player placed belongs to someone else");
             logOut(helper, player);
         }).thenSucceed();
     }
 
     @GameTest(template = EMPTY_TEMPLATE)
     public static void stickyPistonCarriesThePlacedRecordOutAndBack(GameTestHelper helper) {
+        ServerPlayer placer = playerWithMomentumHolding(helper, 1, Items.OAK_LOG);
         BlockPos logPos = helper.absolutePos(LOG_POS);
         BlockPos logPosAfterPush = helper.absolutePos(LOG_POS_AFTER_PUSH);
         helper.startSequence().thenExecute(() -> {
             helper.setBlock(LOG_POS, Blocks.OAK_LOG);
-            PlacedBlocks.remember(helper.getLevel(), logPos);
+            PlacedBlocks.remember(helper.getLevel(), logPos, placer.getUUID());
             helper.setBlock(PISTON_POS,
                     Blocks.STICKY_PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.EAST));
             helper.setBlock(PISTON_POS.above(), Blocks.REDSTONE_BLOCK);
@@ -80,8 +83,10 @@ public final class PlacedBlocksGameTests {
             helper.assertBlockPresent(Blocks.OAK_LOG, LOG_POS);
             helper.assertTrue(PlacedBlocks.isPlaced(helper.getLevel(), logPos),
                     "the pulled log is no longer recorded as placed");
+            helper.assertFalse(PlacedBlocks.isPlacedBySomeoneElse(placer, logPos), "the pulled log lost its placer");
             helper.assertFalse(PlacedBlocks.isPlaced(helper.getLevel(), logPosAfterPush),
                     "the position the pulled log left is still recorded");
+            logOut(helper, placer);
         }).thenSucceed();
     }
 

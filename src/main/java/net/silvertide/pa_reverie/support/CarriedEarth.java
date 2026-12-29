@@ -4,7 +4,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.block.Fallable;
 import net.silvertide.pa_reverie.ability.GritAbility;
 
 import java.util.Comparator;
@@ -44,6 +44,6 @@ public final class CarriedEarth {
     private static boolean isEarth(ItemStack stack, boolean mayFall) {
         return stack.getItem() instanceof BlockItem item
                 && item.getBlock().defaultBlockState().is(GritAbility.GRIT_BLOCKS)
-                && (mayFall || !(item.getBlock() instanceof FallingBlock));
+                && (mayFall || !(item.getBlock() instanceof Fallable));
     }
 }

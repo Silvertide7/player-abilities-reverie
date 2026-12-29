@@ -23,9 +23,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 public final class PlayerSurveys {
     private static final int MOST_TICKS_BETWEEN_CLICKS_OF_A_HELD_BUTTON = 6;
+    private static final int TICKS_PER_SECOND = 20;
+    private static final int MOST_TICKS_A_SURVEY_STAYS_LOOSE = 30 * TICKS_PER_SECOND;
+    private static final int EXTRA_BLOCKS_UNDERMINED_WHILE_LOOSE = 1;
     private static final int TICKS_BETWEEN_CRUMBLING_BLOCKS = 1;
     private static final double SHARE_OF_THE_DISTANCE_LIMIT_THAT_WARNS = 0.75;
     private static final float STAKE_VOLUME = 0.7f;
@@ -69,18 +74,73 @@ public final class PlayerSurveys {
                 .map(plan -> plan.finishedSurvey));
     }
 
-    public List<BlockPos> blocksLeftFromTheTop(ServerPlayer player) {
+    public List<BlockPos> blocksLeftFromTheTop(ServerPlayer player, Predicate<BlockPos> isAlsoWanted) {
         return stakedSurveyOf(player)
-                .map(survey -> survey.blocksLeft(player.serverLevel())
+                .map(survey -> Stream.concat(survey.blocksLeft(player.serverLevel()),
+                                BlockPos.betweenClosedStream(survey.box).filter(isAlsoWanted).map(BlockPos::immutable))
                         .sorted(Comparator.<BlockPos>comparingInt(pos -> -pos.getY())
                                 .thenComparingDouble(pos -> pos.distToCenterSqr(player.position())))
                         .toList())
                 .orElse(List.of());
     }
 
+    public void holdOpenWhileExcavating(ServerPlayer player, boolean isBeingExcavated) {
+        stakedSurveyOf(player).ifPresent(survey -> survey.isBeingExcavated = isBeingExcavated);
+    }
+
+    public void rememberItWasExcavated(ServerPlayer player) {
+        stakedSurveyOf(player).ifPresent(StakedSurvey::rememberItWasExcavated);
+    }
+
+    public boolean hasNothingLeftToDig(ServerPlayer player) {
+        return stakedSurveyOf(player)
+                .filter(survey -> survey.blocksLeft(player.serverLevel()).findAny().isEmpty()).isPresent();
+    }
+
+    public double findChance(ServerPlayer player, BlockPos naturalEarth) {
+        return stakedSurveyOf(player).filter(survey -> survey.box.isInside(naturalEarth))
+                .map(survey -> SurveyFinds.chancePerBlock(player) + SurveySoil.EXTRA_FIND_CHANCE_IN_GRAVEL
+                        * survey.strengthOfSoil(SurveySoil.GRAVEL, player, naturalEarth))
+                .orElse(0.0);
+    }
+
+    public void maybeUnearthSomething(ServerPlayer player, BlockPos dugPos, double findChance) {
+        stakedSurveyOf(player)
+                .ifPresent(survey -> SurveyFinds.maybeUnearthSomething(player, survey, dugPos, findChance));
+    }
+
     public void countBlockThatPaysNoBonus(ServerPlayer player, BlockPos pos) {
         stakedSurveyOf(player).filter(survey -> survey.box.isInside(pos))
                 .ifPresent(StakedSurvey::countBlockThatPaysNoBonus);
+    }
+
+    public void loosenColumnFromBelow(ServerPlayer player, BlockPos burrowPos) {
+        double secondsPerColumn = player.getAttributeValue(ReverieAttributes.BURROW_MOLE_RUN);
+        if (secondsPerColumn <= 0) {
+            return;
+        }
+        stakedSurveyOf(player).filter(survey -> burrowPos.getY() <= survey.box.maxY()
+                && survey.box.isInside(burrowPos.atY(survey.box.minY()))).ifPresent(survey -> {
+            if (survey.columnsLoosened.add(burrowPos.atY(survey.box.minY()))) {
+                survey.looseSecondsEarned += secondsPerColumn;
+            }
+        });
+    }
+
+    public void startLooseTimeEarnedFromBelow(ServerPlayer player) {
+        stakedSurveyOf(player).filter(survey -> survey.looseSecondsEarned >= 1).ifPresent(survey -> {
+            long now = player.level().getGameTime();
+            long ticksLoose = Math.min(MOST_TICKS_A_SURVEY_STAYS_LOOSE, Math.max(0, survey.gameTimeItSettles - now)
+                    + (long) (survey.looseSecondsEarned * TICKS_PER_SECOND));
+            survey.looseSecondsEarned = 0;
+            survey.gameTimeItSettles = now + ticksLoose;
+            sync(player);
+            tell(player, "burrow_loosened_survey", ticksLoose / TICKS_PER_SECOND);
+        });
+    }
+
+    public long gameTimeSurveySettles(ServerPlayer player) {
+        return stakedSurveyOf(player).map(survey -> survey.gameTimeItSettles).orElse(0L);
     }
 
     public Optional<BlockPos> looseEarthOf(ServerPlayer player) {
@@ -110,7 +170,7 @@ public final class PlayerSurveys {
                 clear(player, plan);
             } else {
                 plan.survey.posThatClearsItIfTappedAgain = tappedPos.immutable();
-                tell(player, plan.survey.hasSomethingToLose() ? "survey_already_staked_with_finds" : "survey_already_staked",
+                tell(player, plan.survey.hasFinds() ? "survey_already_staked_with_finds" : "survey_already_staked",
                         plan.survey.blocksLeft(player.serverLevel()).count());
             }
         } else if (plan.firstCorner == null) {
@@ -143,71 +203,55 @@ public final class PlayerSurveys {
     }
 
     public void onAnyBlockBroken(ServerPlayer player, BlockPos brokenPos) {
-        stakedSurveyOf(player).filter(survey -> survey.box.isInside(brokenPos)).ifPresent(survey -> {
-            survey.lastBlocksWereTried = false;
-            if (survey.isFragile(brokenPos)) {
-                loseFossil(player, survey);
-            } else if (survey.fossil != null) {
-                survey.fossil.revealExposedBlocks(player, brokenPos);
-            }
-        });
+        stakedSurveyOf(player).filter(survey -> survey.box.isInside(brokenPos))
+                .ifPresent(survey -> survey.lastBlocksWereTried = false);
     }
 
-    public boolean spareFossilFromHit(ServerPlayer player, BlockPos hitPos) {
-        return stakedSurveyOf(player).filter(survey -> survey.isFragile(hitPos))
-                .map(survey -> PlayerBlockBreaker.isAbilityBreakInProgress()
-                        || survey.fossil.spareFromHastyHit(player, hitPos))
-                .orElse(false);
+    public Optional<BoundingBox> surveyStoodOnBy(ServerPlayer player) {
+        return surveyOf(player).filter(box -> box.inflatedBy(1).isInside(player.blockPosition()));
     }
 
-    public List<BlockPos> fragileBlocksOf(ServerPlayer player) {
-        return stakedSurveyOf(player).filter(survey -> survey.fossil != null)
-                .map(survey -> survey.fossil.fragileBlocks)
-                .orElse(List.of());
-    }
-
-    private void loseFossil(ServerPlayer player, StakedSurvey survey) {
-        survey.fossil.tellItBroke(player);
-        survey.fossil = null;
-        sync(player);
-    }
-
-    private void updateFossil(ServerPlayer player, StakedSurvey survey) {
-        if (survey.fossil == null) {
-            return;
-        }
-        if (survey.fossil.isIntact(player.serverLevel())) {
-            survey.fossil.sparkleWhereRevealed(player);
-        } else {
-            loseFossil(player, survey);
-        }
+    public double extraShareOfGritFrom(ServerPlayer player, BlockPos dugPos) {
+        return stakedSurveyOf(player).filter(survey -> survey.box.isInside(dugPos))
+                .map(survey -> SurveySoil.EXTRA_SHARE_OF_GRIT_IN_CLAY
+                        * survey.strengthOfSoil(SurveySoil.CLAY, player, dugPos))
+                .orElse(0.0);
     }
 
     public void onBlockDugByHand(ServerPlayer player, BlockPos dugPos) {
         stakedSurveyOf(player).filter(survey -> survey.box.isInside(dugPos)).ifPresent(survey -> {
             survey.countDugBlock();
             survey.posThatClearsItIfTappedAgain = null;
-            SurveyFinds.maybeUnearthSomething(player, survey, dugPos);
-            if (BuriedFossil.maybeBury(player, survey, dugPos)) {
-                sync(player);
-            }
+            SurveyFinds.maybeUnearthSomething(player, survey, dugPos, findChance(player, dugPos));
             SurveyCrumbling.caveInOrLoosenEarthNearby(player, survey, dugPos);
             startCrumblingIfAnythingShould(player, survey);
-            if (player.getAttributeValue(ReverieAttributes.GRIT_UNDERMINE) >= 1) {
-                undermineAtTheEndOfThisTick(player, dugPos);
+            int blocksToUndermine = blocksUnderminedByDigging(player, dugPos);
+            if (blocksToUndermine > 0) {
+                undermineAtTheEndOfThisTick(player, dugPos, blocksToUndermine);
             }
         });
     }
 
-    private void undermineAtTheEndOfThisTick(ServerPlayer player, BlockPos dugPos) {
+    public int blocksUnderminedByDigging(ServerPlayer player, BlockPos dugPos) {
+        double soilStrength = stakedSurveyOf(player)
+                .map(survey -> survey.strengthOfSoil(SurveySoil.SAND, player, dugPos)).orElse(0.0);
+        boolean isLoose = player.level().getGameTime() < gameTimeSurveySettles(player);
+        double averageBlocks = player.getAttributeValue(ReverieAttributes.GRIT_UNDERMINE)
+                + SurveySoil.CHANCE_TO_UNDERMINE_IN_SAND * soilStrength;
+        return (int) (averageBlocks + player.getRandom().nextDouble())
+                + (isLoose ? EXTRA_BLOCKS_UNDERMINED_WHILE_LOOSE : 0);
+    }
+
+    private void undermineAtTheEndOfThisTick(ServerPlayer player, BlockPos dugPos, int mostBlocks) {
         AbilityTickJobs.schedule(player, 1, serverPlayer -> {
-            undermine(serverPlayer, dugPos);
+            undermine(serverPlayer, dugPos, mostBlocks);
             return false;
         });
     }
 
-    public void undermine(ServerPlayer player, BlockPos dugPos) {
-        stakedSurveyOf(player).ifPresent(survey -> SurveyCrumbling.bringDownTheColumnAbove(player, survey, dugPos));
+    public void undermine(ServerPlayer player, BlockPos dugPos, int mostBlocks) {
+        stakedSurveyOf(player).ifPresent(survey ->
+                SurveyCrumbling.bringDownTheColumnAbove(player, survey, dugPos, mostBlocks));
     }
 
     private void startCrumblingIfAnythingShould(ServerPlayer player, StakedSurvey survey) {
@@ -251,8 +295,10 @@ public final class PlayerSurveys {
         if (survey == null) {
             return Optional.empty();
         }
-        updateFossil(player, survey);
         SurveyCrumbling.trickleOrSettleLooseEarth(player, survey);
+        if (survey.isBeingExcavated) {
+            return Optional.empty();
+        }
         SurveyCrumbling.crumbleTheLastBlocks(player, survey);
         startCrumblingIfAnythingShould(player, survey);
         if (!survey.hasStayedClearSinceLastCheck(player.serverLevel())) {
@@ -262,10 +308,6 @@ public final class PlayerSurveys {
         plan.survey = null;
         plan.finishedSurvey = survey.box;
         sync(player);
-        if (survey.fossil != null) {
-            survey.fossil.free(player);
-            SurveyFinds.addFossil(player, survey);
-        }
         SurveyFinds.giveAll(player, survey);
         return Optional.of(survey.finished());
     }
@@ -311,7 +353,7 @@ public final class PlayerSurveys {
                 Optional.ofNullable(plan.firstCorner),
                 Optional.ofNullable(plan.survey).map(survey -> survey.box),
                 Optional.ofNullable(plan.finishedSurvey),
-                mostBlocksInASurvey(player), fragileBlocksOf(player)));
+                mostBlocksInASurvey(player), gameTimeSurveySettles(player)));
     }
 
     private void stakeIfAllowed(ServerPlayer player, Plan plan, BoundingBox box) {
@@ -322,7 +364,12 @@ public final class PlayerSurveys {
         }
         plan.survey = new StakedSurvey(player.serverLevel(), box);
         plan.firstCorner = null;
-        tell(player, "survey_staked", box.getXSpan(), box.getYSpan(), box.getZSpan());
+        tell(player, plan.survey.hasEnoughEarthForFinds ? "survey_staked" : "survey_staked_without_finds",
+                box.getXSpan(), box.getYSpan(), box.getZSpan());
+        if (player.getAttributeValue(ReverieAttributes.GRIT_READ_THE_SOIL) > 0) {
+            plan.survey.soil.ifPresent(soil -> AbilityAPI.showMessage(player,
+                    Component.translatable("message.pa_reverie.survey_soil_" + soil.id())));
+        }
         playStakeSound(player, STAKED_PITCH);
         sync(player);
     }

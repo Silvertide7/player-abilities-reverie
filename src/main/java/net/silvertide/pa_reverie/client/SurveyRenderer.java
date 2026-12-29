@@ -14,6 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.util.FastColor;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -29,6 +30,7 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.silvertide.pa_reverie.PAReverie;
 import net.silvertide.pa_reverie.ability.GritAbility;
+import net.silvertide.pa_reverie.entity.BurrowEntity;
 import net.silvertide.pa_reverie.network.SurveyDepthPacket;
 import net.silvertide.pa_reverie.network.SurveyPacket;
 import net.silvertide.pa_reverie.support.SurveyBox;
@@ -43,11 +45,12 @@ public final class SurveyRenderer {
     private static final int TICKS_BETWEEN_SCANS = 10;
     private static final int MOST_BLOCKS_LEFT_TO_COUNT_DOWN = 5;
     private static final int TICKS_BEFORE_THE_SIZE_TEXT_FADES = 40;
-    private static final int EARTH_RED = 0xD9, EARTH_GREEN = 0xA0, EARTH_BLUE = 0x5B;
     private static final float SCALE_THAT_LIFTS_LINES_OFF_BLOCK_FACES = 0.995f;
     private static final float BORDER_ALPHA = 0.8f;
     private static final float PREVIEW_ALPHA = 0.9f;
     private static final int HAZARD_RED = 0xE0, HAZARD_GREEN = 0x28, HAZARD_BLUE = 0x1C, HAZARD_ALPHA = 0x60;
+
+    private static final int FARTHEST_HAZARD_SHOWN_BLOCKS = 8;
 
     private record Hazard(BlockPos pos, Direction face) {
     }
@@ -60,6 +63,11 @@ public final class SurveyRenderer {
     private static int blocksLeft;
 
     private SurveyRenderer() {}
+
+    static boolean isTheStakedSurveyLoose() {
+        ClientLevel level = Minecraft.getInstance().level;
+        return level != null && level.getGameTime() < shown.gameTimeSurveySettles();
+    }
 
     static boolean isInTheStakedSurvey(BlockPos pos) {
         return shown.survey().filter(survey -> survey.isInside(pos)).isPresent();
@@ -183,7 +191,9 @@ public final class SurveyRenderer {
 
     private static void scanSurvey() {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level == null || shown.survey().isEmpty() || !isFullyLoaded(level, shown.survey().get())) {
+        Player player = Minecraft.getInstance().player;
+        if (level == null || player == null || shown.survey().isEmpty() || !isFullyLoaded(level, shown.survey().get())
+                || player.getVehicle() instanceof BurrowEntity) {
             return;
         }
         List<Hazard> hazardsFound = new ArrayList<>();
@@ -191,10 +201,12 @@ public final class SurveyRenderer {
         BoundingBox survey = shown.survey().get();
         for (BlockPos pos : BlockPos.betweenClosed(survey.minX(), survey.minY(), survey.minZ(),
                 survey.maxX(), survey.maxY(), survey.maxZ())) {
-            if (level.getBlockState(pos).is(GritAbility.GRIT_BLOCKS) && !shown.fragileBlocks().contains(pos)) {
+            if (level.getBlockState(pos).is(GritAbility.GRIT_BLOCKS)) {
                 blocksLeftFound++;
             }
-            addFacesTouchingFluid(level, pos, hazardsFound);
+            if (pos.closerToCenterThan(player.position(), FARTHEST_HAZARD_SHOWN_BLOCKS)) {
+                addFacesTouchingFluid(level, pos, hazardsFound);
+            }
         }
         hazards = hazardsFound;
         blocksLeft = blocksLeftFound;
@@ -255,7 +267,9 @@ public final class SurveyRenderer {
 
     private static void drawEarthBox(VertexConsumer lines, PoseStack poseStack, BoundingBox box, float alpha) {
         LevelRenderer.renderLineBox(poseStack, lines, AABB.of(box),
-                EARTH_RED / 255f, EARTH_GREEN / 255f, EARTH_BLUE / 255f, alpha);
+                FastColor.ARGB32.red(ReverieHighlightLines.SURVEY_RGB) / 255f,
+                FastColor.ARGB32.green(ReverieHighlightLines.SURVEY_RGB) / 255f,
+                FastColor.ARGB32.blue(ReverieHighlightLines.SURVEY_RGB) / 255f, alpha);
     }
 
     private static void drawHazards(MultiBufferSource.BufferSource buffers, Matrix4f matrix) {

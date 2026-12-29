@@ -13,7 +13,9 @@ import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.CommonHooks;
+import net.silvertide.pa_reverie.registry.ReverieAbilities;
 import net.silvertide.pa_reverie.support.AbilityPower;
+import net.silvertide.player_abilities.api.AbilityAPI;
 import net.silvertide.player_abilities.api.aura.Aura;
 import net.silvertide.player_abilities.api.aura.AuraInstance;
 import net.silvertide.player_abilities.api.aura.AuraVisibility;
@@ -79,7 +81,7 @@ public final class RainDanceAura extends Aura {
 
     @Override
     public void onPulse(ServerPlayer owner, AuraInstance instance, List<LivingEntity> entitiesInRange) {
-        if (owner.isSpectator()) {
+        if (owner.isSpectator() || AbilityAPI.isSwitchedOff(owner, ReverieAbilities.RAIN_DANCE.get())) {
             return;
         }
         ServerLevel level = owner.serverLevel();

@@ -98,7 +98,7 @@ public final class ShatterGameTests {
         ServerPlayer player = shattererFacingAVein(helper);
         helper.startSequence().thenIdle(1).thenExecute(() -> {
             BlockPos placedOre = REST_OF_THE_VEIN.getFirst();
-            PlacedBlocks.remember(helper.getLevel(), helper.absolutePos(placedOre));
+            PlacedBlocks.remember(helper.getLevel(), helper.absolutePos(placedOre), null);
             chargeShatter(player, TICKS_TO_FILL_THE_CHARGE);
             helper.assertBlockPresent(Blocks.IRON_ORE, placedOre);
             logOut(helper, player);

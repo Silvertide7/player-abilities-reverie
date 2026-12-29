@@ -19,6 +19,16 @@ public final class BoreAbility extends HarvestAbility {
     private final Map<UUID, BoreDig> digsByPlayer = new HashMap<>();
 
     @Override
+    public boolean isDisabledInAdventureMode() {
+        return true;
+    }
+
+    @Override
+    public boolean isDisabledInProtectedStructures() {
+        return true;
+    }
+
+    @Override
     public AbilityUseType getUseType() {
         return AbilityUseType.INSTANT;
     }

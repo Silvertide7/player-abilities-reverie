@@ -19,6 +19,7 @@ import net.silvertide.pa_reverie.support.PlacedBlocks;
 import net.silvertide.pa_reverie.support.PlayerBlockBreaker;
 import net.silvertide.player_abilities.api.AbilityAPI;
 import net.silvertide.player_abilities.api.AbilityUseType;
+import net.silvertide.player_abilities.config.AbilityConfigs;
 import net.silvertide.player_abilities.api.event.AbilityPerformedEvent;
 
 import java.util.ArrayList;
@@ -36,6 +37,16 @@ public final class ShatterAbility extends HarvestAbility {
     private final Set<UUID> playersWhoShatteredTheirOwnGlint = new HashSet<>();
 
     private record ShatterTarget(BlockPos pos, BlockState state, boolean isOwnGlint) {
+    }
+
+    @Override
+    public boolean isDisabledInAdventureMode() {
+        return true;
+    }
+
+    @Override
+    public boolean isDisabledInProtectedStructures() {
+        return true;
     }
 
     @Override
@@ -187,7 +198,7 @@ public final class ShatterAbility extends HarvestAbility {
         }
         double refundFraction = ServerConfigs.SHATTER_GLINT_COOLDOWN_REFUND_FRACTION.get();
         AbilityAPI.reduceCooldown(player, this,
-                (int) Math.round(getCooldownTicks(event.getLevel()) * refundFraction));
+                (int) Math.round(AbilityConfigs.cooldownTicks(player, this, event.getLevel()) * refundFraction));
     }
 
     public static void splinterDropsOfShatteredOre(BlockDropsEvent event) {

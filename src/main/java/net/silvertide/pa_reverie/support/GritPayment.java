@@ -6,30 +6,27 @@ import net.silvertide.pa_reverie.registry.ReverieAbilities;
 import net.silvertide.player_abilities.api.AbilityAPI;
 
 public final class GritPayment {
-    private final double gritPerBlock;
+    public static final double ROUNDING_ERROR = 0.000001;
+
     private double gritPaidButNotUsed;
     private int gritSpent;
 
-    public GritPayment(double gritPerBlock) {
-        this.gritPerBlock = gritPerBlock;
+    public static int mostPaymentsAffordable(Player player, double gritEachTime) {
+        return player.isCreative() || gritEachTime == 0 ? Integer.MAX_VALUE
+                : (int) (AbilityAPI.getResourceValue(player, ReverieAbilities.GRIT.get()) / gritEachTime + ROUNDING_ERROR);
     }
 
-    public static int mostBlocksAffordable(Player player, double gritPerBlock) {
-        return player.isCreative() || gritPerBlock == 0 ? Integer.MAX_VALUE
-                : (int) (AbilityAPI.getResourceValue(player, ReverieAbilities.GRIT.get()) / gritPerBlock);
-    }
-
-    public boolean canPayForABlock(ServerPlayer player) {
+    public boolean canPay(ServerPlayer player, double grit) {
         return player.isCreative() || gritPaidButNotUsed
-                + AbilityAPI.getResourceValue(player, ReverieAbilities.GRIT.get()) >= gritPerBlock;
+                + AbilityAPI.getResourceValue(player, ReverieAbilities.GRIT.get()) + ROUNDING_ERROR >= grit;
     }
 
-    public void payForABlock(ServerPlayer player) {
+    public void pay(ServerPlayer player, double grit) {
         if (player.isCreative()) {
             return;
         }
-        double gritOwed = gritPerBlock - gritPaidButNotUsed;
-        int gritToPay = Math.max(0, (int) Math.ceil(gritOwed));
+        double gritOwed = grit - gritPaidButNotUsed;
+        int gritToPay = (int) Math.ceil(gritOwed - ROUNDING_ERROR);
         if (gritToPay > 0) {
             AbilityAPI.addResourceValue(player, ReverieAbilities.GRIT.get(), -gritToPay);
         }
@@ -37,10 +34,16 @@ public final class GritPayment {
         gritPaidButNotUsed = gritToPay - gritOwed;
     }
 
-    public void refund(ServerPlayer player, double shareOfWhatWasSpent) {
+    public int gritSpent() {
+        return gritSpent;
+    }
+
+    public int refund(ServerPlayer player, double shareOfWhatWasSpent) {
         int gritToRefund = (int) (gritSpent * shareOfWhatWasSpent);
+        gritSpent -= gritToRefund;
         if (gritToRefund > 0) {
             AbilityAPI.addResourceValue(player, ReverieAbilities.GRIT.get(), gritToRefund);
         }
+        return gritToRefund;
     }
 }

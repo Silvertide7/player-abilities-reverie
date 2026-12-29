@@ -12,6 +12,16 @@ public final class RainDanceAbility extends HarvestAbility {
     private static final int[] DURATION_SECONDS_BY_LEVEL = {20, 30, 40};
 
     @Override
+    public boolean isDisabledInAdventureMode() {
+        return true;
+    }
+
+    @Override
+    public boolean isDisabledInProtectedStructures() {
+        return true;
+    }
+
+    @Override
     public AbilityUseType getUseType() {
         return AbilityUseType.CHARGED;
     }

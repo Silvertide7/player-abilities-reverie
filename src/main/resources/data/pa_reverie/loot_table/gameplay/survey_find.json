@@ -5,16 +5,10 @@
       "rolls": 1,
       "entries": [
         {
-          "type": "minecraft:tag",
-          "name": "minecraft:decorated_pot_sherds",
-          "expand": true,
-          "weight": 2,
-          "quality": 1
-        },
-        {
           "type": "minecraft:item",
           "name": "minecraft:gold_nugget",
           "weight": 32,
+          "quality": -4,
           "functions": [
             {
               "function": "minecraft:set_count",
@@ -24,13 +18,13 @@
                 "max": 5
               }
             }
-          ],
-          "quality": -4
+          ]
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_nugget",
           "weight": 32,
+          "quality": -4,
           "functions": [
             {
               "function": "minecraft:set_count",
@@ -40,29 +34,38 @@
                 "max": 5
               }
             }
-          ],
-          "quality": -4
+          ]
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:candle",
-          "weight": 24,
+          "name": "minecraft:raw_copper",
+          "weight": 30,
           "functions": [
             {
               "function": "minecraft:set_count",
               "count": {
                 "type": "minecraft:uniform",
                 "min": 1,
-                "max": 2
+                "max": 3
               }
             }
-          ],
-          "quality": -2
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:raw_iron",
+          "weight": 20
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:raw_gold",
+          "weight": 8,
+          "quality": 1
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:amethyst_shard",
-          "weight": 20,
+          "weight": 32,
           "functions": [
             {
               "function": "minecraft:set_count",

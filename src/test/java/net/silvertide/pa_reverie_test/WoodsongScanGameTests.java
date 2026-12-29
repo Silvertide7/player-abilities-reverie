@@ -53,7 +53,7 @@ public final class WoodsongScanGameTests {
         growTree(helper, 2, 2);
         growTree(helper, 7, 7);
         for (int y = 1; y <= TRUNK_HEIGHT; y++) {
-            PlacedBlocks.remember(helper.getLevel(), helper.absolutePos(new BlockPos(7, y, 7)));
+            PlacedBlocks.remember(helper.getLevel(), helper.absolutePos(new BlockPos(7, y, 7)), null);
         }
         helper.assertValueEqual(scanGrove(helper, TREE_CAP_ABOVE_THIS_GROVE).totalTreesFound(), 1, "trees found");
         helper.succeed();

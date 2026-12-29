@@ -9,13 +9,19 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.silvertide.pa_reverie.PAReverie;
+import net.silvertide.pa_reverie.network.LastBackfillPacket;
 import net.silvertide.pa_reverie.registry.ReverieAbilities;
+import net.silvertide.pa_reverie.support.PlayerBlockBreaker;
 import net.silvertide.player_abilities.api.AbilityAPI;
+
+import java.util.List;
 
 @EventBusSubscriber(modid = PAReverie.MOD_ID)
 public final class GritEventHandlers {
@@ -24,19 +30,14 @@ public final class GritEventHandlers {
     private GritEventHandlers() {
     }
 
-    @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void spareFossils(BlockEvent.BreakEvent event) {
-        if (event.getPlayer() instanceof ServerPlayer player
-                && ReverieAbilities.GRIT.get().surveys().spareFossilFromHit(player, event.getPos())) {
-            event.setCanceled(true);
-        }
-    }
-
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void earnGritFromDigging(BlockEvent.BreakEvent event) {
         if (event.getPlayer() instanceof ServerPlayer player && !(player instanceof FakePlayer)) {
             ReverieAbilities.GRIT.get().surveys().onAnyBlockBroken(player, event.getPos());
             ReverieAbilities.GRIT.get().earnGritIfDugByHand(player, event.getPos(), event.getState());
+            if (!PlayerBlockBreaker.isAbilityBreakInProgress()) {
+                ReverieAbilities.GROUNDSENSE.get().echoIfDiggingOpensARoom(player, event.getPos());
+            }
         }
     }
 
@@ -58,6 +59,14 @@ public final class GritEventHandlers {
     }
 
     @SubscribeEvent
+    public static void landSoftlyOnBackfilledEarth(LivingFallEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player
+                && ReverieAbilities.BACKFILL.get().isLandingSoftlyOnLastBuild(player)) {
+            event.setDamageMultiplier(0);
+        }
+    }
+
+    @SubscribeEvent
     public static void updateSurvey(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player
                 && player.tickCount % TICKS_BETWEEN_SURVEY_UPDATES == 0) {
@@ -69,6 +78,21 @@ public final class GritEventHandlers {
     public static void endSurveyOnRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             ReverieAbilities.GRIT.get().surveys().end(player);
+            PacketDistributor.sendToPlayer(player, new LastBackfillPacket(List.of(), false));
+            forgetAbilitiesInProgress(player);
         }
+    }
+
+    @SubscribeEvent
+    public static void forgetAbilitiesInProgressOnLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            forgetAbilitiesInProgress(player);
+        }
+    }
+
+    private static void forgetAbilitiesInProgress(ServerPlayer player) {
+        ReverieAbilities.BACKFILL.get().forgetLastBuild(player);
+        ReverieAbilities.BURROW.get().forgetDive(player);
+        ReverieAbilities.GROUNDSENSE.get().forgetEcho(player);
     }
 }

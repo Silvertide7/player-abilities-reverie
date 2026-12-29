@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "#c:ores",
+    "minecraft:raw_iron_block",
+    "minecraft:raw_copper_block",
+    "minecraft:infested_stone",
+    "minecraft:infested_deepslate",
+    "minecraft:farmland",
+    "minecraft:dirt_path"
+  ]
+}

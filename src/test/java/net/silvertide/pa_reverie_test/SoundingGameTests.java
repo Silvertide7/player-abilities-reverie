@@ -77,7 +77,7 @@ public final class SoundingGameTests {
         }
         helper.setBlock(deepslateKind, Blocks.DEEPSLATE_IRON_ORE);
         helper.setBlock(otherKind, Blocks.GOLD_ORE);
-        PlacedBlocks.remember(helper.getLevel(), helper.absolutePos(placed));
+        PlacedBlocks.remember(helper.getLevel(), helper.absolutePos(placed), null);
         List<BlockPos> revealed = SoundingAbility.oresTheRingReveals(helper.getLevel(), helper.absolutePos(origin),
                 Blocks.IRON_ORE.defaultBlockState(), CERTAIN_RANGE, OUTER_RANGE, CERTAIN_TO_SHOW_IN_THE_OUTER_BAND,
                 helper.getLevel().getRandom());

@@ -12,16 +12,17 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.silvertide.pa_reverie.PAReverie;
 import net.silvertide.pa_reverie.ability.BackfillAbility;
 import net.silvertide.pa_reverie.ability.BoreAbility;
+import net.silvertide.pa_reverie.ability.BurrowAbility;
 import net.silvertide.pa_reverie.ability.CaissonAbility;
 import net.silvertide.pa_reverie.ability.CanopyLeapAbility;
 import net.silvertide.pa_reverie.ability.ConjureFoodAbility;
 import net.silvertide.pa_reverie.ability.DeepsightAbility;
-import net.silvertide.pa_reverie.ability.EscapeShaftAbility;
 import net.silvertide.pa_reverie.ability.ExcavateAbility;
 import net.silvertide.pa_reverie.ability.FathomsEyeAbility;
 import net.silvertide.pa_reverie.ability.FeastOfLifeAbility;
 import net.silvertide.pa_reverie.ability.GlintAbility;
 import net.silvertide.pa_reverie.ability.GritAbility;
+import net.silvertide.pa_reverie.ability.GroundsenseAbility;
 import net.silvertide.pa_reverie.ability.HeartOfTheVeinAbility;
 import net.silvertide.pa_reverie.ability.HuntersMarkAbility;
 import net.silvertide.pa_reverie.ability.LongReachAbility;
@@ -106,12 +107,14 @@ public final class ReverieAbilities {
             ABILITIES.register("caisson", CaissonAbility::new);
     public static final DeferredHolder<Ability, CanopyLeapAbility> CANOPY_LEAP =
             ABILITIES.register("canopy_leap", CanopyLeapAbility::new);
-    public static final DeferredHolder<Ability, EscapeShaftAbility> ESCAPE_SHAFT =
-            ABILITIES.register("escape_shaft", EscapeShaftAbility::new);
     public static final DeferredHolder<Ability, ExcavateAbility> EXCAVATE =
             ABILITIES.register("excavate", ExcavateAbility::new);
     public static final DeferredHolder<Ability, BackfillAbility> BACKFILL =
             ABILITIES.register("backfill", BackfillAbility::new);
+    public static final DeferredHolder<Ability, BurrowAbility> BURROW =
+            ABILITIES.register("burrow", BurrowAbility::new);
+    public static final DeferredHolder<Ability, GroundsenseAbility> GROUNDSENSE =
+            ABILITIES.register("groundsense", GroundsenseAbility::new);
     public static final DeferredHolder<Ability, HuntersMarkAbility> HUNTERS_MARK =
             ABILITIES.register("hunters_mark", HuntersMarkAbility::new);
     public static final DeferredHolder<Ability, PeacefulReverieAbility> PEACEFUL_REVERIE =

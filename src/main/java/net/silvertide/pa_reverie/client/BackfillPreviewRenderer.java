@@ -6,8 +6,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -17,26 +19,33 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.silvertide.pa_reverie.PAReverie;
-import net.silvertide.pa_reverie.config.ServerConfigs;
+import net.silvertide.pa_reverie.ability.BackfillAbility;
+import net.silvertide.pa_reverie.ability.GritAbility;
+import net.silvertide.pa_reverie.network.LastBackfillPacket;
 import net.silvertide.pa_reverie.registry.ReverieAbilities;
+import net.silvertide.pa_reverie.support.BackfillJob;
 import net.silvertide.pa_reverie.support.BackfillPlan;
 import net.silvertide.pa_reverie.support.CarriedEarth;
 import net.silvertide.pa_reverie.support.GritPayment;
 import net.silvertide.player_abilities.api.AbilityAPI;
 
+import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
+import java.util.Set;
 
 @EventBusSubscriber(modid = PAReverie.MOD_ID, value = Dist.CLIENT)
 public final class BackfillPreviewRenderer {
     private static final int TICKS_BETWEEN_PREVIEWS = 4;
-    private static final int EARTH_ARGB = 0xE6D9A05B;
+    private static final int EARTH_ARGB = 0xE6000000 | ReverieHighlightLines.SURVEY_RGB;
     private static final int NOTHING_CAN_BE_PLACED_ARGB = 0xE6E0281C;
-    private static final BackfillPlan NOTHING_PLANNED = new BackfillPlan(List.of(), Optional.empty());
 
-    private static BackfillPlan shown = NOTHING_PLANNED;
+    private static BackfillPlan shown = BackfillPlan.NOTHING;
     private static VoxelShape outline = Shapes.empty();
     private static int blocksItCanPlace;
+    private static final Set<BlockPos> LAST_BACKFILL = new HashSet<>();
+    private static int ticksLastBackfillCanBeTakenBack;
+    private static boolean wasAimingToTakeItBack;
+    private static boolean isStillBuilding;
 
     private BackfillPreviewRenderer() {
     }
@@ -45,32 +54,69 @@ public final class BackfillPreviewRenderer {
     public static void onClientTick(ClientTickEvent.Post event) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) {
-            shown = NOTHING_PLANNED;
-        } else if (player.tickCount % TICKS_BETWEEN_PREVIEWS == 0) {
+            shown = BackfillPlan.NOTHING;
+            LAST_BACKFILL.clear();
+            isStillBuilding = false;
+            return;
+        }
+        if (!isStillBuilding) {
+            ticksLastBackfillCanBeTakenBack--;
+        }
+        if (player.tickCount % TICKS_BETWEEN_PREVIEWS == 0) {
             updatePreview(player);
         }
     }
 
     private static void updatePreview(LocalPlayer player) {
-        BackfillPlan plan = isBackfillSelected(player) && !SurveyRenderer.isPlacingACorner()
+        boolean isSelected = isBackfillSelected(player);
+        boolean isAimingToTakeItBack = isSelected && isAimingToTakeBackTheLastBackfill(player);
+        if (isAimingToTakeItBack && !wasAimingToTakeItBack) {
+            showAboveHotbar(Component.translatable("message.pa_reverie.backfill_take_back"));
+        }
+        wasAimingToTakeItBack = isAimingToTakeItBack;
+        BackfillPlan plan = isSelected && !isAimingToTakeItBack && !SurveyRenderer.isPlacingACorner()
                 ? BackfillPlan.aimedBy(player, AbilityAPI.getLevel(player, ReverieAbilities.BACKFILL.get()),
                         SurveyRenderer.surveyToBackfill())
-                : NOTHING_PLANNED;
+                : BackfillPlan.NOTHING;
         int canPlaceNow = Math.min(plan.blocks().size(), Math.min(
                 CarriedEarth.count(player, plan.mayUseFallingEarth()),
-                GritPayment.mostBlocksAffordable(player, ServerConfigs.BACKFILL_GRIT_PER_BLOCK.get())));
+                GritPayment.mostPaymentsAffordable(player, BackfillAbility.gritPerBlock(player))));
         boolean needsNewText = plan.blocks().size() != shown.blocks().size() || canPlaceNow != blocksItCanPlace;
         if (!plan.equals(shown)) {
             shown = plan;
             outline = outlineOf(plan);
         }
         blocksItCanPlace = canPlaceNow;
-        if (needsNewText && !plan.blocks().isEmpty()) {
+        if (needsNewText && !isStillBuilding && !plan.blocks().isEmpty()) {
             int grit = player.isCreative() ? 0
-                    : (int) Math.ceil(canPlaceNow * ServerConfigs.BACKFILL_GRIT_PER_BLOCK.get());
-            Minecraft.getInstance().gui.setOverlayMessage(Component.translatable("message.pa_reverie.backfill_preview",
-                    canPlaceNow, plan.blocks().size(), grit), false);
+                    : (int) Math.ceil(canPlaceNow * BackfillAbility.gritPerBlock(player));
+            showAboveHotbar(Component.translatable("message.pa_reverie.backfill_preview",
+                    canPlaceNow, plan.blocks().size(), grit));
         }
+    }
+
+    static void rememberLastBackfill(LastBackfillPacket packet) {
+        if (!packet.extendsTheLastOne()) {
+            LAST_BACKFILL.clear();
+        }
+        LAST_BACKFILL.addAll(packet.blocks());
+        ticksLastBackfillCanBeTakenBack = BackfillJob.TICKS_TO_TAKE_IT_BACK;
+        if (packet.blocks().isEmpty()) {
+            isStillBuilding = false;
+        } else if (!packet.extendsTheLastOne()) {
+            isStillBuilding = true;
+        }
+    }
+
+    private static boolean isAimingToTakeBackTheLastBackfill(LocalPlayer player) {
+        return ticksLastBackfillCanBeTakenBack > 0 && player.isSecondaryUseActive()
+                && player.pick(BackfillPlan.AIM_REACH_BLOCKS, 1, false) instanceof BlockHitResult aimedAt
+                && LAST_BACKFILL.contains(aimedAt.getBlockPos())
+                && player.level().getBlockState(aimedAt.getBlockPos()).is(GritAbility.GRIT_BLOCKS);
+    }
+
+    private static void showAboveHotbar(Component message) {
+        Minecraft.getInstance().gui.setOverlayMessage(message, false);
     }
 
     private static boolean isBackfillSelected(LocalPlayer player) {
@@ -91,17 +137,14 @@ public final class BackfillPreviewRenderer {
             return;
         }
         Vec3 cameraPos = event.getCamera().getPosition();
-        PoseStack poseStack = event.getPoseStack();
-        poseStack.pushPose();
-        poseStack.translate(-cameraPos.x, -cameraPos.y, -cameraPos.z);
+        PoseStack.Pose pose = event.getPoseStack().last();
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         RenderType lineType = ReverieHighlightRenderType.linesThroughWalls();
         VertexConsumer lines = buffers.getBuffer(lineType);
         int color = blocksItCanPlace > 0 ? EARTH_ARGB : NOTHING_CAN_BE_PLACED_ARGB;
-        outline.forAllEdges((fromX, fromY, fromZ, toX, toY, toZ) -> addLine(lines, poseStack.last(),
-                new Vec3(fromX, fromY, fromZ), new Vec3(toX, toY, toZ), color));
+        outline.forAllEdges((fromX, fromY, fromZ, toX, toY, toZ) -> addLine(lines, pose,
+                new Vec3(fromX, fromY, fromZ).subtract(cameraPos), new Vec3(toX, toY, toZ).subtract(cameraPos), color));
         buffers.endBatch(lineType);
-        poseStack.popPose();
     }
 
     private static void addLine(VertexConsumer lines, PoseStack.Pose pose, Vec3 from, Vec3 to, int color) {

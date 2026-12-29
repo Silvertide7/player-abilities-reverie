@@ -59,8 +59,25 @@ public final class ReverieAttributes {
     public static final Holder<Attribute> GRIT_FIND_RARITY = register("grit_find_rarity", 8.0);
     public static final Holder<Attribute> GRIT_LOOSE_EARTH_CHANCE = register("grit_loose_earth_chance", 1.0);
     public static final Holder<Attribute> GRIT_UNDERMINE = register("grit_undermine", 8.0);
-    public static final Holder<Attribute> GRIT_FOSSIL_CHANCE = register("grit_fossil_chance", 1.0);
-    public static final Holder<Attribute> GRIT_CRUMBLING_FINISH = register("grit_crumbling_finish", 32.0);
+    public static final Holder<Attribute> GRIT_CRUMBLING_FINISH = register("grit_crumbling_finish", 0.25);
+    public static final Holder<Attribute> BURROW_PORPOISE = register("burrow_porpoise", 1.0);
+    public static final Holder<Attribute> BURROW_MOMENTUM = register("burrow_momentum", 1.0);
+    public static final Holder<Attribute> BURROW_CLEAN_ENTRY = register("burrow_clean_entry", 64.0);
+    public static final Holder<Attribute> BURROW_NOSE_FOR_FINDS = register("burrow_nose_for_finds", 32.0);
+    public static final Holder<Attribute> BURROW_MOLE_RUN = register("burrow_mole_run", 10.0);
+    public static final Holder<Attribute> BURROW_EARTH_EFFICIENCY = register("burrow_earth_efficiency", 0.9);
+    public static final Holder<Attribute> BURROW_STONE_EFFICIENCY = register("burrow_stone_efficiency", 0.9);
+    public static final Holder<Attribute> BURROW_DEEPSLATE = register("burrow_deepslate", 1.0);
+    public static final Holder<Attribute> GROUNDSENSE_LAVA = register("groundsense_lava", 1.0);
+    public static final Holder<Attribute> GROUNDSENSE_ECHO = register("groundsense_echo", 1.0);
+    public static final Holder<Attribute> GROUNDSENSE_TREMOR = register("groundsense_tremor", 1.0);
+    public static final Holder<Attribute> GRIT_READ_THE_SOIL = register("grit_read_the_soil", 4.0);
+    public static final Holder<Attribute> EXCAVATE_CLEAN_SWEEP = register("excavate_clean_sweep", 1.0);
+    public static final Holder<Attribute> EXCAVATE_KEEN_SPADE = register("excavate_keen_spade", 1.0);
+    public static final Holder<Attribute> EXCAVATE_BOULDER_BREAKER = register("excavate_boulder_breaker", 1.0);
+    public static final Holder<Attribute> BACKFILL_CAUSEWAY = register("backfill_causeway", 60.0);
+    public static final Holder<Attribute> BACKFILL_SOFT_LANDING = register("backfill_soft_landing", 1.0);
+    public static final Holder<Attribute> BACKFILL_RESTORATION = register("backfill_restoration", 1.0);
 
     private ReverieAttributes() {
     }

@@ -3,6 +3,8 @@
   "values": [
     "#pa_reverie:glint_ores",
     "#pa_reverie:grit_blocks",
+    "#pa_reverie:burrow_stone",
+    "#pa_reverie:burrow_deepslate",
     "#minecraft:logs"
   ]
 }

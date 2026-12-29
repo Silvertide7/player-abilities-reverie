@@ -11,6 +11,16 @@ public final class HuntersMarkAbility extends HarvestAbility {
     private static final int[] DURATION_TICKS_BY_LEVEL = {600, 900, 1200};
 
     @Override
+    public boolean isDisabledInAdventureMode() {
+        return true;
+    }
+
+    @Override
+    public boolean isDisabledInProtectedStructures() {
+        return true;
+    }
+
+    @Override
     public AbilityUseType getUseType() {
         return AbilityUseType.CHARGED;
     }
