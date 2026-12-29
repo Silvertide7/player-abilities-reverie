@@ -55,6 +55,8 @@ public final class ReverieAttributes {
             register("heart_of_the_vein_feed_radius", 16.0);
     public static final Holder<Attribute> HEART_OF_THE_VEIN_SECONDS_PER_FED_ORE =
             register("heart_of_the_vein_seconds_per_fed_ore", 30.0);
+    public static final Holder<Attribute> GRIT_CAPACITY = register("grit_capacity", 1024.0);
+    public static final Holder<Attribute> GRIT_EARN_BONUS = register("grit_earn_bonus", 2.0);
     public static final Holder<Attribute> GRIT_FIND_CHANCE = register("grit_find_chance", 1.0);
     public static final Holder<Attribute> GRIT_FIND_RARITY = register("grit_find_rarity", 8.0);
     public static final Holder<Attribute> GRIT_LOOSE_EARTH_CHANCE = register("grit_loose_earth_chance", 1.0);

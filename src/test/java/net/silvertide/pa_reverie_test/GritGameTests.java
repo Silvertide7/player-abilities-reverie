@@ -13,6 +13,7 @@ import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.item.FallingBlockEntity;
@@ -38,8 +39,11 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.util.ObfuscationReflectionHelper;
 import net.neoforged.fml.util.ObfuscationReflectionHelper;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.silvertide.pa_reverie.PAReverie;
 import net.silvertide.pa_reverie.ability.BackfillAbility;
 import net.silvertide.pa_reverie.ability.BurrowAbility;
 import net.silvertide.pa_reverie.ability.ExcavateAbility;
@@ -104,6 +108,87 @@ public final class GritGameTests {
             helper.assertTrue(grit(player) == 0, "three blocks already earned a whole Grit");
             dig(helper, player, DIG_POS, Blocks.CLAY);
             helper.assertTrue(grit(player) == 1, "four blocks earned " + grit(player) + " Grit, not 1");
+            logOut(helper, player);
+        }).thenSucceed();
+    }
+
+    @GameTest(template = EMPTY_TEMPLATE)
+    public static void theEarnBonusAddsToGritFromDigging(GameTestHelper helper) {
+        ServerPlayer player = digger(helper, 1, Items.IRON_SHOVEL);
+        helper.startSequence().thenIdle(1).thenExecute(() -> {
+            assertAHundredBlocksEarn(helper, player, 25);
+            player.getAttribute(ReverieAttributes.GRIT_EARN_BONUS).setBaseValue(0.2);
+            assertAHundredBlocksEarn(helper, player, 30);
+            logOut(helper, player);
+        }).thenSucceed();
+    }
+
+    private static void assertAHundredBlocksEarn(GameTestHelper helper, ServerPlayer player, int gritExpected) {
+        AbilityAPI.setResourceValue(player, ReverieAbilities.GRIT.get(), 0);
+        for (int dug = 0; dug < 100; dug++) {
+            dig(helper, player, DIG_POS, Blocks.DIRT);
+        }
+        helper.assertTrue(grit(player) == gritExpected, "100 blocks earned " + grit(player) + " Grit, not " + gritExpected);
+    }
+
+    @GameTest(template = EMPTY_TEMPLATE)
+    public static void gritCapacityMakesTheBarHoldMore(GameTestHelper helper) {
+        ServerPlayer player = digger(helper, 3, Items.IRON_SHOVEL);
+        helper.startSequence().thenIdle(1).thenExecute(() -> {
+            AbilityAPI.setResourceValue(player, ReverieAbilities.GRIT.get(), 1000);
+            helper.assertTrue(grit(player) == 192, "the bar held " + grit(player) + " Grit, not 192");
+            player.getAttribute(ReverieAttributes.GRIT_CAPACITY).setBaseValue(80);
+            AbilityAPI.setResourceValue(player, ReverieAbilities.GRIT.get(), 1000);
+            helper.assertTrue(grit(player) == 272, "the bigger bar held " + grit(player) + " Grit, not 272");
+            helper.assertTrue(AbilityAPI.getResourceMaxValue(player, ReverieAbilities.GRIT.get()) == 272,
+                    "the bar's size did not include the extra capacity");
+            logOut(helper, player);
+        }).thenSucceed();
+    }
+
+    @GameTest(template = EMPTY_TEMPLATE)
+    public static void aFullBarShrinksWhenGritCapacityIsRemoved(GameTestHelper helper) {
+        ServerPlayer player = digger(helper, 3, Items.IRON_SHOVEL);
+        AttributeModifier capacityNodes = new AttributeModifier(PAReverie.id("test_capacity_nodes"), 80,
+                AttributeModifier.Operation.ADD_VALUE);
+        helper.startSequence().thenIdle(1).thenExecute(() -> {
+            player.getAttribute(ReverieAttributes.GRIT_CAPACITY).addTransientModifier(capacityNodes);
+            AbilityAPI.setResourceValue(player, ReverieAbilities.GRIT.get(), 272);
+            NeoForge.EVENT_BUS.post(new PlayerTickEvent.Pre(player));
+            NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
+            helper.assertTrue(grit(player) == 272, "a tick shrank the bigger bar to " + grit(player));
+            player.getAttribute(ReverieAttributes.GRIT_CAPACITY).removeModifier(capacityNodes);
+            NeoForge.EVENT_BUS.post(new PlayerTickEvent.Pre(player));
+            NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
+            helper.assertTrue(grit(player) == 192, "the bar kept " + grit(player) + " Grit, not 192");
+            logOut(helper, player);
+        }).thenSucceed();
+    }
+
+    @GameTest(template = EMPTY_TEMPLATE)
+    public static void theEarnBonusAddsToTheSurveyBonus(GameTestHelper helper) {
+        ServerPlayer player = digger(helper, 1, Items.IRON_SHOVEL);
+        player.getAttribute(ReverieAttributes.GRIT_EARN_BONUS).setBaseValue(0.2);
+        BlockPos oppositeCorner = SURVEY_CORNER.offset(4, 3, 4);
+        stakeASurveyFilledWithDirt(helper, player, oppositeCorner).thenExecute(() -> {
+            BlockPos.betweenClosed(SURVEY_CORNER, oppositeCorner).forEach(pos -> digByHand(helper, player, pos));
+            AbilityAPI.setResourceValue(player, ReverieAbilities.GRIT.get(), 0);
+            checkSurveyTwice(player);
+            helper.assertTrue(survey(player) == null, "the survey did not finish");
+            helper.assertTrue(grit(player) == 30, "a 100-block survey paid " + grit(player) + " Grit, not 30");
+            logOut(helper, player);
+        }).thenSucceed();
+    }
+
+    @GameTest(template = EMPTY_TEMPLATE)
+    public static void theEarnBonusMultipliesWithReadTheSoil(GameTestHelper helper) {
+        ServerPlayer player = digger(helper, 1, Items.IRON_SHOVEL);
+        player.getAttribute(ReverieAttributes.GRIT_READ_THE_SOIL).setBaseValue(1);
+        player.getAttribute(ReverieAttributes.GRIT_EARN_BONUS).setBaseValue(0.25);
+        stakeASurveyFilledWith(helper, player, Blocks.CLAY, OPPOSITE_SURVEY_CORNER).thenExecute(() -> {
+            BlockPos.betweenClosed(SURVEY_CORNER, SURVEY_CORNER.offset(3, 0, 1))
+                    .forEach(pos -> digByHand(helper, player, pos));
+            helper.assertTrue(grit(player) == 5, "eight clay blocks earned " + grit(player) + " Grit, not 5");
             logOut(helper, player);
         }).thenSucceed();
     }
@@ -2027,7 +2112,17 @@ public final class GritGameTests {
 
     @GameTest(template = EMPTY_TEMPLATE)
     public static void excavatingASurveyCleanGivesBackAShareOfItsGrit(GameTestHelper helper) {
+        excavateASurveyCleanWithEarnBonus(helper, 0);
+    }
+
+    @GameTest(template = EMPTY_TEMPLATE)
+    public static void theEarnBonusDoesNotAddToRefunds(GameTestHelper helper) {
+        excavateASurveyCleanWithEarnBonus(helper, 1);
+    }
+
+    private static void excavateASurveyCleanWithEarnBonus(GameTestHelper helper, double earnBonus) {
         ServerPlayer player = digger(helper, 1, Items.IRON_SHOVEL);
+        player.getAttribute(ReverieAttributes.GRIT_EARN_BONUS).setBaseValue(earnBonus);
         player.getAttribute(ReverieAttributes.EXCAVATE_CLEAN_SWEEP).setBaseValue(0.5);
         stakeAFilledSurvey(helper, player).thenExecute(() -> {
             AbilityAPI.setResourceValue(player, ReverieAbilities.GRIT.get(), 4);

@@ -13,7 +13,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.silvertide.pa_reverie.PAReverie;
 import net.silvertide.pa_reverie.config.ServerConfigs;
+import net.silvertide.pa_reverie.registry.ReverieAttributes;
 import net.silvertide.pa_reverie.support.FinishedSurvey;
+import net.silvertide.pa_reverie.support.GritPayment;
 import net.silvertide.pa_reverie.support.PlacedBlocks;
 import net.silvertide.pa_reverie.support.PlayerBlockBreaker;
 import net.silvertide.pa_reverie.support.PlayerSurveys;
@@ -57,6 +59,11 @@ public final class GritAbility extends PassiveAbility {
         return Optional.of(AbilityResource.keptWithoutDecay(
                 byLevel(level, CAPACITY_LEVEL_1, CAPACITY_LEVEL_2, CAPACITY_LEVEL_3),
                 EARTH_BROWN, AbilityResourcePersistence.LOGOUT_AND_DEATH));
+    }
+
+    @Override
+    public int adjustResourceMaxValue(ServerPlayer player, int level, int resolvedMaxValue) {
+        return resolvedMaxValue + (int) player.getAttributeValue(ReverieAttributes.GRIT_CAPACITY);
     }
 
     public static int mostBlocksInASurvey(int level) {
@@ -136,8 +143,9 @@ public final class GritAbility extends PassiveAbility {
     }
 
     private int addGrit(ServerPlayer player, double grit) {
-        double earned = partOfAPointEarnedByPlayer.getOrDefault(player, 0.0) + grit;
-        int wholePoints = (int) earned;
+        double earned = partOfAPointEarnedByPlayer.getOrDefault(player, 0.0)
+                + grit * (1 + player.getAttributeValue(ReverieAttributes.GRIT_EARN_BONUS));
+        int wholePoints = (int) (earned + GritPayment.ROUNDING_ERROR);
         partOfAPointEarnedByPlayer.put(player, earned - wholePoints);
         if (wholePoints == 0) {
             return 0;

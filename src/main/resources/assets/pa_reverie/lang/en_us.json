@@ -89,6 +89,8 @@
   "attribute.pa_reverie.glint_chance": "Glint Chance",
   "attribute.pa_reverie.glint_flare_chance": "Glint Flare Chance",
   "attribute.pa_reverie.glint_lifetime_seconds": "Glint Lifetime",
+  "attribute.pa_reverie.grit_capacity": "Grit Capacity",
+  "attribute.pa_reverie.grit_earn_bonus": "Grit Earned",
   "attribute.pa_reverie.grit_find_chance": "Buried Find Chance",
   "attribute.pa_reverie.grit_find_rarity": "Buried Find Rarity",
   "attribute.pa_reverie.grit_loose_earth_chance": "Loose Earth Chance",
