@@ -77,6 +77,10 @@ public final class BurrowDive {
             if (!burrow.hasLeaptOut() || player.getAttributeValue(ReverieAttributes.BURROW_PORPOISE) < 1) {
                 return false;
             }
+            if (!canPayForASecond(player)) {
+                player.displayClientMessage(needsGritMessage(player), true);
+                return false;
+            }
             startFalling();
         }
         return fallTowardsEarth();
@@ -146,10 +150,6 @@ public final class BurrowDive {
         if (diveDirection.isEmpty()) {
             tellIfTheGroundKeptThemOut();
             return !player.onGround();
-        }
-        if (!canPayForASecond(player)) {
-            player.displayClientMessage(needsGritMessage(player), true);
-            return false;
         }
         stopFalling();
         ticksInAir = 0;

@@ -70,6 +70,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
 import static net.silvertide.pa_reverie_test.FellersMomentumGameTests.TEST_GRANT_SOURCE;
@@ -1190,6 +1191,18 @@ public final class GritGameTests {
         helper.assertTrue(ability.isDiving(player), "Porpoise did not last");
         ability.onUse(player, 1);
         helper.assertTrue(!ability.tickDive(player, 1), "a press in the air did not stop Porpoise");
+
+        AbilityAPI.setCooldown(player, ability, 0);
+        AbilityAPI.setResourceValue(player, ReverieAbilities.GRIT.get(), 60);
+        lookFrom(helper, player, BURROW_START, -90, 0);
+        helper.assertTrue(AbilityAPI.use(player, ability), "Burrow did not start a third time");
+        BurrowEntity last = diveUnderground(helper, player);
+        player.setXRot(-90);
+        tick(last, 60);
+        helper.assertTrue(last.hasLeaptOut(), "the last dive did not burst out");
+        AbilityAPI.setResourceValue(player, ReverieAbilities.GRIT.get(), 5);
+        helper.assertTrue(!ability.tickDive(player, 1), "Porpoise went on without the Grit for a second underground");
+        helper.assertTrue(player.getAttribute(Attributes.GRAVITY).getModifiers().isEmpty(), "the heavy fall stayed");
         logOut(helper, player);
         helper.succeed();
     }
@@ -2320,16 +2333,52 @@ public final class GritGameTests {
     }
 
     @GameTest(template = EMPTY_TEMPLATE)
+    public static void aGravelFillGoesBackForTheWholeColumnAMobStoodIn(GameTestHelper helper) {
+        ServerPlayer player = digger(helper, 1, Items.IRON_SHOVEL);
+        BlockPos topCorner = OPPOSITE_SURVEY_CORNER.above();
+        stakeASurveyFilledWithDirt(helper, player, topCorner).thenExecute(() -> {
+            BlockPos.betweenClosed(SURVEY_CORNER, topCorner).forEach(pos -> helper.setBlock(pos, Blocks.AIR));
+            BlockPos.betweenClosed(SURVEY_CORNER.below(), OPPOSITE_SURVEY_CORNER.below())
+                    .forEach(pos -> helper.setBlock(pos, Blocks.STONE));
+            player.getInventory().clearContent();
+            player.getInventory().add(new ItemStack(Items.GRAVEL, 64));
+            AbilityAPI.setResourceValue(player, ReverieAbilities.GRIT.get(), 10);
+            lookFrom(helper, player, SURVEY_CORNER.offset(1, 2, 1), 0, 90);
+            BlockPos mobPos = SURVEY_CORNER.offset(1, 0, 1);
+            Mob pig = helper.spawnWithNoFreeWill(EntityType.PIG, mobPos);
+            startToBackfill(helper, player);
+            for (int tick = 0; tick < 9; tick++) {
+                ReverieAbilities.BACKFILL.get().placeNextBlocks(player);
+            }
+            helper.assertBlockPresent(Blocks.AIR, mobPos);
+            pig.discard();
+            finishBackfilling(player);
+            helper.assertBlockPresent(Blocks.GRAVEL, mobPos);
+            helper.assertBlockPresent(Blocks.GRAVEL, mobPos.above());
+            logOut(helper, player);
+        }).thenSucceed();
+    }
+
+    @GameTest(template = EMPTY_TEMPLATE)
     public static void aFillStopsWithoutARefundWhenItsSurveyEnds(GameTestHelper helper) {
+        interruptAFillAndCheckItIsNotRefunded(helper, player -> ReverieAbilities.GRIT.get().surveys().end(player));
+    }
+
+    @GameTest(template = EMPTY_TEMPLATE)
+    public static void aFillStopsWithoutARefundWhenThePlayerMayNotBuild(GameTestHelper helper) {
+        interruptAFillAndCheckItIsNotRefunded(helper, player -> player.setGameMode(GameType.ADVENTURE));
+    }
+
+    private static void interruptAFillAndCheckItIsNotRefunded(GameTestHelper helper, Consumer<ServerPlayer> interrupt) {
         ServerPlayer player = digger(helper, 1, Items.IRON_SHOVEL);
         player.getAttribute(ReverieAttributes.BACKFILL_RESTORATION).setBaseValue(1);
         stakeAFilledSurvey(helper, player).thenExecute(() -> {
             prepareToFillTheEmptiedSurvey(helper, player);
             startToBackfill(helper, player);
-            ReverieAbilities.GRIT.get().surveys().end(player);
+            interrupt.accept(player);
             finishBackfilling(player);
-            helper.assertTrue(dirtLeftInTheSurvey(helper) == 1, "the fill carried on without its survey");
-            helper.assertTrue(grit(player) == 9, "an abandoned fill was refunded, leaving " + grit(player) + " Grit");
+            helper.assertTrue(dirtLeftInTheSurvey(helper) == 1, "the interrupted fill carried on");
+            helper.assertTrue(grit(player) == 9, "an interrupted fill was refunded, leaving " + grit(player) + " Grit");
             logOut(helper, player);
         }).thenSucceed();
     }
@@ -2344,7 +2393,10 @@ public final class GritGameTests {
             helper.assertFalse(ReverieAbilities.BACKFILL.get().canUse(player, 1), "a second build started mid-build");
             player.setOnGround(false);
             player.fallDistance = 10;
-            helper.assertTrue(ReverieAbilities.BACKFILL.get().canUse(player, 1), "a fill kept a fall from being caught");
+            startToBackfill(helper, player);
+            finishBackfilling(player);
+            helper.assertTrue(dirtLeftInTheSurvey(helper) == 9,
+                    "the landing did not replace the fill but left " + dirtLeftInTheSurvey(helper) + " blocks");
             logOut(helper, player);
         }).thenSucceed();
     }
@@ -2395,6 +2447,15 @@ public final class GritGameTests {
         lookFrom(helper, player, start.above(), -90, 0);
         helper.assertTrue(BackfillPlan.aimedBy(player, 1, Optional.empty()).blocks()
                 .contains(helper.absolutePos(gap)), "a bridge did not cross the ground in front of a gap");
+        for (Block steppedOver : List.of(Blocks.OAK_PRESSURE_PLATE, Blocks.OAK_SLAB)) {
+            helper.setBlock(start.east().above(), steppedOver);
+            helper.assertTrue(BackfillPlan.aimedBy(player, 1, Optional.empty()).blocks()
+                    .contains(helper.absolutePos(gap)), "a bridge stopped at " + steppedOver);
+        }
+        helper.setBlock(start.east().above(), Blocks.SNOW.defaultBlockState().setValue(BlockStateProperties.LAYERS, 8));
+        helper.assertTrue(BackfillPlan.aimedBy(player, 1, Optional.empty()).blocks().isEmpty(),
+                "a bridge went under deep snow");
+        helper.setBlock(start.east().above(), Blocks.AIR);
         lookFrom(helper, player, start.east().above(), -90, 45);
         helper.assertTrue(BackfillPlan.aimedBy(player, 1, Optional.empty()).blocks()
                 .contains(helper.absolutePos(gap.below())), "stairs did not go down from an edge");

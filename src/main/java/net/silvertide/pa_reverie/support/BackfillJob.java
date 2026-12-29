@@ -58,8 +58,8 @@ public final class BackfillJob {
     private int serverTickOfLastTry;
     private boolean takenBack;
     private boolean ranOut;
-    private final List<BlockPos> skippedForAnEntity = new ArrayList<>();
-    private boolean hasRetriedSkippedBlocks;
+    private final List<BlockPos> blocksToRetry = new ArrayList<>();
+    private boolean hasRetried;
 
     public BackfillJob(ServerPlayer player, BackfillPlan plan) {
         this.level = player.serverLevel();
@@ -92,10 +92,10 @@ public final class BackfillJob {
             }
         }
         if (isFill() && !hasBlocksLeftToPlace() && hasPlacedSomething()) {
-            if (!skippedForAnEntity.isEmpty() && !hasRetriedSkippedBlocks) {
-                hasRetriedSkippedBlocks = true;
-                blocks.addAll(skippedForAnEntity);
-                skippedForAnEntity.clear();
+            if (!blocksToRetry.isEmpty() && !hasRetried) {
+                hasRetried = true;
+                blocks.addAll(blocksToRetry);
+                blocksToRetry.clear();
             } else if (!ranOut) {
                 restoreTheGround(player);
             }
@@ -123,7 +123,7 @@ public final class BackfillJob {
         }
         ItemStack stack = nextEarth(player);
         if (stack.isEmpty() || !payment.canPay(player, BackfillAbility.gritPerBlock(player))) {
-            ranOut = Stream.concat(blocks.stream().skip(nextIndex), skippedForAnEntity.stream())
+            ranOut = Stream.concat(blocks.stream().skip(nextIndex), blocksToRetry.stream())
                     .anyMatch(pos -> !mustBeSpared(player, pos));
             stopPlacing();
             return;
@@ -134,8 +134,8 @@ public final class BackfillJob {
         }
         if (isPillar) {
             stopPlacing();
-        } else if (wouldBuryAnEntity(player, pos)) {
-            skippedForAnEntity.add(pos);
+        } else if (wouldBuryAnEntity(player, pos) || wouldFall(((BlockItem) stack.getItem()).getBlock(), pos)) {
+            blocksToRetry.add(pos);
         }
     }
 
@@ -211,7 +211,7 @@ public final class BackfillJob {
 
     private void stopPlacing() {
         nextIndex = blocks.size();
-        skippedForAnEntity.clear();
+        blocksToRetry.clear();
     }
 
     public boolean hasPlacedSomething() {

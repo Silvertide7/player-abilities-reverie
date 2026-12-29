@@ -41,7 +41,7 @@
   - Node attributes, all 0 by default:
     - `pa_reverie:backfill_causeway` (seconds: a bridge you just built keeps growing three blocks ahead of you, whichever way you turn, while you walk on it. Sneaking stops it).
     - `pa_reverie:backfill_soft_landing` (at 1, using it while falling more than 3 blocks puts a 3x3 pad below you, and landing on what you last built does not hurt).
-    - `pa_reverie:backfill_restoration` (filling a survey, or the last one you finished, gives back this share of the Grit it spent, so 0.5 is half, and turns dirt under open sky to grass, unless you run out of earth or Grit first).
+    - `pa_reverie:backfill_restoration` (filling a survey, or the last one you finished, gives back this share of the Grit it spent, so 0.5 is half, and turns dirt under open sky to grass, unless you run out of earth or Grit first or the fill is cut short).
 - **Burrow** (`pa_reverie:burrow`, three levels) lets you swim through the ground like a mole. You hop up, dive in and keep moving at 6 / 7 / 8 blocks a second, curving toward wherever you look. There is no key to hold.
   - Level 1 goes through natural earth (`#pa_reverie:grit_blocks`), level 2 also through stone (`#pa_reverie:burrow_stone`) and level 3 also through deepslate (`#pa_reverie:burrow_deepslate`). Ores in the ground count as the rock around them. Nether forest floors, moss, sculk, magma and packed ice count as stone.
   - Break the surface and you burst out in a shower of clods. The longer you were under, up to 2 seconds, the harder you launch, and landing from your own launch does not hurt. The clods vanish when they land.

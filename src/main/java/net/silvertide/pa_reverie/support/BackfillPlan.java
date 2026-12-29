@@ -29,6 +29,7 @@ public record BackfillPlan(List<BlockPos> blocks, Optional<BoundingBox> surveyTo
     private static final float STEEPEST_PITCH_FOR_A_BRIDGE = 30;
     private static final float STEEPEST_PITCH_FOR_STAIRS = 65;
     private static final int STEPS_A_CAUSEWAY_KEEPS_AHEAD = 3;
+    private static final double TALLEST_BLOCK_TO_STEP_OVER = 0.6;
     private static final float SHORTEST_FALL_TO_CATCH = 3;
     private static final int TICKS_OF_FALLING_BEFORE_THE_LANDING = 4;
 
@@ -125,12 +126,12 @@ public record BackfillPlan(List<BlockPos> blocks, Optional<BoundingBox> surveyTo
         int firstStep = risePerStep == 0 ? 0 : 1;
         for (int step = firstStep; step <= length; step++) {
             BlockPos middleOfStep = ground.relative(forward, step).above(step * risePerStep);
-            if (step > 0 && hasSolidBlockOnTop(player, middleOfStep)) {
+            if (step > 0 && hasBlockTooTallToStepOver(player, middleOfStep)) {
                 break;
             }
             for (int across = -BLOCKS_EITHER_SIDE_OF_A_PATH; across <= BLOCKS_EITHER_SIDE_OF_A_PATH; across++) {
                 BlockPos pos = middleOfStep.relative(right, across);
-                if (canBeFilled(player, pos) && !hasSolidBlockOnTop(player, pos)) {
+                if (canBeFilled(player, pos) && !hasBlockTooTallToStepOver(player, pos)) {
                     blocks.add(pos);
                 }
             }
@@ -138,8 +139,10 @@ public record BackfillPlan(List<BlockPos> blocks, Optional<BoundingBox> surveyTo
         return blocks;
     }
 
-    private static boolean hasSolidBlockOnTop(Player player, BlockPos step) {
-        return player.level().getBlockState(step.above()).blocksMotion();
+    private static boolean hasBlockTooTallToStepOver(Player player, BlockPos step) {
+        BlockPos onTop = step.above();
+        return player.level().getBlockState(onTop).getCollisionShape(player.level(), onTop).max(Direction.Axis.Y)
+                > TALLEST_BLOCK_TO_STEP_OVER;
     }
 
     private static List<BlockPos> pillarUnder(Player player, int height) {
