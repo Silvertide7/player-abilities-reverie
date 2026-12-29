@@ -49,7 +49,8 @@ public final class ExcavateJob {
     }
 
     public static boolean canBreakBouldersInASurvey(ServerPlayer player) {
-        return player.getAttributeValue(ReverieAttributes.EXCAVATE_BOULDER_BREAKER) >= 1;
+        return player.getAttributeValue(ReverieAttributes.EXCAVATE_BOULDER_BREAKER) >= 1
+                && ReverieAbilities.GRIT.get().surveys().surveyOf(player).isPresent();
     }
 
     public static boolean isWaveInProgress() {

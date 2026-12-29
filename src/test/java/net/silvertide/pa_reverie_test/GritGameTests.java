@@ -2162,6 +2162,25 @@ public final class GritGameTests {
     }
 
     @GameTest(template = EMPTY_TEMPLATE)
+    public static void excavateLeavesBouldersAloneWithoutASurvey(GameTestHelper helper) {
+        ServerPlayer player = digger(helper, 1, Items.IRON_SHOVEL);
+        player.getAttribute(ReverieAttributes.EXCAVATE_BOULDER_BREAKER).setBaseValue(1);
+        BlockPos dirt = DIG_POS.relative(player.getDirection());
+        BlockPos stone = dirt.above();
+        helper.startSequence().thenIdle(1).thenExecute(() -> {
+            helper.setBlock(dirt, Blocks.DIRT);
+            helper.setBlock(stone, Blocks.STONE);
+            AbilityAPI.setResourceValue(player, ReverieAbilities.GRIT.get(), 10);
+            excavate(player);
+            helper.assertBlockPresent(Blocks.AIR, dirt);
+            helper.assertBlockPresent(Blocks.STONE, stone);
+            helper.assertTrue(grit(player) == 9,
+                    "one dirt block left " + grit(player) + " of 10 Grit, not 9");
+            logOut(helper, player);
+        }).thenSucceed();
+    }
+
+    @GameTest(template = EMPTY_TEMPLATE)
     public static void aSurveyStaysOpenUntilExcavateHasBrokenItsBoulders(GameTestHelper helper) {
         ServerPlayer player = digger(helper, 1, Items.IRON_SHOVEL);
         player.getAttribute(ReverieAttributes.EXCAVATE_BOULDER_BREAKER).setBaseValue(1);
