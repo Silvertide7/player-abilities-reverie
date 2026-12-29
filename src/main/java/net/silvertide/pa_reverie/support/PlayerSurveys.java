@@ -74,12 +74,13 @@ public final class PlayerSurveys {
                 .map(plan -> plan.finishedSurvey));
     }
 
-    public List<BlockPos> blocksLeftFromTheTop(ServerPlayer player, Predicate<BlockPos> isAlsoWanted) {
+    public List<BlockPos> blocksLeftFromTheTop(ServerPlayer player, Predicate<BlockPos> isWantedAfterThose) {
+        Comparator<BlockPos> fromTheTopThenNearest = Comparator.<BlockPos>comparingInt(pos -> -pos.getY())
+                .thenComparingDouble(pos -> pos.distToCenterSqr(player.position()));
         return stakedSurveyOf(player)
-                .map(survey -> Stream.concat(survey.blocksLeft(player.serverLevel()),
-                                BlockPos.betweenClosedStream(survey.box).filter(isAlsoWanted).map(BlockPos::immutable))
-                        .sorted(Comparator.<BlockPos>comparingInt(pos -> -pos.getY())
-                                .thenComparingDouble(pos -> pos.distToCenterSqr(player.position())))
+                .map(survey -> Stream.concat(survey.blocksLeft(player.serverLevel()).sorted(fromTheTopThenNearest),
+                                BlockPos.betweenClosedStream(survey.box).filter(isWantedAfterThose)
+                                        .map(BlockPos::immutable).sorted(fromTheTopThenNearest))
                         .toList())
                 .orElse(List.of());
     }

@@ -37,6 +37,7 @@ public final class ExcavateJob {
     private final Optional<BoundingBox> surveyBeingDug;
     private final boolean breaksBoulders;
     private int nextIndex = 0;
+    private boolean hasReachedTheBoulders;
     private final GritPayment payment = new GritPayment();
 
     public ExcavateJob(ServerPlayer player, List<BlockPos> positions, boolean teleportDropsToPlayer) {
@@ -92,6 +93,7 @@ public final class ExcavateJob {
         while (blocksTried < blocksThisWave && !isDone()) {
             BlockPos pos = positions.get(nextIndex);
             if (canBreak(pos)) {
+                refundTheEarthBeforeTheFirstBoulder(pos);
                 if (!payment.canPay(player, gritCost(player, pos))) {
                     return false;
                 }
@@ -105,6 +107,15 @@ public final class ExcavateJob {
 
     private boolean canBreak(BlockPos pos) {
         return canDig(level, pos) || breaksBoulders && canBreakBoulder(level, pos);
+    }
+
+    private void refundTheEarthBeforeTheFirstBoulder(BlockPos pos) {
+        if (hasReachedTheBoulders || canDig(level, pos)) {
+            return;
+        }
+        hasReachedTheBoulders = true;
+        refundIfTheSurveyIsSweptClean();
+        payment.forgetGritSpent();
     }
 
     private void refundIfTheSurveyIsSweptClean() {

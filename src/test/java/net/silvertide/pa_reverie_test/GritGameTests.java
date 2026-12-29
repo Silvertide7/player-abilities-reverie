@@ -2204,6 +2204,45 @@ public final class GritGameTests {
     }
 
     @GameTest(template = EMPTY_TEMPLATE)
+    public static void excavateDigsTheEarthUnderBouldersFirstAndRefundsItBeforeGritRunsOut(GameTestHelper helper) {
+        ServerPlayer player = digger(helper, 1, Items.IRON_SHOVEL);
+        player.getAttribute(ReverieAttributes.EXCAVATE_BOULDER_BREAKER).setBaseValue(1);
+        player.getAttribute(ReverieAttributes.EXCAVATE_CLEAN_SWEEP).setBaseValue(0.5);
+        BlockPos topCorner = OPPOSITE_SURVEY_CORNER.above();
+        stakeASurveyFilledWithDirt(helper, player, topCorner).thenExecute(() -> {
+            BlockPos.betweenClosed(SURVEY_CORNER.above(), topCorner).forEach(pos -> helper.setBlock(pos, Blocks.STONE));
+            AbilityAPI.setResourceValue(player, ReverieAbilities.GRIT.get(), 10);
+            excavate(player);
+            helper.assertTrue(dirtLeftInTheSurvey(helper) == 0, "earth was left under the boulders");
+            long bouldersLeft = BlockPos.betweenClosedStream(SURVEY_CORNER.above(), topCorner)
+                    .filter(pos -> helper.getBlockState(pos).is(Blocks.STONE)).count();
+            helper.assertTrue(bouldersLeft == 10 && grit(player) == 0, "10 Grit less 8 for the earth plus 4 back"
+                    + " should break 6 of 16 boulders, but left " + bouldersLeft + " and " + grit(player) + " Grit");
+            checkSurveyTwice(player);
+            helper.assertTrue(survey(player) == null, "the survey did not finish with its earth gone");
+            logOut(helper, player);
+        }).thenSucceed();
+    }
+
+    @GameTest(template = EMPTY_TEMPLATE)
+    public static void theEarthRefundPaysForBouldersAndClearingThemRefundsTheirShareToo(GameTestHelper helper) {
+        ServerPlayer player = digger(helper, 1, Items.IRON_SHOVEL);
+        player.getAttribute(ReverieAttributes.EXCAVATE_BOULDER_BREAKER).setBaseValue(1);
+        player.getAttribute(ReverieAttributes.EXCAVATE_CLEAN_SWEEP).setBaseValue(0.5);
+        BlockPos topCorner = OPPOSITE_SURVEY_CORNER.above();
+        stakeASurveyFilledWithDirt(helper, player, topCorner).thenExecute(() -> {
+            BlockPos.betweenClosed(SURVEY_CORNER, OPPOSITE_SURVEY_CORNER)
+                    .forEach(pos -> helper.setBlock(pos, Blocks.STONE));
+            AbilityAPI.setResourceValue(player, ReverieAbilities.GRIT.get(), 20);
+            excavate(player);
+            BlockPos.betweenClosed(SURVEY_CORNER, topCorner).forEach(pos -> helper.assertBlockPresent(Blocks.AIR, pos));
+            helper.assertTrue(grit(player) == 8, "8 for the earth with 4 back, then 16 for the boulders with 8 back,"
+                    + " left " + grit(player) + " of 20 Grit, not 8");
+            logOut(helper, player);
+        }).thenSucceed();
+    }
+
+    @GameTest(template = EMPTY_TEMPLATE)
     public static void aSurveyOfOnlyStoneFinishesOnceExcavated(GameTestHelper helper) {
         ServerPlayer player = digger(helper, 1, Items.IRON_SHOVEL);
         player.getAttribute(ReverieAttributes.EXCAVATE_BOULDER_BREAKER).setBaseValue(1);

@@ -38,6 +38,10 @@ public final class GritPayment {
         return gritSpent;
     }
 
+    public void forgetGritSpent() {
+        gritSpent = 0;
+    }
+
     public int refund(ServerPlayer player, double shareOfWhatWasSpent) {
         int gritToRefund = (int) (gritSpent * shareOfWhatWasSpent);
         gritSpent -= gritToRefund;
